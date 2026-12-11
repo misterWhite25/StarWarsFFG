@@ -59,15 +59,14 @@
   {{!-- Sheet Tab Navigation --}}
   {{> "systems/starwarsffg/templates/parts/shared/ffg-tabs.html" displayLimited=true limited=limited items=(array
     (object tab="talents" label="SWFFG.TabTalents" icon="fab fa-superpowers" cls=classType)
-    (object tab="sources" label="SWFFG.TabSources" icon="fa-light fa-book-open-cover" cls=classType)
-    (object tab="tags" label="SWFFG.TabTags" icon="fa-sharp fa-regular fa-tags" cls=classType)
+    (object tab="sources" label="SWFFG.TabReferences" icon="fa-solid fa-book-open" cls=classType)
   )}}
 
   {{!-- Sheet Body --}}
   <section class="sheet-body">
     <div class="talent-grid {{#if data.isEditing}}{{else}}talent-disable-edit{{/if}}">
       {{#each data.upgrades as |upgrade key|}}
-      <div class="talent-block talent-upgrade talent-{{#if upgrade.size}}{{upgrade.size}}{{else}}single{{/if}} {{#if upgrade.visible}}{{else}}talent-hidden{{/if}} signature-ability" id="{{key}}" data-cost="{{calculateSignatureAbilityCost key}}" data-base-item-name="{{../item.name}}">
+      <div class="talent-block talent-upgrade talent-{{#if upgrade.size}}{{upgrade.size}}{{else}}single{{/if}} {{#if upgrade.visible}}{{else}}talent-hidden{{/if}} signature-ability" id="{{key}}" data-cost="{{upgrade.purchaseCost}}" data-base-item-name="{{../item.name}}">
         <div class="talent-background">
           <div class="talent-header">
             <div><input type="checkbox" name="data.upgrades.{{key}}.islearned" data-dtype="Boolean" {{#if upgrade.islearned }}checked{{else}} {{/if}}></div>
@@ -82,11 +81,11 @@
             <input class="talent-hidden" name="data.upgrades.{{key}}.visible" type="text" value="{{upgrade.visible}}" data-dtype="Boolean" />
           </div>
         </div>
-        <div class="talent-cost">{{ localize "SWFFG.Cost"}}<input name="data.upgrades.{{key}}.cost" type="text" value="{{calculateSignatureAbilityCost key}}" data-dtype="String" /></div>
+        <div class="talent-cost">{{ localize "SWFFG.Cost"}}<input name="data.upgrades.{{key}}.cost" type="text" value="{{upgrade.purchaseCost}}" data-dtype="String" /></div>
         <div class="talent-modifiers">
           <a class="talent-action" data-itemid="{{key}}">
-            {{#if ../item.isOwned }}
-            <i class="fa-regular fa-circle-up ffg-purchase" data-buy-action="signatureability-upgrade" data-cost="{{upgrade.cost}}" data-base-item-name="{{../item.name}}" data-upgrade-name="{{ upgrade.name }}" data-upgrade-id="{{ key }}"></i>
+            {{#if upgrade.canPurchase}}
+            <i class="fa-regular fa-circle-up ffg-purchase" data-buy-action="signatureability-upgrade" data-cost="{{upgrade.purchaseCost}}" data-base-item-name="{{../item.name}}" data-upgrade-name="{{ upgrade.name }}" data-upgrade-id="{{ key }}"></i>
             {{/if}}
           </a>
           <a class="talent-action" data-itemid="{{key}}">
@@ -156,14 +155,8 @@
       {{> "systems/starwarsffg/templates/parts/shared/ffg-modifiers.html"}}
     </div>
 
-    {{!-- Long Description and Sources Tab --}}
     <div class="tab sources" data-group="primary" data-tab="sources">
-      {{> "systems/starwarsffg/templates/parts/shared/ffg-sources.html" data=data}}
-    </div>
-
-    {{!-- Tags Tab --}}
-    <div class="tab tags" data-group="primary" data-tab="tags">
-      {{> "systems/starwarsffg/templates/parts/shared/ffg-tags.html" data=data}}
+      {{> "systems/starwarsffg/templates/parts/shared/ffg-sheet-metadata.html" data=data showLongDescription=true}}
     </div>
   </section>
 </form>

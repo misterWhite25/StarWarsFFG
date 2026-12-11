@@ -53,9 +53,6 @@ export default class ActorHelpers {
     // recombine attributes to formData
     formData.data.attributes = attributes;
 
-    // Update the Actor
-    foundry.utils.setProperty(formData, `flags.starwarsffg.loaded`, false);
-
     // as of v12, "data" is no longer shimmed into "system" for you, so we must do it ourselves
     formData = migrateDataToSystem(formData);
 
@@ -170,7 +167,7 @@ export default class ActorHelpers {
  * @param statusId - ID of the associated active effect (if in use)
  * @returns {Promise<void>}
  */
-export async function xpLogSpend(actor, action, cost, available, total, statusId=undefined) {
+export async function xpLogSpend(actor, action, cost, available, total, statusId=undefined, {baseAvailable, requireWrite = false} = {}) {
   const xpLog = actor.getFlag("starwarsffg", "xpLog") || [];
   const date = new Date().toISOString().slice(0, 10);
   const newEntry = {
@@ -184,8 +181,11 @@ export async function xpLogSpend(actor, action, cost, available, total, statusId
     date: date,
     description: action,
   };
-  await actor.setFlag("starwarsffg", "xpLog", [newEntry, ...xpLog]);
-  await notifyXpSpend(actor, action);
+  const entries = [newEntry, ...xpLog];
+  const saved = baseAvailable === undefined ? await actor.setFlag("starwarsffg", "xpLog", entries)
+    : await actor.update({'system.experience.available': baseAvailable, 'flags.starwarsffg.xpLog': entries});
+  if (requireWrite && !saved) throw Error('XP purchase update was refused on ' + actor.uuid);
+  await notifyXpSpend(actor, action).catch(error => CONFIG.logger.warn('XP spend notification failed', error));
 }
 
 /**
@@ -217,7 +217,7 @@ async function notifyXpSpend(actor, action) {
  * @param granter - string for who did the granting
  * @returns {Promise<void>}
  */
-export async function xpLogEarn(actor, grant, available, total, note, granter="GM", statusId=undefined) {
+export async function xpLogEarn(actor, grant, available, total, note, granter="GM", statusId=undefined, {baseExperience} = {}) {
   const xpLog = actor.getFlag("starwarsffg", "xpLog") || [];
   const date = new Date().toISOString().slice(0, 10);
   let action;
@@ -237,7 +237,13 @@ export async function xpLogEarn(actor, grant, available, total, note, granter="G
     date: date,
     description: note,
   };
-  await actor.setFlag("starwarsffg", "xpLog", [newEntry, ...xpLog]);
+  const entries = [newEntry, ...xpLog];
+  if (!baseExperience) return actor.setFlag("starwarsffg", "xpLog", entries);
+  return actor.update({
+    'system.experience.available': baseExperience.available,
+    'system.experience.total': baseExperience.total,
+    'flags.starwarsffg.xpLog': entries,
+  });
 }
 
 /**

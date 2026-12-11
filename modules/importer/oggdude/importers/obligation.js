@@ -88,7 +88,7 @@ export default class Obligation {
 
       }
     } catch (err) {
-      CONFIG.logger.error(`Error importing Obligations record : `, err);
+      ImportHelpers.reportImportError(`Error importing Obligations record : `, err);
     }
     
   }

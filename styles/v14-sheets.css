@@ -319,7 +319,7 @@
   text-align:left;white-space:normal;overflow:visible;line-height:1.25;height:auto;
 }
 .starwarsffg.ffg-specialization-tree .specialization-talent .ffg-book-cost {
-  height:20px;line-height:20px;padding:0 15px;right:24px;bottom:-8.5px;
+  height:20px;line-height:20px;padding:0 15px;right:20px;bottom:-8.5px;
   clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,10px 100%,0 50%);
 }
 
@@ -415,12 +415,83 @@
   --ffg-ink:#24282e;--ffg-muted-ink:#505963;--ffg-link:#345c74;
   --ffg-accent-surface:#dce5e9;--ffg-line:#8c969d;
 }
-:is(body.theme-dark .application.starwarsffg:not(.theme-light), .application.starwarsffg.theme-dark) {
+:is(body.theme-dark .application:not(.theme-light), .application.theme-dark):is(.starwarsffg, .ffg-dialog, :where(.ffg-banner-gallery, #ffg-trombinoscope, .sc-window, .sc-action-dialog, .sc-shield-dialog, .sc-shot-dialog)) {
   --ffg-window-background:#1b2028;--ffg-panel:#29323c;--ffg-muted-panel:#333e49;--ffg-input:#17202a;
   --ffg-ink:#e5eaf0;--ffg-muted-ink:#b7c3ce;--ffg-link:#adcfe7;
   --ffg-accent-surface:#2d414f;--ffg-line:#687e90;
+  --ffg-heading-surface:linear-gradient(110deg,#466b7d,#3b5869);
+  --ffg-heading-ink:#e2eef2;--ffg-heading-line:#82a9bc;
 }
 .application.starwarsffg > .window-content {background:var(--ffg-window-background);color:var(--ffg-ink);}
+
+/* The system's dialogs and rich-text editor use the same dark palette as its sheets. */
+:is(body.theme-dark .application:not(.theme-light), .application.theme-dark):is(.starwarsffg.dialog, .ffg-dialog, .starwarsffg.ffg-popout-editor) {
+  --color-text-primary: var(--ffg-ink);
+  --color-text-secondary: var(--ffg-muted-ink);
+  --color-form-label: var(--ffg-ink);
+  --color-form-label-hover: var(--ffg-ink);
+  --color-form-hint: var(--ffg-muted-ink);
+  --color-form-hint-hover: var(--ffg-ink);
+  color: var(--ffg-ink);
+
+  & > .window-header {
+    background: var(--ffg-panel);
+    border-bottom: 1px solid var(--ffg-line);
+    color: var(--ffg-ink);
+  }
+
+  & > .window-content {
+    background: var(--ffg-window-background);
+    color: var(--ffg-ink);
+  }
+
+  & :is(input:not([type]), input[type=text], input[type=number], input[type=search], input[type=url], select, textarea) {
+    background-color: var(--ffg-input);
+    border-color: var(--ffg-line);
+    color: var(--ffg-ink);
+
+    &:is(:disabled, [readonly]) {
+      background-color: var(--ffg-muted-panel);
+      color: var(--ffg-muted-ink);
+      opacity: 1;
+    }
+  }
+
+  & :is(input, textarea)::placeholder {
+    color: var(--ffg-muted-ink);
+    opacity: 1;
+  }
+
+  & :is(.dialog-content button, .form-footer button) {
+    background-color: var(--ffg-panel);
+    border-color: var(--ffg-line);
+    color: var(--ffg-ink);
+  }
+
+  & :is(.dialog-content button, .form-footer button):enabled:hover {
+    background-color: var(--ffg-accent-surface);
+  }
+
+  & .window-content :is(button, input, select, textarea):focus-visible {
+    outline: 2px solid var(--ffg-link);
+    outline-offset: 2px;
+  }
+
+  & prose-mirror {
+    --menu-background: var(--ffg-panel);
+    --color-control-hover: var(--ffg-accent-surface);
+  }
+
+  & prose-mirror .editor-container {
+    border: 1px solid var(--ffg-line);
+    border-radius: 4px;
+    background: var(--ffg-input);
+  }
+
+  & prose-mirror :is(menu button, .editor-content) {
+    color: var(--ffg-ink);
+  }
+}
 .application.starwarsffg.ffg-sheet-pending {visibility:hidden;pointer-events:none;}
 .application.starwarsffg.sheet.v2 :is(input[type=text],input[type=number],input:not([type]),select,textarea):not(:disabled):not([readonly]) {background:var(--ffg-input);color:var(--ffg-ink);border-color:var(--ffg-line);}
 .application.starwarsffg :is(input:disabled,input[readonly],select:disabled,textarea:disabled) {background-color:var(--ffg-muted-panel);color:var(--ffg-muted-ink);}
@@ -523,7 +594,7 @@
 :is(body.theme-dark .application.starwarsffg.ffg-specialization-tree:not(.theme-light), .application.starwarsffg.ffg-specialization-tree.theme-dark) .specialization-talent .ffg-book-node .talent-body .popout-editor {color:#d8e1e5;text-shadow:none;}
 :is(body.theme-dark .application.starwarsffg.ffg-specialization-tree:not(.theme-light), .application.starwarsffg.ffg-specialization-tree.theme-dark) :is(.ffg-book-passive,.specialization-talent .ffg-book-cost.talent-passive) {background:#435e72;color:#edf1f3;}
 :is(body.theme-dark .application.starwarsffg.ffg-specialization-tree:not(.theme-light), .application.starwarsffg.ffg-specialization-tree.theme-dark) :is(.ffg-book-active,.specialization-talent .ffg-book-cost.talent-active) {background:#73535f;color:#edf1f3;}
-:is(body.theme-dark .application.starwarsffg.ffg-specialization-tree:not(.theme-light), .application.starwarsffg.ffg-specialization-tree.theme-dark) .ffg-book-connections path {stroke:#526874;}
+:is(body.theme-dark .application.starwarsffg.ffg-specialization-tree:not(.theme-light), .application.starwarsffg.ffg-specialization-tree.theme-dark) .ffg-book-connections path {stroke:#a4c4d2;}
 :is(body.theme-dark .application.starwarsffg.ffg-specialization-tree:not(.theme-light), .application.starwarsffg.ffg-specialization-tree.theme-dark) .sheet-tabs a.item {background:#3a4b57;color:#dfe8ec;}
 :is(body.theme-dark .application.starwarsffg.ffg-specialization-tree:not(.theme-light), .application.starwarsffg.ffg-specialization-tree.theme-dark) .sheet-tabs a.item.active {background:#526f81;color:#f1f4f5;}
 :is(body.theme-dark .application.starwarsffg.ffg-specialization-tree:not(.theme-light), .application.starwarsffg.ffg-specialization-tree.theme-dark) .sheet-tabs a.item:hover {background:#4b6373;}
@@ -666,6 +737,26 @@
   vertical-align: middle;
   cursor: help;
   text-shadow: none;
+}
+
+#destiny-tracker .dropdown-content button[data-action="destinyMenu"] {
+  display: grid;
+  place-items: center;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  padding: 5px 4px;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: white;
+  font-size: 15px;
+  line-height: 1;
+}
+#destiny-tracker .dropdown-content button[data-action="destinyMenu"]:hover { color: #b7d4e4; }
+#destiny-tracker .dropdown-content button[data-action="destinyMenu"]:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
 }
 
 /* Preserve tree editing tools while the book layout hides legacy connectors. */
@@ -893,6 +984,235 @@
   border-bottom: 0;
   text-decoration: none;
   margin: 0;
+}
+
+/* Document names stay readable at every sheet width. */
+.application.starwarsffg.sheet .ffg-sheet-title {
+  --ffg-title-pad-inline: clamp(12px, 2vw, 20px);
+  --ffg-title-pad-block: 10px;
+  container-type: inline-size;
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin: 4px 0 8px;
+  padding: var(--ffg-title-pad-block) var(--ffg-title-pad-inline);
+  border-inline-start: 3px solid var(--ffg-heading-line, var(--ffg-line));
+  border-radius: 0 5px 5px 0;
+  background: linear-gradient(90deg, var(--ffg-accent-surface), transparent);
+  color: var(--ffg-ink);
+  text-align: start;
+}
+.application.starwarsffg.sheet .ffg-sheet-title-text {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  font: 700 clamp(20px, 4.8cqi, 29px)/1.2 Arial, "Helvetica Neue", sans-serif;
+  letter-spacing: normal;
+  text-shadow: none;
+  text-transform: none;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.application.starwarsffg.sheet .ffg-sheet-title input.ffg-sheet-title-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: var(--ffg-title-pad-block) var(--ffg-title-pad-inline);
+  opacity: 0;
+  border-radius: inherit;
+  background: var(--ffg-input);
+  color: var(--ffg-ink);
+  font: 700 clamp(20px, 4.8cqi, 29px)/1.2 Arial, "Helvetica Neue", sans-serif;
+  text-align: start;
+  box-shadow: none;
+}
+.application.starwarsffg.sheet .ffg-sheet-title:focus-within .ffg-sheet-title-text { visibility: hidden; }
+.application.starwarsffg.sheet .ffg-sheet-title input.ffg-sheet-title-input:focus {
+  opacity: 1;
+  outline: 2px solid var(--ffg-link);
+  outline-offset: -2px;
+}
+.application.starwarsffg.sheet .ffg-combat-name .ffg-sheet-title {
+  --ffg-title-pad-inline: 8px;
+  --ffg-title-pad-block: 4px;
+  margin: 0;
+}
+.application.starwarsffg.sheet .ffg-combat-name .ffg-sheet-title :is(.ffg-sheet-title-text, .ffg-sheet-title-input) {
+  font-size: 19px;
+}
+
+/* Narrow equipment sheets adapt to the sheet width independently of the Foundry viewport. */
+.application.starwarsffg.sheet.item.v2:has(.header-fields > .ffg-sheet-title) {
+  container: ffg-equipment-frame / inline-size;
+}
+@container ffg-equipment-frame (max-width: 430px) {
+  .application.starwarsffg.sheet.item.v2 > .window-content { padding-inline: 10px 46px; }
+  .application.starwarsffg.sheet.item.v2 > .window-content > .sheet-tabs { width: 34px; right: 5px; }
+  .application.starwarsffg.sheet.item.v2 > .window-content > .sheet-tabs .item {
+    flex-basis: 32px;
+    width: 32px;
+    height: 32px;
+    line-height: 32px;
+    font-size: 16px;
+  }
+}
+.application.starwarsffg.sheet.item.v2 .header-fields:has(> .ffg-sheet-title) {
+  container: ffg-equipment-header / inline-size;
+}
+.application.starwarsffg.sheet.item.v2 .ship-weapon-values {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.application.starwarsffg.sheet.item.v2 .ship-ammo-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 6px;
+}
+@container ffg-equipment-header (max-width: 430px) {
+  .application.starwarsffg.sheet.item.v2 .header-fields .grid:has(> .characteristic-item) {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 70px), 1fr));
+    gap: 7px;
+    width: 100%;
+    height: auto;
+  }
+  .application.starwarsffg.sheet.item.v2 .header-fields .characteristic-item {
+    min-width: 0;
+    width: auto;
+    margin: 0;
+  }
+  .application.starwarsffg.sheet.item.v2 .header-fields .characteristic-item .characteristic-label {
+    width: 100%;
+    margin-inline: 0;
+    font-size: 10px;
+    overflow-wrap: normal;
+    text-align: center;
+  }
+  .application.starwarsffg.sheet.item.v2 .header-fields .weapon-values:not(.hidden-content) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 108px), 1fr));
+    gap: 7px;
+    width: 100%;
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+  .application.starwarsffg.sheet.item.v2 .header-fields .weapon-values > .resource {
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+  }
+  .application.starwarsffg.sheet.item.v2 .header-fields .weapon-values .block-title {
+    overflow-wrap: normal;
+  }
+  .application.starwarsffg.sheet.item.v2 .item-sheet-itemattachment .header-fields > table,
+  .application.starwarsffg.sheet.item.v2 .item-sheet-itemattachment .header-fields > table :is(tbody, tr, td) {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  .application.starwarsffg.sheet.item.v2 .header-fields .ship-weapon-checks {
+    display: grid;
+    gap: 5px 8px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 100px), 1fr));
+  }
+}
+.application.starwarsffg.sheet.actor.v2:is(.rival, .nemesis, .minion, .adversary):has(.ffg-sheet-title-plain) {
+  min-width: min(360px, calc(100vw - 20px));
+}
+.application.starwarsffg.sheet.actor.v2:is(.rival, .nemesis, .minion, .adversary) > .window-content > form {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.application.starwarsffg.sheet.actor.v2 .ffg-adversary-identity {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.application.starwarsffg.sheet.actor.v2 .ffg-adversary-identity > .container {
+  flex: 1;
+  min-width: 0;
+}
+.application.starwarsffg.sheet.actor.v2 .header-fields .header-description-block:has(.ffg-sheet-title-plain) {
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+}
+.application.starwarsffg.sheet.actor.v2 .ffg-sheet-title.ffg-sheet-title-plain {
+  --ffg-title-pad-inline: 0px;
+  --ffg-title-pad-block: 0px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+/* Biography text uses the same reading measure on world and compendium sheets. */
+.application.starwarsffg.sheet.actor.v2 .biography-editor.ffg-biography-panel {
+  height: auto;
+  min-height: 0;
+  min-width: 0;
+}
+.application.starwarsffg.sheet.actor.v2 .sheet-body > .ffg-biography-panel,
+.application.starwarsffg.sheet.actor.v2 .tab.biography > .ffg-biography-panel {
+  padding: clamp(14px, 2vw, 24px);
+  background: var(--ffg-panel);
+  border: 1px solid var(--ffg-line);
+  border-radius: 6px;
+}
+.application.starwarsffg.sheet.actor.v2 .ffg-biography-panel > .editor:not(.active) {
+  height: auto;
+  min-height: 0;
+}
+.application.starwarsffg.sheet.actor.v2 .ffg-biography-panel :is(.ffg-biography-prose, .editor:not(.active) > .editor-content) {
+  max-inline-size: 76ch;
+  margin-inline: auto;
+  color: var(--ffg-ink);
+  font: 400 15px/1.65 Arial, "Helvetica Neue", sans-serif;
+  letter-spacing: normal;
+  text-shadow: none;
+  text-align: justify;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+.application.starwarsffg.sheet.actor.v2 .ffg-biography-panel :is(p, li, blockquote) {
+  font: inherit;
+  color: inherit;
+}
+.application.starwarsffg.sheet.actor.v2 .ffg-biography-panel :is(p, ul, ol, blockquote) {
+  margin-block: 0 0.8em;
+}
+.application.starwarsffg.sheet.actor.v2 .ffg-biography-panel :is(.ffg-biography-prose, .editor-content) > :last-child {
+  margin-block-end: 0;
+}
+.application.starwarsffg.sheet.actor.v2 .ffg-biography-panel :is(h1, h2, h3, h4, h5, h6) {
+  margin: 1em 0 0.48em;
+  color: var(--ffg-ink);
+  font: 700 17px/1.25 Arial, "Helvetica Neue", sans-serif;
+  letter-spacing: normal;
+  text-transform: none;
+  text-shadow: none;
+  text-align: start;
+}
+.application.starwarsffg.sheet.actor.v2 .ffg-biography-panel :is(h1, h2) { font-size: 21px; }
+.application.starwarsffg.sheet.actor.v2 .ffg-biography-panel :is(h1, h2, h3, h4, h5, h6):first-child { margin-block-start: 0; }
+.application.starwarsffg.sheet.actor.v2 .ffg-biography-panel :is(.swffg-context-fr, hr) {
+  border: 0;
+  border-top: 1px solid var(--ffg-line);
+}
+.application.starwarsffg.sheet.actor.v2 .ffg-biography-panel .swffg-context-fr {
+  margin-block: 16px;
+  padding-block-start: 12px;
+}
+.application.starwarsffg.sheet.actor.v2 .ffg-biography-panel img {
+  max-inline-size: 100%;
+  height: auto;
 }
 
 /* A consistent gold selection for actor sheet tabs, in both user themes. */
@@ -1505,7 +1825,7 @@ body:not(.theme-dark) #combat-tracker .ffg-combat-talent-marker,
 .application.starwarsffg.theme-dark .vehicle-crew-empty {color:#c2cdd3;}
 
 /* Fuel shares the voyage ledger and sits immediately after provisions. */
-.application.starwarsffg .dashboard-row-3 .ffg-vehicle-stat-grid {grid-template-columns:1.05fr 2.5fr 1.05fr 1fr .95fr .95fr;}
+.application.starwarsffg .dashboard-row-3 .ffg-vehicle-stat-grid {grid-template-columns:1.05fr 2.5fr minmax(150px,1.35fr) 1fr .95fr .95fr;}
 .application.starwarsffg .fuel-card .ffg-vehicle-stat-values {gap:4px;}
 .application.starwarsffg .fuel-card input[type="number"] {width:100%;height:26px;margin:0;padding:1px 3px;text-align:center;font:500 14px/22px Roboto,sans-serif;}
 .application.starwarsffg .fuel-card input:disabled {background:#e3e6e3;color:#526570;border-color:transparent;}
@@ -1634,8 +1954,6 @@ body:not(.theme-dark) #combat-tracker .ffg-combat-talent-marker,
 .application.starwarsffg.actor.homestead .window-content{overflow-y:auto}
 .application.starwarsffg.actor.homestead .sheet-body{height:auto;min-height:300px;flex:0 0 auto;overflow:visible}
 .application.starwarsffg.actor.homestead .sheet-body .tab.biography{height:auto;min-height:300px;overflow:visible}
-.application.starwarsffg.actor.homestead .biography-editor{height:auto;min-height:180px;margin-bottom:14px}
-.application.starwarsffg.actor.homestead .biography-editor>.editor{height:auto;min-height:180px}
 .application.starwarsffg .ffg-homestead-resources{display:grid;grid-template-columns:minmax(160px,1fr) minmax(260px,2fr);gap:12px;margin:0 0 12px;font-family:Arial,sans-serif}
 .application.starwarsffg .ffg-homestead-card{min-width:0;border:1px solid #a8b7bd;border-radius:5px;overflow:hidden;background:#f3f2ec}
 .application.starwarsffg .ffg-homestead-card h3{font:700 12px/1.4 Arial,sans-serif;letter-spacing:normal;text-shadow:none;color:#fff;background:#304e5c;text-align:center;margin:0;padding:6px 8px;border:0}
@@ -1650,8 +1968,6 @@ body:not(.theme-dark) #combat-tracker .ffg-combat-talent-marker,
 /* Resource cards sit outside the writing panel, which starts below them. */
 .application.starwarsffg.actor.homestead .sheet-body .tab.homestead-description{height:auto;min-height:300px;overflow:visible;background:transparent;border:0;padding:0}
 .application.starwarsffg.actor.homestead .homestead-description>.ffg-homestead-resources{margin-bottom:16px}
-.application.starwarsffg.actor.homestead .homestead-description>.biography-editor{position:relative;min-height:220px;background:rgba(255,255,255,.2);border-top:1px solid #a8857b;padding:12px;margin:0 0 14px;box-sizing:border-box}
-.application.starwarsffg.actor.homestead .homestead-description>.biography-editor>.editor{min-height:196px}
 
 .application.starwarsffg.actor.homestead .sheet-body:has(>.homestead-description.active){background:transparent;border:0;padding:0}
 
@@ -1665,6 +1981,11 @@ body:not(.theme-dark) #combat-tracker .ffg-combat-talent-marker,
 }
 .application.starwarsffg.sheet.actor.v2:has(.ffg-vehicle-dashboard-row) > .window-content {
   container:vehicle-sheet / inline-size;
+}
+.application.starwarsffg.sheet.actor.v2:has(.ffg-vehicle-dashboard-row) > .window-content > form {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
 }
 @container vehicle-frame (max-width:640px) {
   .application.starwarsffg.sheet.actor.v2 > .window-content { padding:10px 46px 10px 10px; }
@@ -1758,9 +2079,9 @@ body:not(.theme-dark) #combat-tracker .ffg-combat-talent-marker,
     margin:0;
   }
   .application.starwarsffg.sheet.actor.v2 .ffg-vehicle-dashboard-row { margin:6px 0; }
-  .application.starwarsffg.sheet.actor.v2 .ffg-vehicle-dashboard-row .ffg-vehicle-stat-grid { gap:5px; }
+  .application.starwarsffg.sheet.actor.v2 .ffg-vehicle-dashboard-row .ffg-vehicle-stat-grid { gap:8px; }
   .application.starwarsffg.sheet.actor.v2 .dashboard-row-1 .ffg-vehicle-stat-grid {
-    grid-template-columns:repeat(5,minmax(0,1fr));
+    grid-template-columns:repeat(auto-fit,minmax(min(100%, 96px),1fr));
   }
   .application.starwarsffg.sheet.actor.v2 .ffg-vehicle-stat:is(.simple,.single-value) {
     padding:4px 2px 3px;
@@ -1778,10 +2099,10 @@ body:not(.theme-dark) #combat-tracker .ffg-combat-talent-marker,
     line-height:12px;
     padding:3px 2px;
     white-space:normal;
-    overflow-wrap:anywhere;
+    overflow-wrap:normal;
   }
-  .application.starwarsffg.sheet.actor.v2 .dashboard-row-2 .ffg-vehicle-stat-grid {
-    grid-template-columns:repeat(2,minmax(0,1fr));
+  .application.starwarsffg.sheet.actor.v2 :is(.dashboard-row-2, .dashboard-row-3) .ffg-vehicle-stat-grid {
+    grid-template-columns:repeat(auto-fit,minmax(min(100%, 150px),1fr));
   }
   .application.starwarsffg.sheet.actor.v2 .ffg-vehicle-stat { padding:0 4px 4px; }
   .application.starwarsffg.sheet.actor.v2 .ffg-vehicle-stat label > span { font-size:10px;line-height:14px; }
@@ -1791,9 +2112,6 @@ body:not(.theme-dark) #combat-tracker .ffg-combat-talent-marker,
     height:26px;
     font-size:16px;
     text-align:center;
-  }
-  .application.starwarsffg.sheet.actor.v2 .dashboard-row-3 .ffg-vehicle-stat-grid {
-    grid-template-columns:repeat(2,minmax(0,1fr));
   }
   .application.starwarsffg.sheet.actor.v2 .dashboard-row-3 .ffg-vehicle-stat {
     min-height:0;
@@ -1822,8 +2140,13 @@ body:not(.theme-dark) #combat-tracker .ffg-combat-talent-marker,
   .application.starwarsffg.sheet.actor.v2 .sheet-body > .tab {max-width:100%;overflow-x:auto;}
   .application.starwarsffg.sheet.actor.v2 .sheet-body .tab.components > ul.items:has(.item-add.shipweapon) {min-width:520px;}
 }
-@container vehicle-sheet (max-width:320px) {
-  .application.starwarsffg.sheet.actor.v2 .dashboard-row-1 .ffg-vehicle-stat-grid {grid-template-columns:repeat(3,minmax(0,1fr));}
+@container vehicle-sheet (max-width: 330px) {
+  .application.starwarsffg.sheet.actor.v2:not(:has(.ffg-combat-layout)) .header-fields > .grid.grid-2col {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .application.starwarsffg.sheet.actor.v2 .dashboard-row-3 .consumables .ffg-consumables-columns > div > small {
+    position: static;
+  }
 }
 
 /* Center the interior-plan action in both normal and compact vehicle sheets. */
@@ -1926,4 +2249,792 @@ body.theme-dark #scene-controls button.fa-cubes::before {
 #ffg-sidebar-order [data-sidebar-order-key="#separator"] {
   background: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
   font-weight: 600;
+}
+
+.ffg-starting-ranks-button { width: auto; margin-block: 4px; }
+.ffg-starting-ranks > p { text-align: justify; }
+.ffg-starting-ranks [data-count] { margin: 0 0 6px; }
+.ffg-starting-rank-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  gap: 4px 12px;
+}
+.ffg-starting-rank-options label { display: flex; align-items: center; gap: 5px; }
+.starwarsffg.ffg-specialization-tree .specialization-talent button.ffg-book-cost {
+  width: auto;
+  min-height: 0;
+  margin: 0;
+  border: 0;
+}
+.starwarsffg.ffg-specialization-tree .specialization-talent .talent-header:has(> .ffg-existing-talent-link) {
+  padding-inline-end: 14px;
+  column-gap: 4px;
+}
+.starwarsffg.ffg-specialization-tree .specialization-talent .talent-header > .ffg-existing-talent-link {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  font-size: 11px;
+}
+.starwarsffg.ffg-specialization-tree .specialization-talent .ffg-existing-talent-link i { margin: 0; }
+.starwarsffg.ffg-specialization-tree .specialization-talent button.ffg-book-cost:disabled {
+  opacity: 1;
+  filter: brightness(.8);
+  cursor: not-allowed;
+}
+
+.starwarsffg.sheet.item .characteristic-item:has(.ffg-equipment-stat) {
+  min-width: 0;
+}
+.starwarsffg.sheet.item .characteristic-item .characteristic.ffg-equipment-stat {
+  position: relative;
+  overflow: visible;
+}
+.starwarsffg.sheet.item .ffg-equipment-stat .characteristic-value {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--ffg-input, #17202a);
+  color: var(--ffg-ink, #e5eaf0);
+  font-variant-numeric: tabular-nums;
+}
+.starwarsffg.sheet.item .ffg-equipment-stat .ffg-equipment-stat-result,
+.starwarsffg.sheet.item .ffg-equipment-stat .characteristic-value input {
+  font: inherit;
+  font-size: clamp(16px, 4vw, 22px);
+  text-align: center;
+  line-height: 1;
+}
+.starwarsffg.sheet.item .ffg-equipment-stat .characteristic-value input {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  opacity: 0;
+}
+.starwarsffg.sheet.item .ffg-equipment-stat .characteristic-value input:focus { opacity: 1; }
+.starwarsffg.sheet.item .ffg-equipment-stat .characteristic-value:focus-within .ffg-equipment-stat-result { visibility: hidden; }
+.starwarsffg.sheet .ffg-equipment-stat-badge {
+  position: absolute;
+  z-index: 1;
+  top: -4px;
+  right: -5px;
+  min-width: 15px;
+  padding: 1px 3px;
+  border: 1px solid var(--ffg-line, #607381);
+  border-radius: 6px;
+  background: var(--ffg-panel, #26343f);
+  color: var(--ffg-ink, #e3edf2);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.1;
+  text-align: center;
+  pointer-events: none;
+}
+
+.compendium-browser .cb-gallery-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+.compendium-browser .cb-gallery-controls button { width: auto; }
+.compendium-browser .cb-gallery { margin: 8px 0; }
+.compendium-browser .cb-gallery > img {
+  display: block;
+  width: 100%;
+  height: clamp(180px, 42vh, 500px);
+  object-fit: contain;
+  border: 0;
+}
+.compendium-browser .cb-gallery-caption {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 8px;
+  text-align: center;
+}
+
+.application.starwarsffg.sheet.item.v2 .ffg-weapon-description {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-height: 240px;
+  padding: 8px 12px;
+}
+.application.starwarsffg.sheet.item.v2 .ffg-weapon-description-edit {
+  display: grid;
+  place-items: center;
+  justify-self: end;
+  width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ffg-link);
+  box-shadow: none;
+}
+.application.starwarsffg.sheet.item.v2 .ffg-weapon-description-edit:hover {
+  background: transparent;
+  color: var(--ffg-ink);
+  box-shadow: none;
+}
+.application.starwarsffg.sheet.item.v2 .ffg-weapon-description-edit i { margin: 0; }
+.application.starwarsffg.sheet.item.v2 .ffg-weapon-description .editor-content { text-align: justify; }
+.application.starwarsffg.ffg-compendium-preview .window-content :is(
+  .editor-edit, .popout-editor-button, .ffg-weapon-description-edit, [data-popout-editor],
+  .item-add, .item-edit, .edit-item, .item-create, .item-delete, .remove-item, .talent-delete,
+  .crew-edit, .crew-delete, .add-background, .add-motivation, .add-obligation, .remove-force-powers,
+  .ffg-actor-camp-field, .ffg-jury-control, .add-modification, .attribute-control, .quantity.increase, .quantity.decrease, .drag-note,
+  [data-add-narrative-item], [data-possession-add], [data-integrated-crew-remove],
+  [data-manual-talent], :is(a, button).talent-action[data-itemid],
+  [data-buy-action], [data-buy-characteristic], [data-buy-talent], [data-link-existing-talent],
+  [data-action="create"], [data-action="edit"], [data-action="delete"],
+  [data-action="combine"], [data-action="split"],
+  a:has(> :is(.fa-edit, .fa-pen-to-square, .fa-pencil, .fa-trash, .fa-plus, .fa-square-plus, .fa-plus-square)),
+  button:has(> :is(.fa-edit, .fa-pen-to-square, .fa-pencil, .fa-trash, .fa-plus, .fa-square-plus, .fa-plus-square))
+) {
+  display: none !important;
+}
+
+.application.starwarsffg .ffg-sheet-metadata {
+  display: grid;
+  gap: 12px;
+}
+.application.starwarsffg .ffg-sheet-metadata-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  background: var(--ffg-panel);
+  color: var(--ffg-ink);
+  border: 1px solid var(--ffg-line);
+  border-radius: 6px;
+}
+.application.starwarsffg .ffg-sheet-metadata-card h3 {
+  margin: 0;
+  padding: 8px 12px;
+  background: var(--ffg-heading-surface, var(--ffg-accent-surface));
+  color: var(--ffg-heading-ink, var(--ffg-ink));
+  border-radius: 5px 5px 0 0;
+  font: 700 14px/1.35 Arial, sans-serif;
+  text-shadow: none;
+  text-transform: none;
+}
+.application.starwarsffg .ffg-sheet-metadata-card > :is(ul, p, .editor) {
+  margin: 0;
+  padding: 10px 12px;
+}
+.application.starwarsffg .ffg-sheet-source-list {
+  list-style: none;
+}
+.application.starwarsffg .ffg-sheet-source-list li + li {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--ffg-line);
+}
+.application.starwarsffg .ffg-sheet-tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+}
+.application.starwarsffg .ffg-sheet-tag-list li {
+  margin: 0;
+  padding: 3px 8px;
+  background: var(--ffg-accent-surface);
+  border-radius: 4px;
+}
+.application.starwarsffg .ffg-sheet-metadata-empty { color: var(--ffg-muted-ink); }
+.application.starwarsffg .ffg-sheet-metadata-description .editor-content { text-align: justify; }
+.ffg-kit-row-action {width:auto;line-height:1.2;padding:4px 8px;}
+.ffg-kit-fault,.ffg-kit-attempt {display:block;}
+.ffg-kit-fault {color:var(--ffg-link);}
+.ffg-kit-workshop > .window-content {
+  overflow: auto;
+  padding: clamp(12px, 2vw, 20px);
+}
+.ffg-workshop-content {
+  container: ffg-kit-catalogue / inline-size;
+  display: grid;
+  gap: 18px;
+  font: 400 14px/1.45 Arial, "Helvetica Neue", sans-serif;
+  text-shadow: none;
+}
+.application.starwarsffg.ffg-kit-workshop .ffg-workshop-content :is(h3, h4, label, input, select, button) {
+  font-family: inherit;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+}
+.application.starwarsffg.ffg-kit-workshop .ffg-workshop-content :is(h3, h4) {
+  font-variant: normal;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.ffg-kit-toolbar, .ffg-kit-detail {
+  min-width: 0;
+  background: var(--ffg-panel);
+  border: 1px solid var(--ffg-line);
+  border-radius: 8px;
+}
+.ffg-kit-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 14px 20px;
+  padding: 14px 16px;
+}
+.ffg-kit-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+.ffg-kit-filters label:first-child { flex: 1 1 12rem; }
+.ffg-kit-toolbar label, .ffg-kit-section label {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  min-width: 0;
+}
+.ffg-kit-toolbar label:has(input[type=checkbox]), .ffg-kit-section label:has(input[type=checkbox]) {
+  display: flex;
+  align-items: center;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  gap: 8px;
+  line-height: 1.4;
+}
+.ffg-kit-toolbar input[type=checkbox], .ffg-kit-section input[type=checkbox] {
+  flex: none;
+  margin: 0;
+}
+.ffg-kit-capacity {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  min-height: 32px;
+}
+.ffg-kit-capacity strong {
+  padding: 5px 9px;
+  border-radius: 5px;
+  background: var(--ffg-accent-surface);
+}
+.ffg-kit-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+  gap: 18px;
+}
+.ffg-kit-results {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.ffg-kit-results [data-kit-results] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 6px;
+  max-height: min(58vh, 39rem);
+  overflow: auto;
+  scrollbar-gutter: stable;
+  padding: 3px;
+  margin: -3px;
+}
+.ffg-kit-entry {
+  display: flex;
+  width: 100%;
+  height: auto;
+  min-height: 48px;
+  margin: 0;
+  padding: 7px 10px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  white-space: normal;
+  line-height: 1.25;
+}
+.ffg-kit-entry-name {
+  display: grid;
+  gap: 3px;
+  overflow-wrap: anywhere;
+}
+.ffg-kit-entry small {
+  color: var(--ffg-muted-ink);
+  font-size: 11px;
+}
+.ffg-kit-entry-slots {
+  flex: none;
+  padding: 4px 6px;
+  border-radius: 4px;
+  background: var(--ffg-accent-surface);
+}
+.ffg-kit-entry[aria-pressed=true] {
+  outline: 1px solid var(--ffg-link);
+  background: var(--ffg-accent-surface);
+}
+.ffg-kit-detail {
+  display: grid;
+  align-content: start;
+  padding: 0;
+}
+.ffg-kit-detail > :is(p, .ffg-kit-summary, .ffg-kit-section) { margin: 0; }
+.ffg-kit-detail > p { padding: 14px 16px; }
+.ffg-kit-summary {
+  display: grid;
+  gap: 12px;
+  padding: 0 16px 16px;
+}
+.ffg-kit-summary h3 {
+  margin: 0 -16px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--ffg-heading-line, var(--ffg-line));
+  border-radius: 7px 7px 0 0;
+  background: var(--ffg-heading-surface, var(--ffg-accent-surface));
+  color: var(--ffg-heading-ink, var(--ffg-ink));
+  font-size: 1.4rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.ffg-kit-summary-info, .ffg-kit-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.ffg-kit-summary-info { justify-content: space-between; }
+.ffg-kit-meta span {
+  color: var(--ffg-muted-ink);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.application.starwarsffg.ffg-kit-workshop .ffg-kit-detail .ffg-kit-sheet-link {
+  min-height: 28px;
+  padding: 3px 1px;
+  border: 0;
+  background: transparent;
+  color: var(--ffg-link);
+  box-shadow: none;
+  font-size: 13px;
+  font-weight: 400;
+  text-underline-offset: 3px;
+}
+.application.starwarsffg.ffg-kit-workshop .ffg-kit-detail .ffg-kit-sheet-link:is(:hover, :focus-visible) {
+  text-decoration: underline;
+}
+.ffg-kit-description {
+  display: grid;
+  gap: 8px;
+  max-height: 10rem;
+  overflow: auto;
+  font-weight: 400;
+  line-height: 1.55;
+  text-align: justify;
+  overflow-wrap: anywhere;
+}
+.ffg-kit-section {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 15px 16px;
+  border-top: 1px solid var(--ffg-line);
+}
+.ffg-kit-section :is(h4, p, ul), .ffg-kit-description p { margin: 0; }
+.ffg-kit-section h4 {
+  color: var(--ffg-ink);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.ffg-kit-plan {
+  padding: 8px 10px;
+  background: var(--ffg-input);
+  border: 1px solid var(--ffg-line);
+  border-radius: 5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.ffg-kit-mounting-fields, .ffg-kit-purchase-fields {
+  display: grid;
+  gap: 10px 14px;
+}
+.ffg-kit-purchase-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ffg-kit-purchase-fields > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.ffg-kit-planet-picker {
+  min-width: 0;
+  align-self: start;
+}
+.ffg-kit-planet-picker :is([data-kit-planets], [data-kit-planet-feedback]) { margin-top: 5px; }
+.ffg-kit-planet-picker [data-kit-planets] {
+  max-height: 10rem;
+  overflow: auto;
+  list-style: none;
+  padding: 4px;
+  background: var(--ffg-input);
+  border: 1px solid var(--ffg-line);
+  border-radius: 5px;
+}
+.ffg-kit-planet-picker [data-kit-planet-index] {
+  margin: 0;
+  padding: 6px 8px;
+  border-radius: 3px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.ffg-kit-planet-picker [data-kit-planet-index]:is(:hover, [aria-selected=true]) {
+  background: var(--ffg-accent-surface);
+}
+.ffg-kit-planet-picker [data-kit-planet-feedback] {
+  color: var(--ffg-muted-ink);
+  font-size: 12px;
+}
+.ffg-kit-planet-picker [data-kit-planet-feedback]:empty { display: none; }
+.ffg-kit-balance { color: var(--ffg-muted-ink); }
+.ffg-kit-detail-actions, .ffg-kit-pagination {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ffg-kit-pagination { justify-content: center; }
+.ffg-kit-workshop :is(.ffg-kit-detail, .ffg-kit-pagination) button {
+  width: auto;
+  height: auto;
+  min-height: 32px;
+  padding: 5px 10px;
+  white-space: normal;
+  line-height: 1.25;
+}
+.ffg-kit-detail-actions [data-kit-action=grant] { margin-inline-start: auto; }
+.ffg-kit-detail .ffg-kit-message:not(:empty) {
+  border-top: 1px solid var(--ffg-line);
+  background: var(--ffg-accent-surface);
+  border-radius: 0 0 7px 7px;
+}
+.ffg-kit-message:empty, .ffg-kit-pagination:empty { display: none; }
+@container ffg-kit-catalogue (width < 700px) {
+  .ffg-kit-toolbar { grid-template-columns: minmax(0, 1fr); }
+}
+@container ffg-kit-catalogue (width >= 620px) {
+  .ffg-kit-results {
+    grid-template-rows: minmax(0, 1fr);
+    grid-auto-rows: max-content;
+  }
+  .ffg-kit-results [data-kit-results] { max-height: none; }
+  /* Long result lists can grow with the detail without setting the row height themselves. */
+  .ffg-kit-results [data-kit-results]:has(.ffg-kit-entry:nth-child(8)) {
+    contain: size;
+    min-height: min(58vh, 39rem);
+  }
+}
+@container ffg-kit-catalogue (width < 620px) {
+  .ffg-kit-columns { grid-template-columns: minmax(0, 1fr); }
+  .ffg-kit-results [data-kit-results] { max-height: min(32vh, 13rem); }
+}
+@container ffg-kit-catalogue (width < 385px) {
+  .ffg-kit-purchase-fields { grid-template-columns: minmax(0, 1fr); }
+  .ffg-kit-detail-actions [data-kit-action=grant] { margin-inline-start: 0; }
+}
+
+/* Compare artwork at a consistent scale without cropping source images. */
+html.swffg-adversary-artwork-syncing,
+html.swffg-adversary-artwork-syncing * {
+  cursor: wait !important;
+}
+
+.application.starwarsffg.ffg-artwork-review > .window-content {
+  overflow: auto;
+  padding: 14px;
+}
+.ffg-artwork-review-content {
+  display: grid;
+  gap: 12px;
+}
+.ffg-artwork-review-content > header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ffg-artwork-review-content > header input {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.ffg-artwork-review-content > header button { width: auto; }
+.ffg-artwork-review-status, .ffg-artwork-review-source { margin: 0; color: var(--ffg-muted-ink); }
+.ffg-artwork-review-status:empty { display: none; }
+.ffg-artwork-review-rows {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.ffg-artwork-review-row {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto calc(clamp(95px, 23vh, 185px) + 6rem);
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px;
+  background: var(--ffg-panel);
+  border: 1px solid var(--ffg-line);
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+.ffg-artwork-review-row > label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.ffg-artwork-review-row > label input { flex: none; margin: 0; }
+.ffg-artwork-review-images {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 4px;
+}
+.ffg-artwork-review-images figure {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 6px;
+  margin: 0;
+  padding: 6px;
+  background: var(--ffg-input);
+  border: 1px solid var(--ffg-line);
+  border-radius: 4px;
+  text-align: center;
+}
+.ffg-artwork-review-images figcaption {
+  font-weight: 600;
+  color: var(--ffg-muted-ink);
+}
+.ffg-artwork-review-images img {
+  width: 100%;
+  height: clamp(95px, 23vh, 185px);
+  object-fit: contain;
+  border: 0;
+}
+.ffg-artwork-review-images p { align-self: center; }
+
+/* Group manager and XP grant dialog */
+.application.starwarsffg:is(.ffg-group-manager, .ffg-group-xp) {
+  --ffg-group-panel: #f0eee7;
+  --ffg-group-alt: #e7e9e5;
+  --ffg-group-line: #b7c3c4;
+  --ffg-group-ink: #203039;
+  --ffg-group-muted: #4a606b;
+  --ffg-group-accent: #38586a;
+  --ffg-group-accent-hover: #2a4656;
+}
+:is(body.theme-dark .application.starwarsffg:not(.theme-light), .application.starwarsffg.theme-dark):is(.ffg-group-manager, .ffg-group-xp) {
+  --ffg-group-panel: #232e37;
+  --ffg-group-alt: #2b3944;
+  --ffg-group-line: #455b69;
+  --ffg-group-ink: #e9f1f5;
+  --ffg-group-muted: #b8cbd6;
+  --ffg-group-accent: #38586a;
+  --ffg-group-accent-hover: #42677b;
+}
+.application.ffg-group-manager > .window-content {
+  container: ffg-group-manager / inline-size;
+  min-height: 0;
+  overflow: auto;
+  padding: 14px;
+  color: var(--ffg-group-ink);
+}
+.ffg-group-overview, .ffg-group-triggers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 12px;
+}
+.ffg-group-overview:has(.ffg-group-initiative) {
+  grid-template-columns: minmax(0, 2fr) minmax(165px, 1fr);
+}
+.ffg-group-manager .ffg-group-panel {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--ffg-group-line);
+  border-radius: 6px;
+  background: var(--ffg-group-panel);
+}
+.ffg-group-manager .ffg-group-panel h2, .ffg-group-xp .ffg-xp-recipients h3 {
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+  color: var(--ffg-group-ink);
+  font: 700 15px/1.3 var(--font-body, sans-serif);
+  text-shadow: none;
+}
+.ffg-group-manager .ffg-group-characters, .ffg-group-manager .ffg-group-triggers { margin-top: 12px; }
+.ffg-group-manager :is(.ffg-group-overview,.ffg-group-triggers),
+.ffg-group-manager .ffg-group-characters > :not(.ffg-group-roster) { flex-shrink: 0; }
+.ffg-group-manager .ffg-group-characters {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+}
+.ffg-group-manager .ffg-group-characters:has(.ffg-group-roster) { min-height: 12rem; }
+.ffg-group-destiny-controls, .ffg-group-section-heading, .ffg-group-filters,
+.ffg-group-actions, .ffg-group-transfers {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ffg-group-destiny-controls {
+  --ffg-destiny-control-height: 32px;
+  align-items: end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.ffg-group-manager .ffg-group-pool {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  flex: 1 1 100px;
+  color: var(--ffg-group-muted);
+  font-size: 13px;
+}
+.ffg-group-pool-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+}
+.ffg-group-pool-label img { width: 24px; height: 24px; flex: none; object-fit: contain; border: 0; }
+.ffg-group-manager .ffg-group-pool input {
+  width: 64px;
+  max-width: 100%;
+  height: var(--ffg-destiny-control-height);
+  text-align: center;
+  font-size: 17px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.ffg-group-manager .ffg-group-section-heading { justify-content: space-between; flex-wrap: wrap; margin-bottom: 8px; }
+.ffg-group-manager .ffg-group-section-heading h2 { margin: 0; }
+.ffg-group-manager :is(.ffg-group-actions,.ffg-group-filters) { flex-wrap: wrap; }
+.ffg-group-manager .ffg-group-filters { margin: 0 0 10px; }
+.ffg-group-manager .ffg-group-filters :is(select,input) { width: auto; min-width: min(100%, 170px); max-width: 100%; }
+.ffg-group-manager .ffg-group-filters input { flex: 1; }
+.ffg-group-manager :is(.ffg-group-section-heading,.ffg-group-xp-actions,.ffg-group-transfers) button {
+  width: auto;
+  min-height: 28px;
+  padding: 3px 9px;
+  margin: 0;
+  font-size: 12px;
+}
+.ffg-group-manager :is(.ffg-group-section-heading,.ffg-group-transfers) button > i { margin: 0; }
+.ffg-group-manager .ffg-group-transfers .ffg-group-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  padding: 0;
+}
+.ffg-group-manager .ffg-group-transfers .ffg-group-icon {
+  width: var(--ffg-destiny-control-height);
+  height: var(--ffg-destiny-control-height);
+}
+.ffg-group-manager .ffg-group-primary {
+  background: var(--ffg-group-accent);
+  border-color: var(--ffg-group-accent);
+  color: #fff;
+}
+.ffg-group-manager .ffg-group-primary:hover:not(:disabled) { background: var(--ffg-group-accent-hover); }
+.ffg-group-manager .ffg-group-roster {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.ffg-group-manager .ffg-group-table {
+  width: 100%;
+  margin: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.ffg-group-manager .ffg-group-roster .ffg-group-table { min-width: 430px; overflow: visible; }
+.ffg-group-manager .ffg-group-table thead { background: var(--ffg-group-accent); color: #fff; }
+.ffg-group-manager .ffg-group-roster th[scope="col"] {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--ffg-group-accent);
+}
+.ffg-group-manager .ffg-group-table :is(th,td) {
+  padding: 6px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--ffg-group-line);
+  text-align: center;
+  text-shadow: none;
+}
+.ffg-group-manager .ffg-group-table th:first-child { text-align: start; }
+.ffg-group-manager .ffg-group-table tbody tr { background: var(--ffg-group-panel); }
+.ffg-group-manager .ffg-group-table tbody tr:nth-child(even) { background: var(--ffg-group-alt); }
+.ffg-group-manager .ffg-group-xp-actions {
+  display: inline-grid;
+  grid-template-columns: minmax(5ch, auto) auto;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.ffg-group-manager .ffg-group-xp-value { font-weight: 700; }
+.ffg-group-manager .ffg-group-open-actor {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  white-space: normal;
+}
+.ffg-group-manager .ffg-group-open-actor:hover { text-decoration: underline; }
+.ffg-group-open-actor img { width: 28px; height: 28px; flex: none; border: 0; border-radius: 4px; object-fit: cover; }
+.ffg-group-manager .ffg-group-empty { margin: 0; padding: 12px 0 4px; color: var(--ffg-group-muted); text-align: center; }
+.ffg-group-manager [hidden] { display: none; }
+.ffg-group-xp .ffg-xp-grant { display: grid; gap: 12px; color: var(--ffg-group-ink); }
+.ffg-group-xp .ffg-xp-grant-fields { display: grid; grid-template-columns: minmax(90px, 1fr) minmax(0, 2fr); gap: 8px; }
+.ffg-group-xp .ffg-xp-grant-fields label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; }
+.ffg-group-xp input[name="amount"] { text-align: center; }
+.ffg-group-xp .ffg-xp-recipients {
+  padding: 9px 10px;
+  border: 1px solid var(--ffg-group-line);
+  border-radius: 5px;
+  background: var(--ffg-group-panel);
+}
+.ffg-group-xp .ffg-xp-recipients ul { max-height: 145px; overflow: auto; margin: 0; padding: 0; list-style: none; }
+.ffg-group-xp .ffg-xp-recipients li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; }
+.ffg-group-xp .ffg-xp-recipients li span:last-child { white-space: nowrap; color: var(--ffg-group-muted); }
+@container ffg-group-manager (max-width: 480px) {
+  .ffg-group-overview:has(.ffg-group-initiative) { grid-template-columns: 1fr; }
+  .ffg-group-manager .ffg-group-section-heading { align-items: flex-start; }
+  .ffg-group-manager .ffg-group-characters:has(.ffg-group-roster) { min-height: 15rem; }
 }

@@ -1,4 +1,8 @@
 {
+  "SWFFG.TabSources": "Quellen",
+  "SWFFG.TabReferences": "Quellen und Schlagwörter",
+  "SWFFG.Meta.NoSources": "Keine Quellen angegeben.",
+  "SWFFG.Meta.NoTags": "Keine Schlagwörter.",
   "SWFFG.Name": "Name",
   "SWFFG.Species": "Spezies",
   "SWFFG.Career": "Beruf",
@@ -559,5 +563,8 @@
   "SWFFG.CompendiumBrowser.Tabs.SignatureAbilities": "Signature Abilities",
   "SWFFG.CompendiumBrowser.Tabs.Vehicles": "Vehicles",
   "SWFFG.CompendiumBrowser.Tabs.Adversaries": "Adversaries",
+  "SWFFG.KitWorkshop.ArmorKits": "Rüstungsaufsätze",
+  "SWFFG.KitWorkshop.WeaponKits": "Waffenaufsätze",
+  "SWFFG.KitWorkshop.UniversalKits": "Universelle Aufsätze",
   "SWFFG.CompendiumBrowser.Tabs.Other": "Other"
 }

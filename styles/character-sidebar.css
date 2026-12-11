@@ -27,6 +27,11 @@
 .ffg-character-sidebar .brief-panel > * { flex: none; min-width: 0; }
 .ffg-character-sidebar .brief-panel [hidden] { display: none; }
 .ffg-character-sidebar .brief-panel :is(select,input) { width: 100%; height: 28px; margin: 0; font-size: inherit; }
+.ffg-character-sidebar .brief-destination {
+  display: grid;
+  gap: 4px;
+  color: var(--brief-muted);
+}
 .ffg-character-sidebar .brief-panel button {
   margin: 0;
   height: auto;

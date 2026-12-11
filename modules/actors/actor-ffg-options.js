@@ -7,13 +7,31 @@ export default class ActorOptions extends SheetOptions {
     return name === 'enableEditMode' ? Boolean(this.data._manualEditMode) : super.optionValue(name, fallback);
   }
 
+  setEditMode(enabled) {
+    const active = Boolean(enabled);
+    const changed = Boolean(this.data._manualEditMode) !== active;
+    this.data._manualEditMode = active;
+    if (this.options.enableEditMode) this.options.enableEditMode.value = active;
+    if (changed) {
+      for (const item of this.data.object.items) {
+        if (item.type === 'specialization' && item.sheet.rendered) void item.sheet.render(false);
+      }
+    }
+    return changed;
+  }
+
+  async toggleEditMode() {
+    this.setEditMode(!this.data._manualEditMode);
+    await this.data.render(false);
+  }
+
   async save(changes) {
-    const previousMode = Boolean(this.data._manualEditMode);
-    this.data._manualEditMode = Boolean(changes['flags.starwarsffg.config.enableEditMode']);
-    delete changes['flags.starwarsffg.config.enableEditMode'];
+    const modeKey = 'flags.starwarsffg.config.enableEditMode';
+    const modeChanged = Object.hasOwn(changes, modeKey) && this.setEditMode(changes[modeKey]);
+    delete changes[modeKey];
     delete changes['flags.starwarsffg.config.editModeActor'];
     const saved = await this.updateFlags(this.data.object, changes);
     // A document update refreshes its sheets. A local edit-mode change has no such event.
-    if (!saved && previousMode !== this.data._manualEditMode) await this.data.object.sheet.render(false);
+    if (!saved && modeChanged) await this.data.object.sheet.render(false);
   }
 }

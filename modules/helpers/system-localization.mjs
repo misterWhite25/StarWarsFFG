@@ -18,3 +18,15 @@ export function errorFromLocalization(localization, fallback) {
   const {key, values} = localization ?? {};
   return typeof key === "string" && key.startsWith("SWFFG.") ? localizedSystemError(key, values) : new Error(fallback);
 }
+
+const numberFormats = new Map();
+
+/** Display system quantities in the active language, with up to two fractional digits. */
+export function formatQuantity(value, language = game.i18n.lang) {
+  let formatter = numberFormats.get(language);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(language, {maximumFractionDigits: 2});
+    numberFormats.set(language, formatter);
+  }
+  return formatter.format(Number(value));
+}

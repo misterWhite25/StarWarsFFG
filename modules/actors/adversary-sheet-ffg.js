@@ -23,27 +23,13 @@ export class AdversarySheetFFG extends ActorSheetFFG {
     });
   }
 
-  getData() {
-    const data = super.getData();
-    switch (this.actor.type) {
-      case "character":
-        this.position.width = 595;
-        this.position.height = 783;
-        if (data.limited) {
-          this.position.height = 165;
-        }
-
-        // we need to update all specialization talents with the latest talent information
-        if (!this.actor.flags.starwarsffg?.loaded) {
-          super._updateSpecialization(data);
-        }
-
-        break;
-      default:
+  async getData(options) {
+    const data = await super.getData(options);
+    if (this.actor.type === "character") {
+      this.position.width = 595;
+      this.position.height = data.limited ? 165 : 783;
     }
-
-    data.items = this.actor.items.map((item) => item);
-
+    data.items = Array.from(this.actor.items);
     return data;
   }
 

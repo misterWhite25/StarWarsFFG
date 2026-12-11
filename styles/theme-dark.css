@@ -1,0 +1,161 @@
+/* The native window frame and standard controls share the system palette.
+   More specific sheet styles still provide accents for their own mechanics. */
+:is(body.theme-dark .application:not(.theme-light), .application.theme-dark):where(
+  .starwarsffg, .ffg-dialog, .ffg-banner-gallery, #ffg-trombinoscope,
+  .sc-window, .sc-action-dialog, .sc-shield-dialog, .sc-shot-dialog
+) {
+  --color-text-primary: var(--ffg-ink);
+  --color-text-secondary: var(--ffg-muted-ink);
+  --color-form-label: var(--ffg-ink);
+  --color-form-label-hover: var(--ffg-ink);
+  --color-form-hint: var(--ffg-muted-ink);
+  --color-form-hint-hover: var(--ffg-ink);
+  --color-text-hyperlink: var(--ffg-link);
+  --color-scrollbar: var(--ffg-line);
+  color: var(--ffg-ink);
+
+  & > .window-header {
+    background: var(--ffg-panel);
+    border-bottom: 1px solid var(--ffg-line);
+    color: var(--ffg-ink);
+  }
+
+  &:not(.sc-scene-view) > .window-content {
+    background-color: var(--ffg-window-background);
+    color: var(--ffg-ink);
+  }
+
+  & .window-content :where(input:not([type]), input:is([type=text],[type=number],[type=search],[type=url],[type=email]), select, textarea) {
+    --input-background-color: var(--ffg-input);
+    --input-border-color: var(--ffg-line);
+    --input-text-color: var(--ffg-ink);
+    --input-placeholder-color: var(--ffg-muted-ink);
+    --input-focus-outline-color: var(--ffg-link);
+
+    &:is(:disabled, [readonly]) {
+      --input-background-color: var(--ffg-muted-panel);
+      --input-text-color: var(--ffg-muted-ink);
+    }
+  }
+
+  & .window-content :where(input[type=checkbox], input[type=radio]) {
+    --checkbox-background-color: var(--ffg-input);
+    --checkbox-checked-color: var(--ffg-link);
+    --checkbox-checkmark-color: var(--ffg-input);
+    --checkbox-disabled-color: var(--ffg-line);
+  }
+
+  & .window-content :where(input[type=range]) {
+    --range-track-color: var(--ffg-input);
+    --range-track-border-color: var(--ffg-line);
+    --range-thumb-background-color: var(--ffg-panel);
+    --range-thumb-border-color: var(--ffg-link);
+  }
+
+  & .window-content :where(button, a.button):not(.bright, .header-control, .ui-control) {
+    --button-background-color: var(--ffg-panel);
+    --button-text-color: var(--ffg-ink);
+    --button-border-color: var(--ffg-line);
+    --button-hover-background-color: var(--ffg-accent-surface);
+    --button-hover-text-color: var(--ffg-ink);
+    --button-hover-border-color: var(--ffg-link);
+    --button-focus-outline-color: var(--ffg-link);
+
+    &:is(:disabled, [aria-disabled=true]) {
+      --button-background-color: var(--ffg-muted-panel);
+      --button-text-color: var(--ffg-muted-ink);
+      --button-hover-background-color: var(--ffg-muted-panel);
+      --button-hover-border-color: var(--ffg-line);
+      --button-hover-text-color: var(--ffg-muted-ink);
+    }
+  }
+}
+
+/* The compendium browser still reads the legacy Foundry color names. */
+:is(body.theme-dark .application.starwarsffg.compendium-browser:not(.theme-light), .application.starwarsffg.compendium-browser.theme-dark) {
+  --color-bg-btn: var(--ffg-panel);
+  --color-bg-btn-hover: var(--ffg-accent-surface);
+  --color-bg-option: var(--ffg-accent-surface);
+  --color-border-dark-primary: var(--ffg-line);
+  --color-border-light-secondary: color-mix(in srgb, var(--ffg-line) 55%, transparent);
+  --color-border-light-tertiary: var(--color-border-light-secondary);
+  --color-border-highlight: var(--ffg-link);
+  --color-text-dark-primary: var(--ffg-ink);
+  --color-text-dark-secondary: var(--ffg-muted-ink);
+
+  & .cb-sidebar {
+    background: var(--ffg-panel);
+  }
+
+  & .cb-results .cb-entry-tag {
+    background: var(--ffg-accent-surface);
+    border-color: var(--ffg-line);
+    color: var(--ffg-ink);
+  }
+
+  & .cb-gallery-caption {
+    background: var(--ffg-panel);
+    border: 1px solid var(--ffg-line);
+    border-radius: 4px;
+    color: var(--ffg-ink);
+  }
+}
+
+/* Shared equipment, credits and reference windows use the same section bands. */
+:is(body.theme-dark .application.starwarsffg:not(.theme-light), .application.starwarsffg.theme-dark) {
+  & :is(.pilotage-assets-column, .pilotage-credit-payment-summary) {
+    background: var(--ffg-panel);
+    border-color: var(--ffg-line);
+  }
+
+  & .pilotage-assets-column-header {
+    background: var(--ffg-muted-panel);
+    border-bottom-color: var(--ffg-line);
+  }
+
+  & :is(.pilotage-assets-items thead, .pilotage-credit-payment-head, .ffg-combat-reference-heading, .ffg-combat-reference-group > h3, .group-manager .PC-list thead) {
+    background: var(--ffg-heading-surface);
+    border-bottom-color: var(--ffg-heading-line);
+    color: var(--ffg-heading-ink);
+  }
+
+  & :is(.pilotage-assets-items, .group-manager .PC-list) tbody tr {
+    background: var(--ffg-panel);
+  }
+
+  & :is(.pilotage-assets-items, .group-manager .PC-list) tbody tr:nth-child(even) {
+    background: var(--ffg-window-background);
+  }
+
+  & :is(.pilotage-assets-items td, .pilotage-credit-payment-row) {
+    border-bottom-color: color-mix(in srgb, var(--ffg-line) 55%, transparent);
+  }
+}
+
+/* Apply the same chrome to the portrait board and space-combat tools. */
+:is(body.theme-dark .application#ffg-trombinoscope:not(.theme-light), .application#ffg-trombinoscope.theme-dark) {
+  & .ffg-trombi {
+    background: var(--ffg-window-background);
+    color: var(--ffg-ink);
+  }
+
+  & :is(.ffg-trombi nav, .ffg-trombi-note) {
+    background: var(--ffg-panel);
+    border-color: var(--ffg-line);
+    color: var(--ffg-ink);
+  }
+
+  & .ffg-trombi nav button[aria-pressed=true] {
+    background: var(--ffg-accent-surface);
+    border-color: var(--ffg-link);
+    color: var(--ffg-ink);
+  }
+}
+
+:is(body.theme-dark .application.sc-window:not(.theme-light), .application.sc-window.theme-dark) {
+  --sc-base: var(--ffg-window-background);
+  --sc-panel: var(--ffg-panel);
+  --sc-line: var(--ffg-line);
+  --sc-text: var(--ffg-ink);
+  --sc-muted: var(--ffg-muted-ink);
+}

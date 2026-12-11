@@ -74,7 +74,7 @@ export default class Skills {
             .html(`<span>${Math.trunc((currentCount / totalCount) * 100)}%</span>`);
         }
       } catch (err) {
-        CONFIG.logger.error(`Error importing record : `, err);
+        ImportHelpers.reportImportError(`Error importing record : `, err);
       }
     });
     

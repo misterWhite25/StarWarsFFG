@@ -11,6 +11,8 @@ import ImportHelpers from "../importer/import-helpers.js";
 import { DicePoolFFG } from "../dice/pool.js";
 
 export default class DiceHelpers {
+  static rollContext = rollContext;
+
   static async rollSkill(obj, event, type, flavorText, sound) {
     const data = obj.actor ? rollContext(obj.actor,{token:obj.token}) : await obj.getData();
     const row = event.target.parentElement.parentElement;

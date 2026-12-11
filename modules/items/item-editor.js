@@ -1,3 +1,4 @@
+import {modifierChoicesForSkills} from '../helpers/item-view-data.mjs';
 import { FormApplicationV2 } from "../applications/form-application-v2.js";
 import { deleteDataField } from "../compatibility/data-operators.js";
 import EffectHelpers from "../helpers/effects.js";
@@ -47,20 +48,9 @@ export class itemEditor extends FormApplicationV2  {
     // update the title since it isn't available when creating the application
     this._dynamicTitle = game.i18n.format("SWFFG.Items.Popout.Title", {currentItem: this.data.clickedObject.name, parentItem: this.data.sourceObject.name});
     const data = await this._enrichData();
-    let modifierChoices = CONFIG.FFG.allowableModifierChoices;
-
-    // add in custom skills from the actor, if present
-    if (this.data.sourceObject?.actor?.system?.skills) {
-      const updatedChoices = foundry.utils.deepClone(modifierChoices);
-      for (const modifierChoice of Object.keys(modifierChoices).filter(i => i.indexOf("Skill") >= 0)) {
-        updatedChoices[modifierChoice] = this.data.sourceObject?.actor?.system?.skills;
-      }
-      modifierChoices = updatedChoices;
-    }
-
     return {
       modifierTypes: CONFIG.FFG.allowableModifierTypes,
-      modifierChoices: modifierChoices,
+      modifierChoices: modifierChoicesForSkills(CONFIG.FFG.allowableModifierChoices, this.data.sourceObject?.actor?.system?.skills),
       data: data,
     };
   }
@@ -564,15 +554,8 @@ export class forcePowerEditor extends itemEditor {
     let activations = CONFIG.FFG.activations;
     let data = await this._enrichData();
 
-    let modifierChoices = CONFIG.FFG.allowableModifierChoices;
-
-    // add in custom skills from the actor, if present
     if (this.data.sourceObject?.actor?.system?.skills) {
-      const updatedChoices = foundry.utils.deepClone(modifierChoices);
-      for (const modifierChoice of Object.keys(modifierChoices).filter(i => i.indexOf("Skill") >= 0)) {
-        updatedChoices[modifierChoice] = this.data.sourceObject?.actor?.system?.skills;
-      }
-      data.modifierChoices = updatedChoices;
+      data.modifierChoices = modifierChoicesForSkills(modChoices, this.data.sourceObject.actor.system.skills);
     }
 
     return {

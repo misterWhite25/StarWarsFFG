@@ -1,3 +1,4 @@
+import {foundryFile} from '../foundry-runtime.mjs';
 import {systemI18n} from '../system-i18n.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -5,13 +6,9 @@ import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 
 test('native tour management separates Legacy while retaining native keys, progress and role filtering', async t => {
-  let nativeSource;
-  try {
-    nativeSource = await readFile('/home/tonio2581/foundry-v14/client/applications/sidebar/apps/tours-management.mjs', 'utf8');
-  } catch {
-    t.skip('Local Foundry v14 runtime unavailable');
-    return;
-  }
+  const file = foundryFile('client/applications/sidebar/apps/tours-management.mjs');
+  if (!file) return t.skip('Local Foundry v14 runtime unavailable');
+  const nativeSource = await readFile(file, 'utf8');
   const tours = [
     {namespace: 'core', id: 'welcome'},
     ...['systeme', 'voyages', 'des', 'vehicules', 'talents', 'pilotage-mj'].map(id => ({

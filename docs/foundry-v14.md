@@ -89,6 +89,14 @@ After preparing the browser runtime and launching the disposable world:
 npm run test:e2e -- --trace on
 ```
 
+Run the two-player stock and advancement scenarios on their own with:
+
+\`\`\`bash
+npm run test:e2e:multiclient
+\`\`\`
+
+This suite signs in as Gamemaster and creates two temporary player accounts with independent browser sessions. It checks the last unit of a shared armour or vehicle kit and the XP balance after purchases made from a character sheet and a specialization tree. It also checks manual XP adjustments and the rollback and retry of a Force upgrade when Foundry vetoes the XP write. The test removes its fixture documents and accounts from the configured disposable world.
+
 The login locators now support v13's select and v14's user picker. The player test explicitly starts with empty storage state, so it does not reuse the Gamemaster's server session.
 
 The suite contains 16 effect scenarios, 11 runtime compatibility scenarios in `e2e/runtimeCompatibility.spec.js`, and 6 additional scenarios in `e2e/compatibilityCoverage.spec.js`. Playwright is aligned to 1.62.1; its Chromium 151 satisfies Foundry 14's minimum Chromium 146. The previous pinned test runner downloaded Chromium 141, which is unsupported. Software WebGL is configured for WSL/CI. Tests run serially against the shared disposable world, using separate session files for each Foundry generation.
@@ -100,6 +108,29 @@ The complete integration suite passed **33/33 in 6.3 minutes** against the insta
 Five targeted browser scenarios also passed on Foundry 13.351, using Node 22.23.2 and a separate data folder on port 30003. They cover actual weapon/skill macro rolls, importer window initialization, all Actor/Item subtypes, registered sheets, and form persistence. The full effect/privacy suite was not rerun on v13. Neither opening an importer window nor these tests establish successful full dataset imports or optional-module compatibility.
 
 The browser fixtures now complete the purchase/grant dialog and close the specific software-rendering warning that otherwise covers sheet controls. Stat checks assert saved-looking field values rather than accidentally filling them; accessory tests require equipping a character's item before its bonuses apply. Failures attach test document data to the Playwright trace for diagnosis.
+
+## Cold opening of the market and kit catalogue
+
+On 2026-12-11, the disposable world ran Foundry 14.370 in WSL with the six installed Steelers compendiums at version 0.0.5. Each sample opened a fresh Chromium context on a local server that was already running. The timer started after Foundry was ready and ended when a search field and results were available. The market ran in local window mode. The test vehicle and armour had six and three attachment slots respectively.
+
+| Window | Median in 10 openings | Slowest opening |
+| --- | ---: | ---: |
+| Intergalactic Market | 144 ms | 195 ms |
+| Armour kits | 228 ms | 263 ms |
+| Vehicle kits | 257 ms | 320 ms |
+
+The market listed 2,181 articles. In a separate series of eight openings, its planet field became usable in a median of 275 ms, with a slowest time of 314 ms. The Equipment pack contained 1,994 records and its live index request accounted for most of the kit delay. Median index request duration in the first series was 182 ms for armour and 211 ms for vehicles.
+
+The kit workshop now requests a live projection of the Equipment pack by item type. The full Foundry pack index stays available to compendium browsing. Reopening the workshop reuses the filtered result until Foundry reports a change to the pack.
+
+An alternating before-and-after run on the same server opened each variant in ten fresh Chromium contexts per sheet type. The timer ended when the search field and the first results were usable.
+
+| Workshop | Median before | Median after | Gain | Equipment rows before / after |
+| --- | ---: | ---: | ---: | ---: |
+| Armour | 218 ms | 165.5 ms | 24% | 1,994 / 219 |
+| Vehicle | 249 ms | 163.5 ms | 34% | 1,994 / 202 |
+
+The median Equipment request fell from 152 to 112.5 ms for armour and from 175 to 120.5 ms for vehicles.
 
 ## Representative v13 world copy
 

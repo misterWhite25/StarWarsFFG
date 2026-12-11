@@ -1,14 +1,14 @@
-import { LegacyDialogV2 } from "./applications/legacy-dialog-v2.js";
 import { FormApplicationV2 } from "./applications/form-application-v2.js";
 import { getRollMessageOptions } from "./helpers/chat.js";
-import ActorHelpers, {xpLogEarn} from "./helpers/actor-helpers.js";
+import {grantXp} from "./helpers/advancement.js";
+import {changeDestinyPool, setDestinyPoolSide} from "./helpers/reviewed-destiny.js";
+
+const setting = key => game.settings.get("starwarsffg", key);
+const localize = key => game.i18n.localize(key);
+const searchKey = text => String(text).normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase();
 
 const CanvasLayerClass = foundry?.canvas?.layers?.CanvasLayer || CanvasLayer;
 export class GroupManagerLayer extends CanvasLayerClass {
-  constructor() {
-    super();
-  }
-
   static get layerOptions() {
     return mergeObject(super.layerOptions, {
       canDragCreate: false,
@@ -34,23 +34,25 @@ export class GroupManagerLayer extends CanvasLayerClass {
 }
 
 export class GroupManager extends FormApplicationV2 {
-  constructor(_options) {
-    super();
+  static PARTS = {form: {root: true, scrollable: [".ffg-group-roster"]}};
+
+  constructor(...args) {
+    super(...args);
     this.obligations = [];
     this.duties = [];
+    this.rosterQuery = "";
   }
 
   static get defaultOptions() {
     return foundry.utils.mergeObject(super.defaultOptions, {
-      classes: ["starwarsffg", "form", "group-manager"],
+      classes: ["starwarsffg", "form", "ffg-group-manager"],
       closeOnSubmit: false,
-      submitOnChange: true,
-      submitOnClose: true,
+      submitOnChange: false,
       popOut: true,
       editable: game.user.isGM,
       resizable: true,
-      width: 330,
-      height: 900,
+      width: Math.min(780, window.innerWidth - 24),
+      height: "auto",
       template: "systems/starwarsffg/templates/group-manager.html",
       id: "group-manager",
       title: game.i18n.localize("SWFFG.UI.Root.GroupManager"),
@@ -59,203 +61,125 @@ export class GroupManager extends FormApplicationV2 {
 
   /* -------------------------------------------- */
 
-  /**
-   * Obtain module metadata and merge it with game settings which track current module visibility
-   * @return {Object}   The data provided to the template when rendering the form
-   */
-  getData() {
-    const pcListMode = game.settings.get("starwarsffg", "pcListMode");
-    const players = game.users.contents.filter((u) => {
-    const isValidUser = !u.isGM || game.settings.get("starwarsffg", "GMCharactersInGroupManager");
-    //if active mode is selected, only return users actively playing a character, otherwise return all valid users
-    if (pcListMode === "active") {
-      return isValidUser && u.active;
-    }
-    return isValidUser;
-    });
-    if (players.length > 0) {
-      players.connected = true;
-    }
-    const characters = [];
-    let obligationRangeStart = 0;
-    let dutyRangeStart = 0;
-    if (pcListMode === "active") {
-      players.forEach((player) => {
-        if (player.character) {
-          try {
-            obligationRangeStart = this._addCharacterObligationDuty(player.character, obligationRangeStart, player.character.system.obligationlist, "obligations");
-            dutyRangeStart = this._addCharacterObligationDuty(player.character, dutyRangeStart, player.character.system.dutylist, "duties");
-            //obligationRangeStart = this._addCharacterObligations(player.character, obligationRangeStart);
-            //dutyRangeStart = this._addCharacterDuties(player.character, dutyRangeStart);
-            characters.push(player.character);
-          } catch (err) {
-            CONFIG.logger.warn(`Unable to add player (${player.character.name}) to obligation/duty table`, err);
-          }
-        }
-      });
-    } else if (pcListMode === "owned") {
-      game.actors.filter((actor) => {
-      // filter to characters only
-  if (actor.type !== "character") {
-    return false;
-  }
-  for (let player of players) {
-    if (actor.testUserPermission(player, "OWNER")) {
-      // use actor if any player has ownership
-      return true;
-    }
-  }
-  return false;
-})
-      .forEach((c) => {
-        try {
-          obligationRangeStart = this._addCharacterObligationDuty(c, obligationRangeStart, c.system.obligationlist, "obligations");
-          dutyRangeStart = this._addCharacterObligationDuty(c, dutyRangeStart, c.system.dutylist, "duties");
-          characters.push(c);
-          // obligationRangeStart = this._addCharacterObligations(c, obligationRangeStart);
-          // dutyRangeStart = this._addCharacterDuties(c, dutyRangeStart);
-        } catch (err) {
-          CONFIG.logger.warn(`Unable to add player (${c.name}) to obligation/duty table`, err);
-        }
-      });
-    }
-
-    const dPool = { light: game.settings.get("starwarsffg", "dPoolLight"), dark: game.settings.get("starwarsffg", "dPoolDark") };
-    const initiative = CONFIG.Combat.initiative.formula;
+  _roster(mode) {
     const isGM = game.user.isGM;
-    const theme = CONFIG.FFG.theme;
-    players.hasObligation = this.obligations?.length;
-    let obligations = this.obligations;
-    players.hasDuty = this.duties?.length;
-    let duties = this.duties;
-    if (!isGM) this.position.height = 470;
-
-    const labels = {
-      light: game.settings.get("starwarsffg", "destiny-pool-light"),
-      dark: game.settings.get("starwarsffg", "destiny-pool-dark"),
-    };
-
-    return { dPool, players, initiative, isGM, pcListMode, characters, obligations, duties, theme, labels };
+    const actors = game.actors.filter(actor => actor.type === "character" && (isGM || actor.visible));
+    const includeGM = setting("GMCharactersInGroupManager");
+    const players = game.users.contents.filter(user => includeGM || !user.isGM);
+    const activeActors = new Set(players.filter(user => user.active).map(user => user.character?.id));
+    const roster = mode === "all" && isGM ? actors : actors.filter(actor =>
+      mode === "owned" ? players.some(user => actor.testUserPermission(user, "OWNER")) : activeActors.has(actor.id));
+    const collator = new Intl.Collator(game.i18n.lang, {sensitivity: "base", numeric: true});
+    return roster.sort((left, right) => collator.compare(left.name, right.name));
   }
 
-  /* -------------------------------------------- */
+  getData() {
+    const isGM = game.user.isGM;
+    const configuredMode = setting("pcListMode");
+    const mode = isGM ? this.rosterMode ?? configuredMode : configuredMode;
+    this.obligations = [];
+    this.duties = [];
+    let obligationStart = 0;
+    let dutyStart = 0;
+    const group = this._roster(configuredMode);
+    for (const actor of group) {
+      obligationStart = this._addCharacterObligationDuty(actor, obligationStart, actor.system.obligationlist, "obligations");
+      dutyStart = this._addCharacterObligationDuty(actor, dutyStart, actor.system.dutylist, "duties");
+    }
+    return {
+      isGM, mode, rosterQuery: this.rosterQuery,
+      characters: mode === configuredMode ? group : this._roster(mode),
+      obligations: this.obligations, duties: this.duties,
+      initiative: setting("initiativeRule"),
+      dPool: {light: setting("dPoolLight"), dark: setting("dPoolDark")},
+      labels: {light: setting("destiny-pool-light"), dark: setting("destiny-pool-dark")},
+      theme: CONFIG.FFG.theme,
+    };
+  }
 
-  /** @override */
   activateListeners(html) {
     super.activateListeners(html);
-
-    // Everything below here is only needed if the sheet is editable
-    if (!this.options.editable) return;
-
-    // Flip destiny pool DARK to LIGHT
-    html.find(".destiny-flip-dtl").click((_ev) => {
-      let LightPool = this.form.elements["dPool.light"].value;
-      let DarkPool = this.form.elements["dPool.dark"].value;
-      if (DarkPool > 0) {
-        LightPool++;
-        DarkPool--;
-        this.form.elements["dPool.light"].value = LightPool;
-        this.form.elements["dPool.dark"].value = DarkPool;
+    const root = html.get(0);
+    const run = work => Promise.resolve().then(work).catch(error => ui.notifications.error(error.message));
+    const rows = Array.from(root.querySelectorAll(".ffg-group-roster tr[data-character]"), row => ({
+      row, name: searchKey(row.dataset.name),
+    }));
+    const visibleIds = () => rows.filter(({row}) => !row.hidden).map(({row}) => row.dataset.character);
+    const noResults = root.querySelector(".ffg-group-no-results");
+    const bulkXp = root.querySelector(".bulk-XP");
+    const search = root.querySelector("[name=rosterQuery]");
+    const filter = () => {
+      const term = searchKey(search.value.trim());
+      this.rosterQuery = search.value;
+      let hasVisible = false;
+      for (const {row, name} of rows) {
+        row.hidden = !name.includes(term);
+        if (!row.hidden) hasVisible = true;
       }
-    });
+      noResults.hidden = !rows.length || hasVisible;
+      if (bulkXp) bulkXp.disabled = !hasVisible;
+    };
+    search.addEventListener("input", filter);
+    filter();
 
-    // Flip destiny pool LIGHT to DARK
-    html.find(".destiny-flip-ltd").click((_ev) => {
-      let LightPool = this.form.elements["dPool.light"].value;
-      let DarkPool = this.form.elements["dPool.dark"].value;
-      if (LightPool > 0) {
-        LightPool--;
-        DarkPool++;
-        this.form.elements["dPool.light"].value = LightPool;
-        this.form.elements["dPool.dark"].value = DarkPool;
-      }
+    html.find(".ffg-group-open-actor").click(event => {
+      const actor = game.actors.get(event.currentTarget.dataset.character);
+      if (actor?.visible || game.user.isGM) return run(() => actor?.sheet?.render({force: true}));
     });
-
-    // Listen for initiative dropdown change and update initiative formula accordingly.
-    html.find(".initiative-mode").change((ev) => {
-      const init_value = ev.target.value.charAt(0).toLowerCase();
-      game.settings.set("starwarsffg", "initiativeRule", init_value);
-      ui.notifications.info(game.i18n.format("SWFFG.UI.Root.InitiativeModeChanged", {mode: ev.target.selectedOptions?.[0]?.textContent ?? ev.target.value}));
+    if (!this.isEditable || !game.user.isGM) return;
+    html.find("[name=rosterMode]").change(event => {
+      const mode = event.currentTarget.value;
+      if (!["active", "owned", "all"].includes(mode)) return;
+      this.rosterMode = mode;
+      return run(() => this.render());
     });
-
-    // Add individual character to combat tracker.
-    html.find(".add-to-combat").click((ev) => {
-      const character = ev.currentTarget.dataset.character;
-      this._addCharacterToCombat(character, game.combat);
-    });
-    // Add all characters to combat tracker.
-    html.find(".group-to-combat").click((_ev) => {
-      const characters = [];
-      const groupmanager = document.getElementById("group-manager");
-      const charlist = groupmanager.querySelectorAll('tr[class="player-character"]');
-      const tokens = canvas.tokens.controlled;
-      charlist.forEach((element) => {
-        characters.push(element.dataset["character"]);
+    html.find(".initiative-mode").change(event => {
+      const select = event.currentTarget;
+      const rule = select.value;
+      if (!["v", "c"].includes(rule)) return;
+      const mode = select.selectedOptions[0]?.textContent.trim();
+      return run(async () => {
+        await game.settings.set("starwarsffg", "initiativeRule", rule);
+        ui.notifications.info(game.i18n.format("SWFFG.UI.Root.InitiativeModeChanged", {mode}));
       });
-      this._addGroupToCombat(characters, tokens, game.combat);
     });
-
-    // Add XP to individual character.
-    html.find(".add-XP").click((ev) => {
-      const character = ev.currentTarget.dataset.character;
-      const c = game.actors.get(character);
-      this._grantXP(c);
-    });
-    // Add XP to all characters.
-    html.find(".bulk-XP").click((_ev) => {
-      const characters = [];
-      const groupmanager = document.getElementById("group-manager");
-      const charlist = groupmanager.querySelectorAll('tr[class="player-character"]');
-      charlist.forEach((element) => {
-        characters.push(element.dataset["character"]);
-      });
-      this._bulkXP(characters);
-    });
-
-    html.find(".obligation-button").click((_ev) => {
-      this._rollObligation();
-    });
-
-    html.find(".duty-button").click((_ev) => {
-      this._rollDuty();
-    });
-
-    // Open character sheet on row click.
-    html.find(".player-character").click((ev) => {
-      if (!$(ev.target).hasClass("fas") && ev.target.localName !== "button") {
-        const li = $(ev.currentTarget);
-        const actorId = li.data("character");
-        const actor = game.actors.get(actorId);
-        if (actor?.sheet) {
-          actor.sheet.render(true);
+    html.find("[data-destiny-side]").change(event => {
+      const input = event.currentTarget;
+      const value = input.valueAsNumber;
+      return run(async () => {
+        try {
+          await setDestinyPoolSide(input.dataset.destinySide, value);
+        } catch (error) {
+          input.value = setting(input.dataset.destinySide === "light" ? "dPoolLight" : "dPoolDark");
+          throw error;
         }
-      }
+      });
     });
-  }
-
-  /**
-   * This method is called upon form submission after form data is validated
-   * @param event {Event}       The initial triggering submission event
-   * @param formData {Object}   The object of validated form data with which to update the object
-   * @private
-   */
-  _updateObject(event, formData) {
-    const formDPool = foundry.utils.expandObject(formData).dPool || {};
-    game.settings.set("starwarsffg", "dPoolLight", formDPool.light);
-    game.settings.set("starwarsffg", "dPoolDark", formDPool.dark);
-    return formData;
+    html.find("[data-flip-destiny]").click(event => {
+      const light = event.currentTarget.dataset.flipDestiny === "light" ? -1 : 1;
+      return run(() => changeDestinyPool(light, -light));
+    });
+    html.find(".add-XP").click(event => {
+      const id = event.currentTarget.dataset.character;
+      return run(() => this._grantXP([id]));
+    });
+    html.find(".bulk-XP").click(() => run(() => this._grantXP(visibleIds())));
+    html.find(".obligation-button").click(() => run(() => this._rollObligation()));
+    html.find(".duty-button").click(() => run(() => this._rollDuty()));
   }
 
   _addCharacterObligationDuty(character, initialRangeStart, list, type) {
     let rangeStart = initialRangeStart;
     try {
-      Object.values(list).forEach((item) => {
-        let rangeEnd = rangeStart + parseInt(item.magnitude);
+      Object.values(list ?? {}).forEach((item) => {
+        const magnitude = Number(item?.magnitude);
+        if (!Number.isSafeInteger(magnitude) || magnitude <= 0) return;
+        const rangeEnd = rangeStart + magnitude;
         this[type].push({
           playerId: character.id,
           name: character.name,
           type: item.type,
-          magnitude: item.magnitude,
+          magnitude,
           rangeStart: rangeStart + 1,
           rangeEnd: rangeEnd,
         });
@@ -268,11 +192,11 @@ export class GroupManager extends FormApplicationV2 {
   }
 
   async _rollObligation() {
-    this._rollTable(this.obligations, game.i18n.localize("SWFFG.DescriptionObligation"));
+    return this._rollTable(this.obligations, game.i18n.localize("SWFFG.DescriptionObligation"));
   }
 
   async _rollDuty() {
-    this._rollTable(this.duties, game.i18n.localize("SWFFG.DescriptionDuty"));
+    return this._rollTable(this.duties, game.i18n.localize("SWFFG.DescriptionDuty"));
   }
 
   async _rollTable(table, type) {
@@ -297,150 +221,69 @@ export class GroupManager extends FormApplicationV2 {
     ChatMessage.create(messageOptions);
   }
 
-  async _addGroupToCombat(characters, targets, cbt) {
-    await this._setupCombat(cbt);
-    let tokens = targets.filter((t) => !t.inCombat);
-    await Promise.all(
-      characters.map(async (c) => {
-        let token = await this._getCharacterToken(game.actors.get(c));
-        if (token) {
-          if (!token._controlled && !token.inCombat) {
-            tokens.push(token);
+  async _grantXP(ids) {
+    if (!game.user.isGM || this._xpGrantOpen) return;
+    const recipients = [...new Set(ids)].map(id => game.actors.get(id)).filter(actor => actor?.type === "character");
+    if (!recipients.length) return;
+    this._xpGrantOpen = true;
+    try {
+      const content = await foundry.applications.handlebars.renderTemplate("systems/starwarsffg/templates/grant-xp.html", {
+        recipients: recipients.map(actor => ({name: actor.name, available: actor.system.experience.available})),
+      });
+      const grant = await foundry.applications.api.DialogV2.wait({
+        classes: ["starwarsffg", "themed", "ffg-group-xp"],
+        window: {title: localize("SWFFG.GrantXP")},
+        content,
+        buttons: [
+          {action: "grant", label: localize("SWFFG.GrantXP"), icon: "fa-solid fa-check", default: true,
+            callback: (_event, button) => {
+              const fields = new FormData(button.form);
+              return {amount: Number(fields.get("amount")), note: String(fields.get("note") ?? "").trim()};
+            }},
+          {action: "cancel", label: localize("SWFFG.Cancel")},
+        ],
+      });
+      if (!grant || typeof grant !== "object" || !game.user.isGM) return;
+      if (!Number.isSafeInteger(grant.amount) || grant.amount <= 0) {
+        return ui.notifications.warn(localize("SWFFG.GroupOverview.InvalidXP"));
+      }
+      const failures = [];
+      for (const actor of recipients) {
+        try {
+          if (game.actors.get(actor.id) !== actor || !await grantXp(actor, grant.amount, grant.note)) {
+            failures.push(actor.name);
+            continue;
           }
-        } else {
-          ui.notifications.warn(game.i18n.format("SWFFG.UI.Root.CharacterTokenMissing", {name: game.actors.get(c)?.name ?? c.name ?? c}));
+          ui.notifications.info(game.i18n.format("SWFFG.UI.Root.GrantedXP", {amount: grant.amount, name: actor.name}));
+        } catch (error) {
+          failures.push(actor.name);
+          CONFIG.logger.error(error);
         }
-      })
-    );
-    const createData = tokens.map((t) => {
-      return { tokenId: t.id };
-    });
-    await game.combat.createEmbeddedDocuments('Combatant', createData);
-  }
-
-  async _addCharacterToCombat(character, cbt) {
-    await this._setupCombat(cbt);
-    let token = await this._getCharacterToken(game.actors.get(character));
-    if (token && !token.inCombat) {
-        await game.combat.createEmbeddedDocuments('Combatant', [{ tokenId: token.id }]);
-      //await game.combat.createCombatant({ tokenId: token.id });
-    } else {
-      ui.notifications.warn(game.i18n.localize("SWFFG.UI.Root.TokenMissing"));
+      }
+      if (failures.length) ui.notifications.error(game.i18n.format("SWFFG.GroupOverview.XPFailed", {names: failures.join(", ")}));
+      if (this.rendered) await this.render();
+    } finally {
+      this._xpGrantOpen = false;
     }
-  }
-
-  async _getCharacterToken(character) {
-    let activeTokens = character.getActiveTokens();
-    return activeTokens.length ? activeTokens[0] : null;
-  }
-
-  async _setupCombat(initialCbt) {
-    let cbt = initialCbt;
-    // If no combat encounter is active, create one.
-    if (!cbt) {
-      cbt = await Combat.create({scene: canvas.scene.id, active: true});
-    }
-  }
-
-  async _grantXP(character) {
-    if (character?.type !== "character") {
-      return;
-    }
-    const id = foundry.utils.randomID();
-    const description = game.i18n.localize("SWFFG.GrantXPTo") + ` ${character.name}...`;
-    const content = await foundry.applications.handlebars.renderTemplate("systems/starwarsffg/templates/grant-xp.html", {
-      id,
-    });
-
-    new LegacyDialogV2({
-      title: description,
-      content,
-      buttons: {
-        one: {
-          icon: '<i class="fas fa-check"></i>',
-          label: game.i18n.localize("SWFFG.GrantXP"),
-          callback: async () => {
-            const state = await ActorHelpers.beginEditMode(character, true);
-            const container = document.getElementById(id);
-            const amount = container.querySelector('input[name="amount"]');
-            const note = container.querySelector('input[name="note"]').value;
-            const available = +character.system.experience.available + +amount.value;
-            const total = +character.system.experience.total + +amount.value;
-            character.update({ ["system.experience.total"]: +character.system.experience.total + +amount.value });
-            character.update({ ["system.experience.available"]: +character.system.experience.available + +amount.value });
-            await xpLogEarn(character, amount.value, available, total, note);
-            await ActorHelpers.endEditMode(character, state, true);
-            ui.notifications.info(game.i18n.format("SWFFG.UI.Root.GrantedXP", {amount: amount.value, name: character.name}));
-          },
-        },
-        two: {
-          icon: '<i class="fas fa-times"></i>',
-          label: game.i18n.localize("SWFFG.Cancel"),
-        },
-      },
-    }).render(true);
-  }
-
-  async _bulkXP(characters) {
-    const id = foundry.utils.randomID();
-    const description = game.i18n.localize("SWFFG.GrantXPToAllCharacters");
-    const content = await foundry.applications.handlebars.renderTemplate("systems/starwarsffg/templates/grant-xp.html", {
-      id,
-    });
-
-    new LegacyDialogV2({
-      title: description,
-      content,
-      buttons: {
-        one: {
-          icon: '<i class="fas fa-check"></i>',
-          label: game.i18n.localize("SWFFG.GrantXP"),
-          callback: async () => {
-            const container = document.getElementById(id);
-            const amount = container.querySelector('input[name="amount"]');
-            const note = container.querySelector('input[name="note"]').value;
-            for (const c of characters) {
-              const character = game.actors.get(c);
-              if (character?.type !== "character") {
-                continue;
-              }
-              const state = await ActorHelpers.beginEditMode(character, true);
-              const available = +character.system.experience.available + +amount.value;
-              const total = +character.system.experience.total + +amount.value;
-              character.update({ ["system.experience.total"]: +character.system.experience.total + +amount.value });
-              character.update({ ["system.experience.available"]: +character.system.experience.available + +amount.value });
-              await xpLogEarn(character, amount.value, available, total, note);
-              await ActorHelpers.endEditMode(character, state, true);
-              ui.notifications.info(game.i18n.format("SWFFG.UI.Root.GrantedXP", {amount: amount.value, name: character.name}));
-            }
-          },
-        },
-        two: {
-          icon: '<i class="fas fa-times"></i>',
-          label: game.i18n.localize("SWFFG.Cancel"),
-        },
-      },
-    }).render(true);
   }
 }
 
-// Catch updates to connected players and update the group manager window if necessary.
-Hooks.on("renderPlayerList", (_playerList) => {
-  const groupmanager = canvas?.groupmanager?.window;
-  if (groupmanager) {
-    groupmanager.render();
-  }
-});
-// Catch updates to actors and update the group manager window if necessary.
-Hooks.on("updateActor", (_actor, _data, _options, _id) => {
-  const groupmanager = canvas?.groupmanager?.window;
-  if (groupmanager) {
-    groupmanager.render();
-  }
-});
-Hooks.on("renderActorSheet", (_actor, _data, _options, _id) => {
-  const groupmanager = canvas?.groupmanager?.window;
-  if (groupmanager) {
-    groupmanager.render();
-  }
-});
+let refreshFrame;
+function refreshGroupManager() {
+  const app = foundry.applications.instances.get("group-manager");
+  if (!app?.rendered) return;
+  refreshFrame ??= requestAnimationFrame(() => {
+    refreshFrame = undefined;
+    if (app.rendered) void app.render();
+  });
+}
+
+for (const hook of ["renderPlayerList", "createActor", "updateActor", "deleteActor", "updateUser"]) {
+  Hooks.on(hook, refreshGroupManager);
+}
+for (const hook of ["createSetting", "updateSetting"]) {
+  Hooks.on(hook, document => {
+    if (["dPoolLight", "dPoolDark", "destiny-pool-light", "destiny-pool-dark", "pcListMode", "GMCharactersInGroupManager", "initiativeRule"]
+      .some(key => document.key === "starwarsffg." + key)) refreshGroupManager();
+  });
+}

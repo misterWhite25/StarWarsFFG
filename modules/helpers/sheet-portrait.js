@@ -1,3 +1,5 @@
+import {adversaryEquipmentArt} from './adversary-equipment-art.mjs';
+
 /** Restore editable portraits for the legacy templates hosted by V2 sheets. */
 export function activateSheetPortrait(sheet) {
   activateAdversaryImagePreview(sheet);
@@ -45,7 +47,7 @@ export function activateEquipmentImagePreview(sheet) {
       event.preventDefault();
       event.stopPropagation();
       new foundry.applications.apps.ImagePopout({
-        src: sheet.document.img,
+        src: image.getAttribute('src') || sheet.document.img,
         uuid: sheet.document.uuid,
         window: {title: sheet.document.name},
       }).render({force: true});
@@ -55,10 +57,19 @@ export function activateEquipmentImagePreview(sheet) {
 }
 
 /** Open equipment art directly from an actor's inventory, including read-only sheets. */
-export function activateInventoryImagePreview(sheet,root=sheet.element) {
+export async function activateInventoryImagePreview(sheet, root = sheet.element) {
+  const equipmentArt = await adversaryEquipmentArt(sheet.actor, sheet.actor.items);
   for (const row of root.querySelectorAll('.items-list > .item[data-item-id]')) {
     const item = sheet.actor.items.get(row.dataset.itemId);
-    if (!item || !['weapon', 'armour', 'gear'].includes(item.type) || !item.img) continue;
+    if (!item || !['weapon', 'armour', 'gear'].includes(item.type)) continue;
+    const art = equipmentArt.get(item.id);
+    const src = art ?? item.img;
+    if (!src) continue;
+    if (art && item.type !== 'weapon') {
+      const thumbnail = row.querySelector('.item-rollable, .item-medical img');
+      if (thumbnail?.tagName === 'IMG') thumbnail.src = art;
+      else if (thumbnail) thumbnail.style.backgroundImage = 'url(' + CSS.escape(art) + ')';
+    }
     const name = row.querySelector('.item-name > .hover');
     if (!name || row.querySelector('.ffg-inventory-image-preview')) continue;
     const button = document.createElement('button');
@@ -74,7 +85,7 @@ export function activateInventoryImagePreview(sheet,root=sheet.element) {
       event.preventDefault();
       event.stopPropagation();
       new foundry.applications.apps.ImagePopout({
-        src: item.img,
+        src,
         uuid: item.uuid,
         window: {title: item.name},
       }).render({force: true});

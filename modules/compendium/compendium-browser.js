@@ -1,4 +1,4 @@
-import {compendiumIndexLoader} from '../helpers/compendium-index-loader.mjs';
+import {compendiumIndexLoader, packMayContain} from '../helpers/compendium-index-loader.mjs';
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 export const SWFFG_COMPENDIUM_BROWSER_TABS = [
@@ -18,6 +18,13 @@ export const SWFFG_COMPENDIUM_BROWSER_TABS = [
   { id: "other", icon: "fas fa-ellipsis", label: "SWFFG.CompendiumBrowser.Tabs.Other", documentClass: "Item", types: ["ability", "background", "obligation", "motivation", "criticaldamage", "criticalinjury", "homesteadupgrade"] },
 ];
 
+const EQUIPMENT_TABS = new Set(['weapons', 'armour', 'gear', 'attachments', 'mods']);
+const ALL_EQUIPMENT = {
+  id: 'equipment-all', icon: 'fas fa-toolbox', label: 'SWFFG.CompendiumBrowser.Gallery.AllEquipment', documentClass: 'Item',
+  types: SWFFG_COMPENDIUM_BROWSER_TABS.filter(tab => EQUIPMENT_TABS.has(tab.id)).flatMap(tab => tab.types),
+};
+const EQUIPMENT_PACK = 'swffg-compendium-bilingual-steelers-equipment.en-items';
+const ENTRIES_TEMPLATE = "systems/starwarsffg/templates/compendium/browser-entries.html";
 const PAGE_SIZE = 50;
 const SEARCH_DEBOUNCE_MS = 200;
 
@@ -42,6 +49,8 @@ export default class CompendiumBrowser extends HandlebarsApplicationMixin(Applic
       toggleTag: CompendiumBrowser._onToggleTag,
       clearTags: CompendiumBrowser._onClearTags,
       openEntry: CompendiumBrowser._onOpenEntry,
+      toggleGallery: CompendiumBrowser._onToggleGallery,
+      stepGallery: CompendiumBrowser._onStepGallery,
       clearSearch: CompendiumBrowser._onClearSearch,
     },
   };
@@ -49,12 +58,15 @@ export default class CompendiumBrowser extends HandlebarsApplicationMixin(Applic
   static PARTS = {
     tabs: { template: "systems/starwarsffg/templates/compendium/browser-tabs.html" },
     sidebar: { template: "systems/starwarsffg/templates/compendium/browser-sidebar.html" },
-    results: { template: "systems/starwarsffg/templates/compendium/browser-results.html", scrollable: [""] },
+    results: { template: "systems/starwarsffg/templates/compendium/browser-results.html", templates: [ENTRIES_TEMPLATE], scrollable: [""] },
   };
 
-  constructor(options) {
+  constructor({equipmentPack, ...options} = {}) {
     super(options);
-    this._activeTab = SWFFG_COMPENDIUM_BROWSER_TABS[0].id;
+    this._equipmentPack = equipmentPack;
+    this._galleryMode = Boolean(equipmentPack);
+    this._galleryIndex = 0;
+    this._activeTab = equipmentPack ? ALL_EQUIPMENT.id : SWFFG_COMPENDIUM_BROWSER_TABS[0].id;
     this._search = "";
     this._selectedTags = new Set();
     this._availableTags = [];
@@ -66,40 +78,95 @@ export default class CompendiumBrowser extends HandlebarsApplicationMixin(Applic
     this._indexVersion=0;this._browserClosed=false;
   }
 
+  get tabs() {
+    return this._equipmentPack ? [ALL_EQUIPMENT, ...SWFFG_COMPENDIUM_BROWSER_TABS.filter(tab => EQUIPMENT_TABS.has(tab.id))]
+      : SWFFG_COMPENDIUM_BROWSER_TABS;
+  }
+
   get currentTabDef() {
-    return SWFFG_COMPENDIUM_BROWSER_TABS.find((t) => t.id === this._activeTab);
+    return this.tabs.find(tab => tab.id === this._activeTab);
+  }
+
+  static addEquipmentGalleryControl(app, html) {
+    const pack = app.collection;
+    const root = html?.querySelector ? html : html?.[0];
+    const header = root?.querySelector('.directory-header');
+    if (!pack?.visible || pack.collection !== EQUIPMENT_PACK || !header || header.querySelector('.cb-open-equipment-gallery')) return;
+    const button = root.ownerDocument.createElement('button');
+    button.type = 'button';
+    button.className = 'cb-open-equipment-gallery';
+    button.textContent = game.i18n.localize('SWFFG.CompendiumBrowser.Gallery.Show');
+    button.addEventListener('click', () => {
+      const open = foundry.applications.instances.get('swffg-equipment-gallery');
+      const gallery = open ?? new CompendiumBrowser({id: 'swffg-equipment-gallery', equipmentPack: pack.collection});
+      void gallery.render({force: true});
+    });
+    header.append(button);
+  }
+
+  get galleryAvailable() {
+    return this._activeTab === ALL_EQUIPMENT.id || EQUIPMENT_TABS.has(this._activeTab);
+  }
+
+  get galleryActive() {
+    return this._galleryMode && this.galleryAvailable;
+  }
+
+  get galleryEntries() {
+    return this._galleryEntries ??= this._filtered.filter(entry => entry.img);
   }
 
   async _prepareContext() {
-    const tabs = SWFFG_COMPENDIUM_BROWSER_TABS.map((t) => ({
-      ...t,
-      label: game.i18n.localize(t.label),
-      active: t.id === this._activeTab,
-    }));
-    const shown = this._filtered.slice(0, this._renderedCount);
-    return {
-      tabs,
-      activeTab: this._activeTab,
-      search: this._search,
-      availableTags: this._availableTags.map((tag) => ({ tag, selected: this._selectedTags.has(tag) })),
-      selectedCount: this._selectedTags.size,
-      hasTagsFilter: this._availableTags.length > 0,
-      results: shown,
-      totalCount: this._filtered.length,
-      renderedCount: shown.length,
-      hasMore: this._renderedCount < this._filtered.length,
-      loading: this._loading,
-      empty: !this._loading && this._filtered.length === 0,
-      localizeType: (type) => game.i18n.localize(`TYPES.${this.currentTabDef.documentClass}.${type}`),
-    };
+    return {loading: this._loading, totalCount: this._filtered.length};
+  }
+
+  async _preparePartContext(partId, context, options) {
+    const part = await super._preparePartContext(partId, context, options);
+    if (partId === "tabs") {
+      return {...part, tabs: this.tabs.map(tab => ({
+        ...tab, label: game.i18n.localize(tab.label), active: tab.id === this._activeTab,
+      }))};
+    }
+    if (partId === "sidebar") {
+      return {...part, search: this._search, selectedCount: this._selectedTags.size,
+        hasTagsFilter: this._availableTags.length > 0,
+        availableTags: this._availableTags.map(tag => ({tag, selected: this._selectedTags.has(tag)})),
+      };
+    }
+    if (partId !== "results") return part;
+    const results = {...part, galleryAvailable: this.galleryAvailable, galleryActive: this.galleryActive,
+      empty: !this._loading && this._filtered.length === 0};
+    if (this.galleryActive) {
+      const entries = this.galleryEntries;
+      return {...results, galleryEntry: entries[this._galleryIndex], galleryCount: entries.length,
+        galleryPosition: this._galleryIndex + 1};
+    }
+    return {...results, results: this._filtered.slice(0, this._renderedCount),
+      hasMore: this._renderedCount < this._filtered.length};
+  }
+
+  async _preRender(context, options) {
+    if (options.isFirstRender || options.changedTab) {
+      if (options.isFirstRender) this._browserClosed = false;
+      this._loading = true;
+      this._tabRequest = this._loadTab();
+      context.tabRequest = this._tabRequest;
+    }
+    await super._preRender(context, options);
+    // Warm indexes can populate the first paint while Foundry loads the templates.
+    context.loading = this._loading;
+    context.totalCount = this._filtered.length;
   }
 
   _onRender(context, options) {
     super._onRender(context, options);
-    if(options.isFirstRender)this._browserClosed=false;
-    if (options.isFirstRender || options.changedTab) {
-      this._loadTab();
-    }
+    if (!context.loading || !(options.isFirstRender || options.changedTab)) return;
+    const request = context.tabRequest;
+    void request.then(current => {
+      if (current && request === this._tabRequest && !this._browserClosed) {
+        return this.render({parts: ["sidebar", "results"]});
+      }
+    });
   }
 
   _attachPartListeners(partId, htmlElement, options) {
@@ -114,9 +181,7 @@ export default class CompendiumBrowser extends HandlebarsApplicationMixin(Applic
       }
     } else if (partId === "results") {
       htmlElement.addEventListener("scroll", (event) => this._onScrollResults(event));
-      htmlElement.querySelectorAll('[data-action="openEntry"]').forEach((el) => {
-        el.addEventListener("dragstart", (event) => this._onDragStart(event));
-      });
+      htmlElement.addEventListener("dragstart", event => this._onDragStart(event));
     }
   }
 
@@ -124,7 +189,7 @@ export default class CompendiumBrowser extends HandlebarsApplicationMixin(Applic
     const version=++this._indexVersion,tab=this.currentTabDef;
     const current=()=>version===this._indexVersion&&!this._browserClosed;
     try {
-      const index=await CompendiumBrowser._fetchIndex(tab);
+      const index=await CompendiumBrowser._fetchIndex(tab, this._equipmentPack);
       if(!current())return;
       this._fullIndex=index;
       this._collectAvailableTags();
@@ -134,12 +199,12 @@ export default class CompendiumBrowser extends HandlebarsApplicationMixin(Applic
       CONFIG.logger.error(`CompendiumBrowser: failed to load index`, err);
       ui.notifications.error(game.i18n.localize("SWFFG.CompendiumBrowser.Errors.LoadFailed"));
       this._fullIndex = [];
-      this._filtered = [];
       this._availableTags = [];
+      this._applyFilters();
     } finally {
       if(current())this._loading = false;
     }
-    if(current())await this.render({ parts: ["sidebar", "results"] });
+    return current();
   }
 
   async _refresh() {
@@ -157,31 +222,30 @@ export default class CompendiumBrowser extends HandlebarsApplicationMixin(Applic
     el.innerHTML = `<span>${count}</span>${note}`;
   }
 
-  static async _fetchIndex(tabDef) {
+  static async _fetchIndex(tabDef, equipmentPack) {
     const types = new Set(tabDef.types);
-    const typeName = tabDef.documentClass === "Item" ? "Item" : "Actor";
-    const packs = game.packs.filter((p) => p.metadata.type === typeName && p.visible);
-    const indexFields = ["img", "type", "system.metadata.tags", "system.metadata.sources"];
+    const matches = entry => types.has(entry.type);
+    const packs = game.packs.filter(pack => pack.visible && pack.metadata.type === tabDef.documentClass
+      && (!equipmentPack || pack.collection === equipmentPack) && packMayContain(pack, matches));
+    const indexFields = ["img", "type", "system.metadata.tags"];
     const results = [];
-    for (const {pack,index} of await compendiumIndexLoader.load(packs,indexFields)) {
-        for (const entry of index) {
-          if (!types.has(entry.type)) continue;
-          let tags = foundry.utils.getProperty(entry, "system.metadata.tags");
-          if (!tags) tags = foundry.utils.getProperty(entry, "system.tags") || foundry.utils.getProperty(entry, "data.metadata.tags") || [];
-          if (!Array.isArray(tags)) tags = [];
-          const sources = foundry.utils.getProperty(entry, "system.metadata.sources") || [];
-          results.push({
-            uuid: entry.uuid,
-            name: entry.name,
-            type: entry.type,
-            img: entry.img,
-            tags,
-            sources: Array.isArray(sources) ? sources : [],
-            packLabel: pack.metadata.label,
-          });
-        }
+    for (const {pack, index} of await compendiumIndexLoader.load(packs, indexFields)) {
+      for (const entry of index) {
+        if (!matches(entry)) continue;
+        const tags = (entry["system.metadata.tags"] ?? entry.system?.metadata?.tags)
+          || (entry["system.tags"] ?? entry.system?.tags) || (entry["data.metadata.tags"] ?? entry.data?.metadata?.tags);
+        results.push({
+          uuid: entry.uuid,
+          name: entry.name,
+          type: entry.type,
+          img: entry.img,
+          tags: Array.isArray(tags) ? tags : [],
+          packLabel: pack.metadata.label,
+        });
+      }
     }
-    results.sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang));
+    const language = game.i18n.lang;
+    results.sort((a, b) => a.name.localeCompare(b.name, language));
     return results;
   }
 
@@ -208,7 +272,10 @@ export default class CompendiumBrowser extends HandlebarsApplicationMixin(Applic
         (r) => r.name.toLowerCase().includes(term) || r.tags.some((t) => t.toLowerCase().includes(term))
       );
     }
+    this._pendingPage = null;
     this._filtered = filtered;
+    this._galleryEntries = null;
+    this._galleryIndex = 0;
     this._renderedCount = Math.min(PAGE_SIZE, this._filtered.length);
   }
 
@@ -221,24 +288,34 @@ export default class CompendiumBrowser extends HandlebarsApplicationMixin(Applic
   }
 
   async _onScrollResults(event) {
-    if (this._loading) return;
-    const target = event.target;
-    const nearBottom = target.scrollTop + target.clientHeight >= target.scrollHeight - 100;
-    if (!nearBottom) return;
-    if (this._renderedCount >= this._filtered.length) return;
-    this._renderedCount = Math.min(this._renderedCount + PAGE_SIZE, this._filtered.length);
-    await this.render({ parts: ["results"] });
+    const target = event.currentTarget;
+    if (this._loading || this.galleryActive || this._pendingPage || this._renderedCount >= this._filtered.length) return;
+    if (target.scrollTop + target.clientHeight < target.scrollHeight - 100) return;
+
+    const list = target.querySelector(".cb-list");
+    if (!list) return;
+    const results = this._filtered.slice(this._renderedCount, this._renderedCount + PAGE_SIZE);
+    this._pendingPage = results;
+    try {
+      const html = await foundry.applications.handlebars.renderTemplate(ENTRIES_TEMPLATE, {results});
+      if (this._pendingPage !== results || !list.isConnected || this.galleryActive || this._browserClosed) return;
+      list.insertAdjacentHTML("beforeend", html);
+      this._renderedCount += results.length;
+      if (this._renderedCount === this._filtered.length) target.querySelector(".cb-load-more")?.remove();
+    } finally {
+      if (this._pendingPage === results) this._pendingPage = null;
+    }
   }
 
   _resetForNewTab() {
+    this._tabRequest = null;
     this._indexVersion++;clearTimeout(this._searchDebounce);
     this._loading = true;
     this._search = "";
     this._selectedTags = new Set();
     this._availableTags = [];
     this._fullIndex = [];
-    this._filtered = [];
-    this._renderedCount = 0;
+    this._applyFilters();
   }
 
   static async _onChangeTab(event, target) {
@@ -263,8 +340,24 @@ export default class CompendiumBrowser extends HandlebarsApplicationMixin(Applic
   }
 
   static async _onClearSearch() {
+    clearTimeout(this._searchDebounce);
     this._search = "";
     await this._refresh();
+  }
+
+  static async _onToggleGallery() {
+    this._galleryMode = !this._galleryMode;
+    await this.render({parts: ['results']});
+    this.element?.querySelector('[data-action="toggleGallery"]')?.focus();
+  }
+
+  static async _onStepGallery(_event, target) {
+    const length = this.galleryEntries.length;
+    if (length < 2) return;
+    const step = Number(target.dataset.step);
+    this._galleryIndex = (this._galleryIndex + step + length) % length;
+    await this.render({parts: ['results']});
+    this.element?.querySelector('[data-action="stepGallery"][data-step="' + step + '"]')?.focus();
   }
 
   static async _onOpenEntry(event, target) {
@@ -280,12 +373,10 @@ export default class CompendiumBrowser extends HandlebarsApplicationMixin(Applic
   }
 
   _onDragStart(event) {
-    const uuid = event.currentTarget.closest("[data-uuid]")?.dataset.uuid;
+    const row = event.target.closest('.cb-entry-row[draggable="true"]');
+    const uuid = row?.closest("[data-uuid]")?.dataset.uuid;
     if (!uuid) return;
-    const entry = this._filtered.find((r) => r.uuid === uuid);
-    if (!entry) return;
-    const docType = this.currentTabDef.documentClass;
-    const data = { type: docType, uuid: entry.uuid };
+    const data = {type: this.currentTabDef.documentClass, uuid};
     try {
       event.dataTransfer.setData("text/plain", JSON.stringify(data));
     } catch { /* Some drag events have no writable DataTransfer; keep the browser view usable. */ }

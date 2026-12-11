@@ -1,3 +1,5 @@
+import {renderPanelWhenActive} from '../applications/legacy-sheet-layout.js';
+import {formatQuantity} from './system-localization.mjs';
 const scope='starwarsffg',key='vehicleLogbook',voyageScope='swffg-compendium-bilingual-steelers-core_rule';
 const pending=new Map();
 const clone=v=>foundry.utils.deepClone(v);
@@ -6,10 +8,13 @@ const tr=k=>game.i18n.localize(`SWFFG.VehicleLogbook.${k}`);
 const entries=actor=>clone(actor.getFlag(scope,key)??[]);
 const writable=actor=>actor?.type==='vehicle'&&actor.isOwner;
 const statusName=s=>tr(({rolled:'Rolled',completed:'Completed',interrupted:'Interrupted','not-departed':'NotDeparted',planned:'Planned'})[s]??'Planned');
-const number=v=>Number(v).toLocaleString(game.i18n.lang||'fr',{maximumFractionDigits:2});
-export function journeyFromMessage(message){
-  const roll=message.rolls?.find(r=>r.data?.flags?.[voyageScope]?.voyage),trip=roll?.data.flags[voyageScope].voyage;
-  if(!trip?.id||!trip.shipUuid||!roll.ffg)return null;
+const number = value => formatQuantity(value, game.i18n.lang || 'fr');
+function voyageRoll(message) {
+  return message.rolls?.find(roll => roll.data?.flags?.[voyageScope]?.voyage);
+}
+export function journeyFromMessage(message, shipUuid){
+  const roll=voyageRoll(message),trip=roll?.data.flags[voyageScope].voyage;
+  if(!trip?.id||!trip.shipUuid||(shipUuid && trip.shipUuid!==shipUuid)||!roll.ffg)return null;
   const spent=message.getFlag(scope,'combatActions')?.entries??[];
   const has=(effect,currencies)=>spent.some(e=>!e.undone&&e.kind==='astrogation'&&e.effect===effect&&e.quantity===1&&currencies.includes(e.currency)&&e.cost===(e.currency==='triumph'||e.currency==='despair'?1:3));
   const factor=1-(has('astro-faster',['advantage','triumph'])?0.25:0)+(has('astro-slower',['threat','despair'])?0.25:0);
@@ -20,7 +25,7 @@ export function collectVehicleJourneys(actor,messages=[]){
   const saved = entries(actor);
   const deleted = new Set(saved.filter(entry => entry.deleted).map(entry => entry.id));
   const rows = new Map(saved.map(entry => [entry.id, entry]));
-  for(const message of messages){const entry=journeyFromMessage(message);if(entry?.shipUuid===actor.uuid)rows.set(entry.id,entry);}
+  for(const message of messages){const entry=journeyFromMessage(message, actor.uuid);if(entry)rows.set(entry.id,entry);}
   const history=actor.flags?.[voyageScope]?.voyageResources?.history??{};
   for(const receipt of Object.values(history)){
     const id=`trip:${receipt.id}`,prior=rows.get(id)??{};
@@ -28,10 +33,41 @@ export function collectVehicleJourneys(actor,messages=[]){
   }
   return [...rows.values()].filter(e=>!deleted.has(e.id)).sort((a,b)=>String(b.when??'').localeCompare(String(a.when??'')));
 }
-export function prepareVehicleLogbook(actor){
-  return collectVehicleJourneys(actor,Array.from(game.messages?.contents??game.messages??[])).map(row=>({...row,dateLabel:row.dateLabel||formatDate(row.when),hoursLabel:row.hours===null||row.hours===undefined?'':`${number(row.hours)} h`,statusLabel:statusName(row.status),automatic:row.source==='astrogation',canEdit:actor.isOwner&&row.source==='manual',canDelete:actor.isOwner}));
+let chatCollection, voyageMessages;
+function indexedVoyages(messages) {
+  if (!voyageMessages || messages !== chatCollection) {
+    chatCollection = messages;
+    voyageMessages = new Set();
+    for (const message of messages ?? []) {
+      if (voyageRoll(message)) voyageMessages.add(message);
+    }
+  }
+  return voyageMessages;
 }
-function formatDate(value){const d=new Date(value);return Number.isNaN(d.getTime())?String(value??''):d.toLocaleString(game.i18n.lang||'fr',{dateStyle:'short',timeStyle:'short'});}
+
+function worldJourneys(actor) {
+  return collectVehicleJourneys(actor, indexedVoyages(game.messages));
+}
+export function prepareVehicleLogbook(actor){
+  return worldJourneys(actor).map(row=>({...row,dateLabel:row.dateLabel||formatDate(row.when),hoursLabel:row.hours===null||row.hours===undefined?'':`${number(row.hours)} h`,statusLabel:statusName(row.status),automatic:row.source==='astrogation',canEdit:actor.isOwner&&row.source==='manual',canDelete:actor.isOwner}));
+}
+export function renderVehicleLogbook(sheet) {
+  return foundry.applications.handlebars.renderTemplate('systems/starwarsffg/templates/parts/actor/ffg-vehicle-logbook.html', {
+    vehicleJourneys: prepareVehicleLogbook(sheet.actor),
+    canEditVehicle: sheet.isEditable && sheet.actor.isOwner,
+  });
+}
+let dateFormat, dateLanguage;
+function formatDate(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value ?? '');
+  const language = game.i18n.lang || 'fr';
+  if (dateLanguage !== language) {
+    dateFormat = new Intl.DateTimeFormat(language, {dateStyle: 'short', timeStyle: 'short'});
+    dateLanguage = language;
+  }
+  return dateFormat.format(date);
+}
 async function mutate(actor,change){
   if(!writable(actor))throw Error(tr('Forbidden'));
   const previous=pending.get(actor.uuid)??Promise.resolve();
@@ -56,7 +92,7 @@ export async function saveManualJourney(actor,data,{id=null,revision=null}={}){
 }
 export async function deleteVehicleJourney(actor,id,expected){
   return mutate(actor,list=>{
-    const current=collectVehicleJourneys(actor,Array.from(game.messages?.contents??game.messages??[])).find(e=>e.id===id);
+    const current=worldJourneys(actor).find(e=>e.id===id);
     if(!current||JSON.stringify(current)!==expected)throw Error(tr('Stale'));
     // Retain a deletion marker so chat backfill and settlement history cannot recreate the row.
     const marker={id,deleted:true,source:'deleted',when:new Date().toISOString()};
@@ -64,12 +100,12 @@ export async function deleteVehicleJourney(actor,id,expected){
   });
 }
 function isRecorder(message){
-  const gm=Array.from(game.users??[]).filter(u=>u.active&&u.isGM).sort((a,b)=>a.id.localeCompare(b.id))[0];
+  const gm = game.users.activeGM;
   return gm?gm.id===game.user.id:message.author?.id===game.user.id;
 }
 export async function recordVehicleJourney(message){
-  if(!isRecorder(message))return;
-  const row=journeyFromMessage(message);if(!row)return;
+  const row=journeyFromMessage(message);
+  if(!row || !isRecorder(message))return;
   const actor=await fromUuid(row.shipUuid);if(!writable(actor))return;
   await mutate(actor,list=>{const old=list.find(e=>e.id===row.id);if(old?.deleted)return list;return old?list.map(e=>e.id===row.id?row:e):[...list,row];});
 }
@@ -89,12 +125,13 @@ function showJourney(entry){
 export function activateVehicleLogbook(sheet){
   if(sheet.actor.type!=='vehicle')return;
   const root=sheet.element.querySelector('.ffg-vehicle-logbook');if(!root)return;
+  renderPanelWhenActive(root, () => renderVehicleLogbook(sheet));
   root.addEventListener('click',async event=>{
     const control=event.target.closest('[data-logbook-action]');if(!control)return;
     event.preventDefault();event.stopPropagation();
     const action=control.dataset.logbookAction,id=control.closest('[data-journey-id]')?.dataset.journeyId;
     try{
-      const entry=collectVehicleJourneys(sheet.actor,Array.from(game.messages?.contents??game.messages??[])).find(e=>e.id===id);
+      const entry=id && worldJourneys(sheet.actor).find(e=>e.id===id);
       if(action==='view'&&entry){showJourney(entry);return;}
       if(!sheet.isEditable||!writable(sheet.actor))return;
       if(action==='add')await editJourney(sheet,null);
@@ -106,8 +143,26 @@ export function activateVehicleLogbook(sheet){
     }catch(e){ui.notifications.error(e.message);}
   });
 }
-if(globalThis.Hooks){
-  const record=message=>recordVehicleJourney(message).catch(e=>console.error('Vehicle logbook',e));
-  Hooks.on('createChatMessage',record);Hooks.on('updateChatMessage',record);
-  Hooks.once('ready',async()=>{for(const message of Array.from(game.messages?.contents??game.messages??[]))await record(message);});
+if (globalThis.Hooks) {
+  const record = message => recordVehicleJourney(message).catch(error => console.error("Vehicle logbook", error));
+  Hooks.on("createChatMessage", message => {
+    if (!voyageRoll(message)) return;
+    voyageMessages?.add(message);
+    return record(message);
+  });
+  Hooks.on("updateChatMessage", message => {
+    if (!voyageRoll(message)) {
+      voyageMessages?.delete(message);
+      return;
+    }
+    // A previous message can acquire a voyage after creation. Retain chat order for duplicate trip IDs.
+    if (voyageMessages && !voyageMessages.has(message)) voyageMessages = undefined;
+    return record(message);
+  });
+  Hooks.on("deleteChatMessage", message => { voyageMessages?.delete(message); });
+  Hooks.once("ready", async () => {
+    const gm = game.users.activeGM;
+    if (gm && gm.id !== game.user.id) return;
+    for (const message of [...indexedVoyages(game.messages)]) await record(message);
+  });
 }

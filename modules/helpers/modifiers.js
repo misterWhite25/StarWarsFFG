@@ -3,6 +3,21 @@ import { deleteDataField } from "../compatibility/data-operators.js";
 import EffectHelpers from "./effects.js";
 import { DicePoolFFG } from "../dice/pool.js";
 
+// Native change schemas can add defaults such as priority and phase. A dry run compares
+// against the persisted source with Foundry’s own cleaning, including no-op updates.
+function matchesEffectChanges(effect, changes) {
+  const update = {system: {changes: activeEffectChangesUpdate(changes)["system.changes"]}};
+  return Object.keys(effect.updateSource(update, {clean: true, dryRun: true, fallback: false})).length === 0;
+}
+
+async function updateEffectChanges(effect, changes, strictMigration) {
+  if (strictMigration && matchesEffectChanges(effect, changes)) return;
+  await effect.update(activeEffectChangesUpdate(changes));
+  if (strictMigration && !matchesEffectChanges(effect, changes)) {
+    throw new Error("Unconfirmed Active Effect update on " + effect.uuid);
+  }
+}
+
 export default class ModifierHelpers {
   /**
    * Calculate total value from embedded items
@@ -579,7 +594,29 @@ export default class ModifierHelpers {
     }
   }
 
-  static async applyActiveEffectOnUpdate(item, initialFormData) {
+  static async restoreInherentChanges(effect, expected, itemType) {
+    const changes = getActiveEffectChanges(effect);
+    // Career and specialization skill slots are positional and may already contain player choices.
+    const existingKeys = new Set(changes.map(change => change.key));
+    const missing = ["career", "specialization"].includes(itemType)
+      ? expected.slice(changes.length)
+      : expected.filter(change => !existingKeys.has(change.key));
+    if (missing.length) await updateEffectChanges(effect, [...changes, ...missing], true);
+  }
+
+  static async createItemEffects(item, sources, strictMigration = false) {
+    const created = await item.createEmbeddedDocuments("ActiveEffect", sources);
+    if (!strictMigration) return;
+    const collection = item.getEmbeddedCollection("ActiveEffect");
+    for (const source of sources) {
+      const effect = created.find(document => document.name === source.name);
+      if (!effect || !collection.has(effect.id) || !matchesEffectChanges(collection.get(effect.id), source.changes)) {
+        throw new Error("Unconfirmed Active Effect creation on " + item.uuid + ": " + source.name);
+      }
+    }
+  }
+
+  static async applyActiveEffectOnUpdate(item, initialFormData, {strictMigration = false} = {}) {
     let formData = initialFormData;
     /**
      * Given an updateObject event, update active effects on the item being updated
@@ -637,7 +674,7 @@ export default class ModifierHelpers {
           }
         }
       }
-      await inherentEffect.update(activeEffectChangesUpdate(inherentChanges));
+      await updateEffectChanges(inherentEffect, inherentChanges, strictMigration);
     }
     // some inherent effects are not in the `attribute` keyspace; make sure to get them as well
     if (inherentEffect && ["gear", "weapon", "armour"].includes(item.type)) {
@@ -690,7 +727,7 @@ export default class ModifierHelpers {
           }
         }
       }
-      await inherentEffect.update(activeEffectChangesUpdate(inherentChanges));
+      await updateEffectChanges(inherentEffect, inherentChanges, strictMigration);
     } else if (inherentEffect && ["shipattachment"].includes(item.type)) {
       const explodedMods = ModifierHelpers.explodeMod(
         "Vehicle Stat",
@@ -708,7 +745,7 @@ export default class ModifierHelpers {
           inherentChanges[inherentEffectChangeIndex].value = formData.data.hardpoints.value * -1;
         }
       }
-      await inherentEffect.update(activeEffectChangesUpdate(inherentChanges));
+      await updateEffectChanges(inherentEffect, inherentChanges, strictMigration);
     }
 
 
@@ -747,7 +784,7 @@ export default class ModifierHelpers {
 
         // check if an active effect exists - create it if not, update it if it does
         if (match) {
-          await match.update(activeEffectChangesUpdate(changes));
+          await updateEffectChanges(match, changes, strictMigration);
         } else if (k.startsWith("attr")) {
           // user-created active effects only - skip inherent effects like "brawn" on "species"
           // new entry
@@ -779,15 +816,18 @@ export default class ModifierHelpers {
           change.value = parseInt(newBrawn) + 5;
         }
       }
-      await itemEffect.update(activeEffectChangesUpdate(newChanges));
+      await updateEffectChanges(itemEffect, newChanges, strictMigration);
     }
 
     if (toCreate.length) {
-      await item.createEmbeddedDocuments("ActiveEffect", toCreate);
+      await ModifierHelpers.createItemEffects(item, toCreate, strictMigration);
     }
 
     if (toDelete.length) {
       await item.deleteEmbeddedDocuments("ActiveEffect", toDelete);
+      if (strictMigration && toDelete.some(id => existing.has(id))) {
+        throw new Error("Unconfirmed Active Effect deletion on " + item.uuid);
+      }
     }
 
     

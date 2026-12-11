@@ -13,3 +13,29 @@ test('Quick Strike checkbox supports all six combat skills and no social skill',
 test('prepaid Precise Aim never spends twice and cannot change its amount',async()=>{const {roll:r}=await load(),a=actor('Coup précis',2),s={id:'precise-aim',amount:2,targetDefence:3};await r.commitRollTalents(a,'Ranged: Light',[s]);assert.equal(a.system.stats.strain.value,5);await r.commitRollTalents(a,'Ranged: Light',[s],{precisePaid:s});assert.equal(a.system.stats.strain.value,5);assert.throws(()=>r.selectedRollTalents(a,'Melee',[{...s,amount:1}],{precisePaid:s}));await assert.rejects(()=>r.commitRollTalents(a,'Melee',[s]));});
 test('standalone Dodge charges exact strain and announces the upgrade; invalid values never mutate',async()=>{const {dodge:d,messages}=await load(),a=actor('Esquive',2);for(const n of [0,3,1.5])await assert.rejects(()=>d.announceDodge(a,n));assert.equal(a.system.stats.strain.value,3);await d.announceDodge(a,2);assert.equal(a.system.stats.strain.value,5);assert.equal(messages.length,1);assert.match(messages[0].content,/2/);});
 test('Dodge refunds when chat creation fails and refuses concurrent activation',async()=>{const {dodge:d,context}=await load(),a=actor('Dodge',2);context.ChatMessage.create=async()=>{throw Error('offline');};await assert.rejects(()=>d.announceDodge(a,1));assert.equal(a.system.stats.strain.value,3);a.isOwner=false;await assert.rejects(()=>d.announceDodge(a,1));});
+
+test('preparing reviewed talents reads each specialization once and reflects a subsequent rank edit', async () => {
+  const context = vm.createContext({game:{combat:null}});
+  const mod = new vm.SourceTextModule(await read('reviewed-talent-state.js'), {context});
+  await mod.link(()=>{});
+  await mod.evaluate();
+  let reads = 0;
+  const nodes = {a:{name:'Insight', islearned:true}, b:{name:'Well Rounded', islearned:false},
+    c:{name:'Dedication', islearned:true, isRanked:true, rank:1}, empty:null};
+  const item = {type:'specialization', system:{get talents(){reads++;return nodes;}}, flags:{
+    starwarsffg:{reviewedTalentChoices:{b:{skills:['Mechanics']}, c:{skills:['Brawn','Agility']}}},
+  }};
+  const a = {type:'character', items:[item], system:{skills:{Mechanics:{}, Perception:{}},
+    characteristics:{Brawn:{value:2}, Agility:{value:1}}, stats:{}}};
+  mod.namespace.applyReviewedActorData(a);
+  assert.equal(reads, 1);
+  assert.equal(a.system.skills.Perception.careerskill, true);
+  assert.equal(a.system.skills.Mechanics.careerskill, undefined);
+  assert.equal(a.system.characteristics.Agility.value, 1);
+  nodes.b.islearned = true;
+  nodes.c.rank = 2;
+  mod.namespace.applyReviewedActorData(a);
+  assert.equal(reads, 2);
+  assert.equal(a.system.skills.Mechanics.careerskill, true);
+  assert.equal(a.system.characteristics.Agility.value, 2);
+});

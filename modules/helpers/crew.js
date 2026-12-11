@@ -99,38 +99,26 @@ export async function updateRoles(vehicle_actor, crew_member_id, new_crew_roles)
 
 /**
  * Create a string representation of a skill check for a crew member in a particular role on a vehicle
- * @param vehicle actor object for the vehicle the crew is on
- * @param crew_id actor ID of the crew member
- * @param crew_role role of the actor (used to determine which skill to use)
- * @returns {string|boolean} a string representation of HTML for the dice in the roll
+ * @param vehicle Vehicle document or world actor ID
+ * @param crewMember Crew actor or its ID
+ * @param crewRole Assigned role name
+ * @param preparedRole Optional role definition already resolved for this sheet render
+ * @returns {string|boolean} HTML preview, or false for roles without a skill check
  */
-export function build_crew_roll(vehicle, crew_id, crew_role) {
-  // look up the sheet for passing to the roller
-  const crew_member = resolveCrewActor(crew_id);
-  const vehicle_actor = game.actors.get(vehicle);
-  if (crew_member === undefined) {
-    ui.notifications.warn(game.i18n.localize("SWFFG.Crew.Actor.Removed"));
-    deregister_crew(vehicle_actor, crew_id, crew_role);
-    return false;
+export function build_crew_roll(vehicle, crewMember, crewRole, preparedRole) {
+  const ship = typeof vehicle === 'string' ? game.actors.get(vehicle) : vehicle;
+  const actor = resolveCrewActor(crewMember, ship);
+  if (!actor) return false;
+  const role = preparedRole ?? crewRoleDefinition(ship, crewRole);
+  if (role?.kind === 'pilot' || role?.kind === 'copilot') return buildPilotRoll(ship, actor).renderPreview().innerHTML;
+  if (!role?.role_skill || role.kind === 'initiative') return false;
+  const startingPool = {difficulty: 0};
+  if (role.use_handling) {
+    const handling = ship?.system?.stats?.handling?.value;
+    if (handling > 0) startingPool.boost = handling;
+    if (handling < 0) startingPool.setback = -handling;
   }
-  const role = crewRoleDefinition(vehicle_actor,crew_role);
-  if (role?.kind === 'pilot' || role?.kind === 'copilot') return buildPilotRoll(vehicle_actor,crew_id).renderPreview().innerHTML;
-  if (!role || role.kind === 'initiative' || !role.role_skill) return false;
-  const starting_pool = {difficulty:0};
-  const role_info = [role];
-  // check if the pool uses handling
-  if (role_info[0].use_handling) {
-    const handling = vehicle_actor?.system?.stats?.handling?.value;
-    // add modifiers from the vehicle handling
-    if (handling > 0) {
-      starting_pool['boost'] = handling;
-    } else if (handling < 0) {
-      starting_pool['setback'] = handling * -1;
-    }
-  }
-  let pool = new DicePoolFFG(starting_pool);
-  pool = get_dice_pool(crew_id, role_info[0].role_skill, pool);
-  return pool.renderPreview().innerHTML;
+  return get_dice_pool(actor, role.role_skill, new DicePoolFFG(startingPool)).renderPreview().innerHTML;
 }
 
 /** Dangerous terrain: current speed versus half silhouette (rounded up).

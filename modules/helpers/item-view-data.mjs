@@ -18,6 +18,16 @@ export function summarizeItemQualities(system={}){
   return qualities;
 }
 
+/** Only skill-based dropdowns depend on the actor. Other choices are read-only configuration. */
+export function modifierChoicesForSkills(choices, skills) {
+  if (!skills) return choices;
+  const result = {...choices};
+  for (const key of Object.keys(result)) {
+    if (key.includes('Skill')) result[key] = skills;
+  }
+  return result;
+}
+
 export function careerSkillChoices(skills={}){
   return Object.fromEntries([['(none)',{value:'(none)',label:'SWFFG.CareerSkills.None'}],...Object.entries(skills).map(([key,skill])=>[key,{value:skill.value,label:skill.label}])]);
 }

@@ -1,10 +1,14 @@
-import {actorDirectoryGroup} from './vehicle-directory.js';
+import {formatQuantity} from './system-localization.mjs';
+import {isCompendiumDocument} from '../applications/legacy-sheet-layout.js';
+import {actorDirectoryGroup} from './actor-directory-group.mjs';
 import {showCreditPayment} from './pilotage-credit-payments.mjs';
 import {isCarriedEquipment} from './inventory-location.js';
 
 const windows=new Map(),types=new Set(['character','minion','rival','nemesis']);
 const SYSTEM='starwarsffg',INCLUDED='pilotageAssetsIncluded';
-const format={format:value=>Number(value).toLocaleString(game.i18n.lang,{maximumFractionDigits:2})};
+const nameOrder = new Intl.Collator('fr', {numeric: true, sensitivity: 'base'});
+const byName = (left, right) => nameOrder.compare(left.name, right.name);
+const carriedItems = actor => actor.items.filter(isCarriedEquipment).sort(byName);
 const normalize=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('fr');
 function guard(){if(!game.user.isGM)throw Error(game.i18n.localize("SWFFG.UI.Pilotage.GMOnlyOverview"));}
 export function isPilotageAssetsIncluded(actor){
@@ -12,7 +16,7 @@ export function isPilotageAssetsIncluded(actor){
  const choice=actor.getFlag(SYSTEM,INCLUDED);
  return typeof choice==='boolean'?choice:actorDirectoryGroup(actor)==='actors';
 }
-function actors(){guard();return game.actors.filter(isPilotageAssetsIncluded).sort((a,b)=>a.name.localeCompare(b.name,'fr',{numeric:true,sensitivity:'base'}));}
+function actors(){guard();return game.actors.filter(isPilotageAssetsIncluded).sort(byName);}
 const number=value=>value===null||value===undefined||value===''?null:Number.isFinite(Number(value))?Number(value):null;
 function balances(actor){
  const credits=actor.system.stats?.credits,carried=number(credits?.value);
@@ -70,10 +74,20 @@ class PilotageAssets extends foundry.applications.api.ApplicationV2{
  refreshContent(){
   if(!this.shared){guard();this.refreshSharingControls();}const query=normalize(this.query),columns=element('div','pilotage-assets-columns'),scrolls=new Map();
   for(const card of this.body.querySelectorAll('[data-asset-actor]'))scrolls.set(card.dataset.assetActor,card.querySelector('.pilotage-assets-column-body')?.scrollTop??0);
+  const balancesToShow = this.kind === 'credits' ? [
+    ['carried', game.i18n.localize('SWFFG.UI.Pilotage.CarriedCredits')],
+    ['reserve', game.i18n.localize('SWFFG.UI.Pilotage.ReserveCredits')],
+    ['total', game.i18n.localize('SWFFG.UI.Pilotage.TotalCredits')],
+  ] : [];
+  const categories = this.kind === 'possessions' ? [
+    ['weapon', game.i18n.localize('SWFFG.UI.Pilotage.Weapons')],
+    ['armour', game.i18n.localize('SWFFG.UI.Pilotage.Armor')],
+    ['gear', game.i18n.localize('SWFFG.UI.Pilotage.Equipment')],
+  ] : [];
   let count=0;
   for(const actor of (this.shared?this.snapshot:actors())){
-   const inventory=this.kind==='possessions'?(this.shared?actor.items:actor.items.filter(isCarriedEquipment).sort((a,b)=>a.name.localeCompare(b.name,'fr',{numeric:true,sensitivity:'base'}))):[];
-   const nameMatches=normalize(actor.name).includes(query),items=nameMatches?inventory:inventory.filter(item=>normalize(item.name).includes(query));
+   const inventory=this.kind==='possessions'?(this.shared?actor.items:carriedItems(actor)):[];
+   const nameMatches=!query||normalize(actor.name).includes(query),items=nameMatches?inventory:inventory.filter(item=>normalize(item.name).includes(query));
    if(query&&!nameMatches&&!items.length)continue;count++;
    const card=element('section','pilotage-assets-column');card.dataset.assetActor=actor.id;
    const header=element('header','pilotage-assets-column-header');header.append(this.actorLink(actor));
@@ -82,12 +96,12 @@ class PilotageAssets extends foundry.applications.api.ApplicationV2{
    if(this.kind==='credits'){
     const list=element('dl','pilotage-assets-balances');
     for(const [index,value]of (this.shared?actor.balances:balances(actor)).entries()){
-     const row=element('div',index===2?'pilotage-assets-balance-total':''),label=element('dt','',[game.i18n.localize("SWFFG.UI.Pilotage.CarriedCredits"),game.i18n.localize("SWFFG.UI.Pilotage.ReserveCredits"),game.i18n.localize("SWFFG.UI.Pilotage.TotalCredits")][index]);
-     const cell=element('dd','pilotage-assets-number',value===null?'-':format.format(value));cell.dataset.balance=['carried','reserve','total'][index];if(value===null)cell.title=game.i18n.localize("SWFFG.UI.Pilotage.NotSpecified");row.append(label,cell);list.append(row);
+     const row=element('div',index===2?'pilotage-assets-balance-total':''),label=element('dt','',balancesToShow[index][1]);
+     const cell=element('dd','pilotage-assets-number',value===null?'-':formatQuantity(value));cell.dataset.balance=balancesToShow[index][0];if(value===null)cell.title=game.i18n.localize("SWFFG.UI.Pilotage.NotSpecified");row.append(label,cell);list.append(row);
     }body.append(list);
     if(!this.shared){const pay=button(game.i18n.localize("SWFFG.UI.Pilotage.Charge"),()=>showCreditPayment(actors,actor.id));pay.className='pilotage-assets-pay';pay.dataset.payActor=actor.id;body.append(pay);}
    }else if(items.length){
-    for(const [type,label]of [['weapon',game.i18n.localize("SWFFG.UI.Pilotage.Weapons")],['armour',game.i18n.localize("SWFFG.UI.Pilotage.Armor")],['gear',game.i18n.localize("SWFFG.UI.Pilotage.Equipment")]]){
+    for(const [type,label]of categories){
      const category=items.filter(item=>item.type===type);if(!category.length)continue;
      const table=element('table','pilotage-assets-items');table.dataset.equipmentCategory=type;table.setAttribute('aria-label',label);
      const thead=element('thead'),tr=element('tr');
@@ -96,7 +110,7 @@ class PilotageAssets extends foundry.applications.api.ApplicationV2{
       const row=element('tr');row.dataset.assetItem=item.id;const cell=element('td'),link=this.shared?element('span'):button('',()=>item.sheet.render({force:true}));link.className='pilotage-assets-item';if(!this.shared)link.title=game.i18n.format("SWFFG.UI.Pilotage.OpenSheet",{name:item.name});
       link.append(element('span','',item.name));
       const quantity=this.shared?item.quantity:number(item.system.quantity?.value);
-      cell.append(link);row.append(cell,element('td','pilotage-assets-number',quantity===null?'-':format.format(quantity)));tbody.append(row);
+      cell.append(link);row.append(cell,element('td','pilotage-assets-number',quantity===null?'-':formatQuantity(quantity)));tbody.append(row);
      }table.append(tbody);body.append(table);
     }
    }else body.append(element('p','pilotage-assets-empty',game.i18n.localize("SWFFG.UI.Pilotage.NoEquipment")));
@@ -129,7 +143,7 @@ export function setupPilotageAssets(root){
 }
 
 export function renderPilotageAssetsField(sheet){
- const actor=sheet.actor,root=sheet.element;if(!types.has(actor?.type)||actor.isToken||!root)return;
+ const actor=sheet.actor,root=sheet.element;if(!types.has(actor?.type)||actor.isToken||isCompendiumDocument(actor)||!root)return;
  const tab=root.querySelector('.tab[data-tab=general]');if(!tab)return;loadStyles();
  let field=tab.querySelector('.ffg-pilotage-assets-field');
  if(!field){
@@ -154,15 +168,38 @@ Hooks.on('updateActor',actor=>{for(const app of Object.values(actor.apps??{}))if
 const SHARED_ASSETS='pilotageAssetsShared',sharedWindows=new Map(),dismissedShares=new Map();
 let sharedWrite=Promise.resolve(),sharedRender=Promise.resolve(),sharedTimer;
 function sharedState(){return game.settings.get(SYSTEM,SHARED_ASSETS)??{};}
-function assetSnapshot(kind){
- return actors().map(actor=>({id:actor.id,name:actor.name,img:actor.img,
-  ...(kind==='credits'?{balances:balances(actor)}:{items:actor.items.filter(isCarriedEquipment)
-   .sort((a,b)=>a.name.localeCompare(b.name,'fr',{numeric:true,sensitivity:'base'})).map(item=>({id:item.id,name:item.name,type:item.type,quantity:number(item.system.quantity?.value)}))})
- }));
+function assetRow(actor, kind) {
+ const row = {id: actor.id, name: actor.name, img: actor.img};
+ if (kind === 'credits') row.balances = balances(actor);
+ else row.items = carriedItems(actor).map(item => ({id: item.id, name: item.name, type: item.type, quantity: number(item.system.quantity?.value)}));
+ return row;
+}
+function assetSnapshot(kind) {
+ return actors().map(actor => assetRow(actor, kind));
+}
+function updatedRows(kind, rows, actorIds) {
+ if (!actorIds || !Array.isArray(rows)) {
+  const snapshot = assetSnapshot(kind);
+  return JSON.stringify(snapshot) === JSON.stringify(rows) ? rows : snapshot;
+ }
+ const previous = new Map(rows.map(row => [row.id, row]));
+ let changed = false;
+ for (const id of actorIds) {
+  const actor = game.actors.get(id);
+  if (!isPilotageAssetsIncluded(actor)) {
+   if (previous.delete(id)) changed = true;
+   continue;
+  }
+  const row = assetRow(actor, kind);
+  if (JSON.stringify(previous.get(id)) === JSON.stringify(row)) continue;
+  previous.set(id, row);
+  changed = true;
+ }
+ return changed ? Array.from(previous.values()).sort(byName) : rows;
 }
 function writeSharedState(change){
  const job=sharedWrite.catch(()=>{}).then(async()=>{
-  guard();const state=structuredClone(sharedState());if(change(state)===false)return;
+  guard();const state={...sharedState()};if(change(state)===false)return;
   await game.settings.set(SYSTEM,SHARED_ASSETS,state);
  });sharedWrite=job;return job;
 }
@@ -198,18 +235,58 @@ function syncSharedAssets(){
   for(const app of windows.values())if(app.rendered)app.refreshSharingControls();
  });sharedRender=job;return job;
 }
-function refreshSharedAssetData(){
- if(!game.ready||!game.user.isActiveGM)return;
- clearTimeout(sharedTimer);sharedTimer=setTimeout(()=>{
-  void writeSharedState(state=>{
-   let changed=false;
-   for(const kind of ['credits','possessions'])if(state[kind]?.session){
-    const rows=assetSnapshot(kind);
-    if(JSON.stringify(state[kind].rows)!==JSON.stringify(rows)){state[kind].rows=rows;changed=true;}
-   }return changed;
-  }).catch(error=>console.error('Star Wars FFG | Shared character overview',error));
- },100);
+let dirtyActors = new Set(), refreshAll = false;
+function refreshSharedAssetData(actorId) {
+ if (!game.ready || !game.user.isActiveGM) return;
+ const state = sharedState();
+ if (!state.credits?.session && !state.possessions?.session) return;
+ if (actorId) dirtyActors.add(actorId);
+ else refreshAll = true;
+ if (sharedTimer) return;
+ sharedTimer = setTimeout(() => {
+  sharedTimer = null;
+  const ids = refreshAll ? null : dirtyActors;
+  dirtyActors = new Set();
+  refreshAll = false;
+  void writeSharedState(current => {
+   if (!game.user.isActiveGM) return false;
+   let changed = false;
+   for (const kind of ['credits', 'possessions']) {
+    const entry = current[kind];
+    if (!entry?.session) continue;
+    const rows = updatedRows(kind, entry.rows, ids);
+    if (rows === entry.rows) continue;
+    current[kind] = {...entry, rows};
+    changed = true;
+   }
+   return changed;
+  }).catch(error => console.error('Star Wars FFG | Shared character overview', error));
+ }, 100);
 }
-Hooks.once('init',()=>game.settings.register(SYSTEM,SHARED_ASSETS,{scope:'world',config:false,restricted:true,type:Object,default:{credits:null,possessions:null},onChange:()=>{void syncSharedAssets().catch(error=>console.error('Star Wars FFG | Shared character overview',error));}}));
-Hooks.once('ready',()=>{void syncSharedAssets();refreshSharedAssetData();});
-for(const hook of ['createActor','updateActor','deleteActor','createItem','updateItem','deleteItem','updateUser'])Hooks.on(hook,refreshSharedAssetData);
+let previousSessions = {};
+function sharedAssetsChanged(state) {
+ const sessions = {credits: state?.credits?.session, possessions: state?.possessions?.session};
+ // An actor may have changed while a GM's initial snapshot was travelling to the server.
+ if ((sessions.credits && sessions.credits !== previousSessions.credits)
+     || (sessions.possessions && sessions.possessions !== previousSessions.possessions)) refreshSharedAssetData();
+ previousSessions = sessions;
+ void syncSharedAssets().catch(error => console.error('Star Wars FFG | Shared character overview', error));
+}
+Hooks.once('init', () => game.settings.register(SYSTEM, SHARED_ASSETS, {
+ scope: 'world', config: false, restricted: true, type: Object, default: {credits: null, possessions: null}, onChange: sharedAssetsChanged,
+}));
+Hooks.once('ready', () => sharedAssetsChanged(sharedState()));
+function refreshSharedActor(actor) {
+ if (actor?.id && !actor.pack && !actor.isToken) refreshSharedAssetData(actor.id);
+}
+for (const hook of ['createActor', 'updateActor', 'deleteActor']) Hooks.on(hook, refreshSharedActor);
+for (const hook of ['createItem', 'updateItem', 'deleteItem', 'createActiveEffect', 'updateActiveEffect', 'deleteActiveEffect']) {
+ Hooks.on(hook, document => {
+  const actor = document.parent?.documentName === 'Item' ? document.parent.parent : document.parent;
+  if (actor?.documentName === 'Actor') refreshSharedActor(actor);
+ });
+}
+Hooks.on('updateUser', (_user, changes) => {
+ if (Object.hasOwn(changes, 'role')) refreshSharedAssetData();
+});
+Hooks.on('userConnected', () => refreshSharedAssetData());

@@ -4,6 +4,8 @@ import { DicePoolFFG } from "./dice/pool.js";
 
 /** Manage the shared Destiny pool and its chat controls. */
 export default class DestinyTracker extends FormApplicationV2 {
+  static DEFAULT_OPTIONS = {actions: {destinyMenu: DestinyTracker.activateMenu}};
+
   constructor(object={}, options={}) {
     super(object, options);
 
@@ -54,10 +56,6 @@ export default class DestinyTracker extends FormApplicationV2 {
   /** @override */
   activateListeners(html) {
     this._activatePositionHandle();
-    html.find(".dropdown-content a").click(event => {
-      event.preventDefault();
-      this.menu[event.currentTarget.dataset.value]?.callback();
-    });
     html.find(".destiny-points").click(event => {
       const side = event.currentTarget.dataset.group === "dPoolLight" ? "light" : "dark";
       const action = event.shiftKey ? "add" : event.ctrlKey || event.metaKey ? "remove" : "flip";
@@ -78,6 +76,16 @@ export default class DestinyTracker extends FormApplicationV2 {
     });
     game.socket.on("system.starwarsffg", (message, senderId) =>
       this._handleDestinyMessage(message, senderId).catch(error => ui.notifications.warn(error.message)));
+  }
+
+  static async activateMenu(_event, button) {
+    const item = this.menu[button.dataset.value];
+    if (!game.user.isGM || !item || (item.minimumRole && !game.user.hasRole(item.minimumRole))) return;
+    try {
+      await item.callback();
+    } catch (error) {
+      ui.notifications.error(error.message);
+    }
   }
 
   async _changePoints(side, action) {

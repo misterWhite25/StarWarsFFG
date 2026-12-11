@@ -1,3 +1,4 @@
+import {rollContext} from "../helpers/roll-context.mjs";
 import {localizeSystem, localizedSystemError} from "../helpers/system-localization.mjs";
 import {BARRAGES,barrageConfiguration} from './barrage-rules.mjs';
 import {resolveCrewActor,resolveCrewDocument,integratedCrewVehicle} from '../helpers/integrated-crew.mjs';
@@ -140,7 +141,7 @@ export async function openCombatRoll(shipSnapshot,member,{weapon:selectedWeapon,
     pool=get_dice_pool(actor,key,new DicePoolFFG({difficulty,challenge}));
     pilotModifiers(pool,ship,vehicle,terrain,{assist:isPilotRole(current)});
   }
-  const data=await actor.sheet.getData();data.document=actor;data.documentUuid=actor.uuid;
+  const data = rollContext(actor);
   const rollId=foundry.utils.randomID();
   const marker={shipId:ship.id,crewId:actor.id,rollId,...(barrageData?{barrage:barrageData}:{})};
   const item=weapon?weapon.clone({"flags.starwarsffg.spaceCombatRoll":marker,"flags.starwarsffg.uuid":weapon.uuid},{keepId:true}):{crew,flags:{starwarsffg:{spaceCombatRoll:marker}}};

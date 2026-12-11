@@ -20,14 +20,13 @@ export class AdversarySheetFFGV2 extends ActorSheetFFGV2 {
     if (this.actor.type === "character") {
       this.position.width = 595;
       this.position.height = data.limited ? 165 : 783;
-      if (!this.actor.flags.starwarsffg?.loaded) await this._updateSpecialization(data);
     }
     data.items = this.actor.items.map(item => item);
     return data;
   }
 
-  _activateLegacyListeners(html) {
-    super._activateLegacyListeners(html);
+  _activateLegacyListeners(html, context) {
+    super._activateLegacyListeners(html, context);
     return AdversarySheetFFG.prototype._activateAdversaryListeners.call(this, html);
   }
 }

@@ -1,10 +1,13 @@
+import {foundryFile} from '../foundry-runtime.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import fs from 'node:fs/promises';
 import {possessionUpdate} from '../../modules/helpers/inventory-location.js';
 async function load(){
- let utils;try{utils=await import('/home/tonio2581/foundry-v14/common/utils/helpers.mjs');}catch{return null;}
+ const file = foundryFile('common/utils/helpers.mjs');
+ if (!file) return null;
+ const utils = await import(file);
  const {expandObject,mergeObject}=utils;
  class Item {
   constructor(){this._source={flags:{custom:{preserve:true},clickfromparent:'legacy'},system:{quantity:{value:5},equippable:{equipped:true}}};this.flags=this._source.flags;this.system=this._source.system;}

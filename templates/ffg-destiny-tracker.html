@@ -6,7 +6,7 @@
       <section id="destinyMenu" class="group-manager">
         <div class="dropdown-content">
           {{#each menu as |item|}}
-          <a href="#" data-value="{{item.index}}" title="{{item.name}}">{{{item.icon}}}</a>
+          <button type="button" data-action="destinyMenu" data-value="{{item.index}}" title="{{item.name}}" aria-label="{{item.name}}">{{{item.icon}}}</button>
           {{/each}}
         </div>
       </section>

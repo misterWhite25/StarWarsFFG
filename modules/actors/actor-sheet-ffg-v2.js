@@ -1,3 +1,5 @@
+import {openKitWorkshop} from '../helpers/kit-workshop-catalogue.js';
+import {isVehicleKit, modificationOptions, stowVehicleKit, vehicleHardpoints, workshopState} from '../helpers/kit-workshop.js';
 import {localizeSystem} from "../helpers/system-localization.mjs";
 import {captureCombatRefresh,refreshCombatStats} from '../helpers/combat-sheet-refresh.mjs';
 import {activateVehicleDefenseImage} from '../helpers/vehicle-defense-image.mjs';
@@ -13,13 +15,13 @@ import {renderCharacterCredits} from "../helpers/character-credit-balance.mjs";
 import {characterPdfHeaderControl} from "../helpers/character-pdf-ui.mjs";
 import {prepareCombatSheet,fitCombatSheet,resizeActorSheet} from "../helpers/combat-sheet.mjs";
 import {prepareVehiclePlanButton,configureVehiclePlan} from "../helpers/vehicle-plan-action.mjs";
-import {prepareLegacySheetContext, revealSheetFrame} from '../applications/legacy-sheet-layout.js';
+import {isCompendiumDocument, prepareLegacySheetContext, renderPanelWhenActive, revealSheetFrame} from '../applications/legacy-sheet-layout.js';
 import {basePlanAction,basePlanContext} from '../helpers/base-plan.mjs';
 import {baseGalleryAction, baseGalleryContext} from '../helpers/base-gallery.mjs';
 import {activateHomesteadFields} from '../helpers/homestead-fields.js';
 import {vehicleMaintenance,applyVehicleMaintenanceEdit} from '../helpers/vehicle-maintenance.js';
-import {prepareVehicleMalfunctions,vehicleMalfunctionAction} from '../helpers/vehicle-malfunctions.js';
-import {prepareVehicleLogbook,activateVehicleLogbook} from '../helpers/vehicle-logbook.js';
+import {renderVehicleMalfunctions,vehicleMalfunctionAction} from '../helpers/vehicle-malfunctions.js';
+import {renderVehicleLogbook,activateVehicleLogbook} from '../helpers/vehicle-logbook.js';
 import {prepareVehicleOwners,dropVehicleOwner,activateVehicleOwners} from '../helpers/vehicle-owners.js';
 import {vehicleConsumables, applyConsumableStockEdit, vehicleFuel, applyVehicleFuelEdit} from '../helpers/vehicle-consumables.js';
 import {isPossession} from '../helpers/inventory-location.js';
@@ -43,7 +45,12 @@ export class ActorSheetFFGV2 extends HandlebarsApplicationMixin(ActorSheetV2) {
   static DEFAULT_OPTIONS = {
     classes: ["starwarsffg", "sheet", "actor", "v2", "themed"],
     editable: true,
-    actions: {baseGallery:baseGalleryAction,basePlan:basePlanAction,vehicleMalfunction: vehicleMalfunctionAction},
+    actions: {
+      baseGallery: baseGalleryAction, basePlan: basePlanAction, vehicleMalfunction: vehicleMalfunctionAction,
+      ffgKitCatalogue: ActorSheetFFGV2.kitWorkshopAction,
+      ffgKitDelete: ActorSheetFFGV2.kitWorkshopAction,
+      ffgKitModify: ActorSheetFFGV2.kitWorkshopAction,
+    },
     position: { width: 710, height: 650 },
     window: { resizable: true },
     form: {
@@ -105,9 +112,43 @@ export class ActorSheetFFGV2 extends HandlebarsApplicationMixin(ActorSheetV2) {
   // V2 supplies an Item document; the FFG handler still consumes drag data.
   async _onDropItem(event, item) {
     if (!this.isEditable || !this.actor.isOwner) return false;
+    if (this.actor.type === 'vehicle' && item?.documentName === 'Item' && isVehicleKit(item) && item.parent !== this.actor) {
+      if (this._manualEditMode || !this.actor.verifyEditModeIsNotEnabled()) return false;
+      try {
+        if (game.user.isGM && event.target?.closest?.('.tab[data-tab="items"]')) await stowVehicleKit(this.actor, item, {copy: true});
+        else {
+          await openKitWorkshop(this, {source: item});
+        }
+      } catch (error) {
+        ui.notifications.error(error.message);
+      }
+      return false;
+    }
     if(item?.documentName==='Item'&&await dropPossession(this,event,item))return false;
     const data = item?.documentName === "Item" ? item.toDragData() : item;
     return ActorSheetFFG.prototype._onDropItem.call(this, event, data);
+  }
+
+  static async kitWorkshopAction(_event, target) {
+    if (this.actor.type !== 'vehicle' || !this.isEditable || !this.actor.isOwner || this._manualEditMode) return;
+    try {
+      const item = this.actor.items.get(target.dataset.itemId);
+      if (target.dataset.action === 'ffgKitDelete') {
+        if (target.disabled) return;
+        target.disabled = true;
+        try {
+          const {deleteWorkshopKit} = await import('../helpers/kit-workshop-ui.js');
+          await deleteWorkshopKit(this, item);
+        } finally {
+          target.disabled = false;
+        }
+      } else if (target.dataset.action === 'ffgKitModify') {
+        const {openWorkshopMod} = await import('../helpers/kit-workshop-ui.js');
+        await openWorkshopMod(this, item);
+      } else await openKitWorkshop(this, {type: target.dataset.kitType});
+    } catch (error) {
+      ui.notifications.error(error.message);
+    }
   }
 
   async _onDropItemCreate(data) {
@@ -126,6 +167,7 @@ export class ActorSheetFFGV2 extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   get object() { return this.document; }
+  get isEditable() { return !isCompendiumDocument(this.actor) && super.isEditable; }
 
   _onPosition(position) {
     super._onPosition(position);
@@ -156,6 +198,9 @@ export class ActorSheetFFGV2 extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   _getHeaderControls() {
     const controls = super._getHeaderControls();
+    if (isCompendiumDocument(this.document)) {
+      return controls.filter(({action}) => !["configureSheet", "configureOwnership"].includes(action));
+    }
     controls.unshift({
       action: "ffgSheetOptions",
       icon: "fas fa-wrench",
@@ -191,6 +236,11 @@ export class ActorSheetFFGV2 extends HandlebarsApplicationMixin(ActorSheetV2) {
     const context = await prepareLegacySheetContext(this, options, ActorSheetFFG.prototype.getData);
     if (this.actor.type === 'vehicle') {
       const editable = this.isEditable && this.actor.isOwner;
+      context.vehicleHardpoints = vehicleHardpoints(this.actor);
+      context.canUseVehicleWorkshop = editable && !this._manualEditMode && !this.actor.pack;
+      const kits = this.actor.items.filter(item => item.type === 'shipattachment');
+      context.vehicleKitMods = Object.fromEntries(kits.map(item => [item.id, Boolean(modificationOptions(item).length)]));
+      context.vehicleKitState = Object.fromEntries(kits.map(item => [item.id, workshopState(item)]));
       context.vehicleConsumables = vehicleConsumables(this.actor);
       context.vehicleFuel = vehicleFuel(this.actor);
       context.vehicleMinionGroup = vehicleMinionGroup(this.actor);
@@ -199,9 +249,10 @@ export class ActorSheetFFGV2 extends HandlebarsApplicationMixin(ActorSheetV2) {
       context.canEditConsumableStock = editable && game.user.isGM;
       context.canEditVehicle = editable;
       context.hideVehicleFactions = !game.user.isGM;
-      context.vehicleJourneys = prepareVehicleLogbook(this.actor);
-      [context.vehicleOwners, context.vehicleMalfunctions] = await Promise.all([
-        prepareVehicleOwners(this.actor), prepareVehicleMalfunctions(this.actor)
+      [context.vehicleOwners, context.vehicleMalfunctionsHtml, context.vehicleLogbookHtml] = await Promise.all([
+        prepareVehicleOwners(this.actor),
+        this._sheetTab === 'damage' ? renderVehicleMalfunctions(this) : '',
+        this._sheetTab === 'logbook' ? renderVehicleLogbook(this) : ''
       ]);
     }
     if (this.actor.type === 'vehicle' || actorSheetType(this.actor.type) === 'homestead') {
@@ -212,10 +263,20 @@ export class ActorSheetFFGV2 extends HandlebarsApplicationMixin(ActorSheetV2) {
       context.hideBasePlan = !context.basePlan;
     }
     context.inventoryPossessionsEnabled=['character','minion','rival','nemesis'].includes(this.actor.type);
-    if(context.inventoryPossessionsEnabled){
-      const items=Array.from(context.items?.contents??context.items??[]);
-      context.possessions=items.filter(isPossession).map(item=>({...item.toObject?.()??item,possessionTypeLabel:game.i18n.localize(`TYPES.Item.${item.type}`)}));
-      context.items=items.filter(item=>!isPossession(item));
+    if (context.inventoryPossessionsEnabled) {
+      const carried = [];
+      context.possessions = [];
+      for (const item of context.items?.contents ?? context.items ?? []) {
+        if (isPossession(item)) {
+          const source = item._source ?? item;
+          context.possessions.push({
+            _id: source._id ?? item.id, name: source.name, img: source.img,
+            system: {quantity: source.system.quantity},
+            possessionTypeLabel: game.i18n.localize(`TYPES.Item.${item.type}`),
+          });
+        } else carried.push(item);
+      }
+      context.items = carried;
     }
     return context;
   }
@@ -262,10 +323,9 @@ export class ActorSheetFFGV2 extends HandlebarsApplicationMixin(ActorSheetV2) {
       // Build the final credits layout before insertion and scroll restoration.
       renderCharacterCredits(this,element);
       prepareCombatSheet(this,element,context);
-      renderActorCampField(this,element);
+      if (!context.ffgCompendiumPreview) renderActorCampField(this,element);
       prepareGroundMovement(this,element);
-      activateInventoryImagePreview(this,element);
-      activateInventoryPossessions(this,element);
+      await this._prepareInventoryControls(element, context);
       renderReviewedTalentControls(this,element);
       // Insert complete skill rows so updates never expose empty dice previews.
       await Promise.all([...element.querySelectorAll('.skill')].map(async row=>{
@@ -276,6 +336,30 @@ export class ActorSheetFFGV2 extends HandlebarsApplicationMixin(ActorSheetV2) {
       }));
     }
     return result;
+  }
+
+  async _prepareInventoryControls(element, context) {
+    // Combat mode moves equipment into the visible combat layout.
+    const inventory = context.inventoryPossessionsEnabled && !this._ffgCombatMode
+      ? element.querySelector('.tab[data-tab="items"]') : null;
+    const prepare = async () => {
+      await activateInventoryImagePreview(this, inventory ?? element);
+      activateInventoryPossessions(this, inventory ?? element);
+    };
+    if (!inventory || inventory.classList.contains('active')) return prepare();
+
+    // Foundry changes the tab class for both clicks and programmatic selection.
+    const observer = new MutationObserver(async () => {
+      if (!inventory.classList.contains('active')) return;
+      observer.disconnect();
+      try {
+        await prepare();
+      } catch (error) {
+        CONFIG.logger.error(error);
+        observer.observe(inventory, {attributes: true, attributeFilter: ['class']});
+      }
+    });
+    observer.observe(inventory, {attributes: true, attributeFilter: ['class']});
   }
 
   _prepareSidebar(element) {
@@ -314,6 +398,7 @@ export class ActorSheetFFGV2 extends HandlebarsApplicationMixin(ActorSheetV2) {
   async _renderFrame(options) {
     const frame=await super._renderFrame(options);
     frame.classList.add('ffg-sheet-pending');
+    frame.classList.toggle('ffg-compendium-preview', isCompendiumDocument(this.actor));
     frame.classList.add(this.actor.type,actorSheetType(this.actor.type),this.isEditable?'editable':'locked');frame.querySelector('.window-content')?.classList.add(this.actor.type,actorSheetType(this.actor.type));
     return frame;
   }
@@ -336,6 +421,9 @@ export class ActorSheetFFGV2 extends HandlebarsApplicationMixin(ActorSheetV2) {
     activateVehicleMinionGroup(this);
     activateVehicleOwners(this);
     activateVehicleLogbook(this);
+    if (this.actor.type === 'vehicle') {
+      renderPanelWhenActive(this.element.querySelector('.ffg-vehicle-malfunctions'), () => renderVehicleMalfunctions(this));
+    }
 
     const {renderDodgeButton}=await import('../helpers/dodge-reaction.js');
     renderDodgeButton(this);
@@ -362,6 +450,7 @@ export class ActorSheetFFGV2 extends HandlebarsApplicationMixin(ActorSheetV2) {
       }
     }
     this._activateLegacyListeners($(this.element), context);
+    this._syncEditModeButton();
     if(this.element?.ownerDocument){
       const {renderSkillModifierSummary}=await import('../helpers/skill-modifier-summary.js');
       renderSkillModifierSummary(this);
@@ -372,6 +461,49 @@ export class ActorSheetFFGV2 extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   _activateLegacyListeners(html, context) {
     return ActorSheetFFG.prototype._activateFFGListeners.call(this, html, context);
+  }
+
+  _syncEditModeButton() {
+    const header = this.element.querySelector('.window-header');
+    const title = header?.querySelector('.window-title');
+    if (!title) return;
+
+    let button = header.querySelector('.ffg-edit-mode-toggle');
+    const canToggle = () => (game.user.isGM || ["character", "homestead"].includes(this.actor.type))
+      && this.isEditable && this.actor.isOwner && this.sheetoptions?.options.enableEditMode;
+    if (!canToggle()) {
+      button?.remove();
+      return;
+    }
+
+    if (!button) {
+      button = header.ownerDocument.createElement('button');
+      button.type = 'button';
+      button.dataset.action = 'ffgToggleEditMode';
+      button.addEventListener('click', async event => {
+        event.stopPropagation();
+        if (!canToggle() || button.disabled) return;
+        button.disabled = true;
+        try {
+          await this.sheetoptions.toggleEditMode();
+        } finally {
+          button.disabled = false;
+        }
+      });
+      title.after(button);
+    }
+
+    const active = Boolean(this._manualEditMode);
+    const label = game.i18n.localize(active ? 'SWFFG.DisableEditMode' : 'SWFFG.EnableEditMode');
+    const icon = active ? 'fa-lock-open' : 'fa-lock';
+    button.className = 'header-control ffg-edit-mode-toggle';
+    const symbol = header.ownerDocument.createElement('i');
+    symbol.className = `fa-solid ${icon}`;
+    symbol.setAttribute('aria-hidden', 'true');
+    button.replaceChildren(symbol);
+    button.title = label;
+    button.setAttribute('aria-label', label);
+    button.setAttribute('aria-pressed', String(active));
   }
 
   render(force={}, options={}) {

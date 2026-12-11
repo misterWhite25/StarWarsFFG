@@ -77,7 +77,7 @@
       </div>
       <div>{{item.system.defence.value}} {{#if (and (ne item.system.defence.value item.system.defence.adjusted) (or (gt item.system.defence.adjusted.length 0) (gt item.system.defence.adjusted 0)))}}({{item.system.defence.adjusted}}){{/if}}</div>
       <div>{{item.system.soak.value}} {{#if (and (ne item.system.soak.value item.system.soak.adjusted) (or (gt item.system.soak.adjusted.length 0) (gt item.system.soak.adjusted 0)))}}({{item.system.soak.adjusted}}){{/if}}</div>
-      <div>{{item.system.hardpoints.value}} {{#if (and (ne item.system.hardpoints.adjusted item.system.hardpoints.current) (or (gt item.system.hardpoints.current.length 0) (gt item.system.hardpoints.current 0)))}}({{item.system.hardpoints.current}}){{/if}}</div>
+      <div>{{item.system.hardpoints.current}} / {{item.system.hardpoints.adjusted}}</div>
       <!-- <div>{{item.system.encumbrance.value}}</div> -->
       <div class="item-controls">
         <a class="item-control item-edit" title="{{localize 'SWFFG.UI.Item.Edit'}}"><i class="fas fa-edit"></i></a>

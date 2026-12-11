@@ -142,11 +142,11 @@ export default class ForcePowers {
                     const talentKey = `upgrade${(i - 1) * 4 + index}`;
                     data.data.upgrades[talentKey] = rowAbility;
                   } catch (err) {
-                    CONFIG.logger.error(`Error import force ability ${keyName} : `, err);
+                    ImportHelpers.reportImportError(`Error import force ability ${keyName} : `, err);
                   }
                 });
               } catch (err) {
-                CONFIG.logger.error(`Error importing record : `, err);
+                ImportHelpers.reportImportError(`Error importing record : `, err);
               }
             }
 
@@ -176,12 +176,12 @@ export default class ForcePowers {
               .width(`${Math.trunc((currentCount / totalCount) * 100)}%`)
               .html(`<span>${Math.trunc((currentCount / totalCount) * 100)}%</span>`);
           } catch (err) {
-            CONFIG.logger.error(`Error importing record : `, err);
+            ImportHelpers.reportImportError(`Error importing record : `, err);
           }
         });
       }
     } catch (err) {
-      CONFIG.logger.error(`Error importing record : `, err);
+      ImportHelpers.reportImportError(`Error importing record : `, err);
     }
   }
 }

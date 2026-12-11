@@ -1,21 +1,60 @@
 import {isHomesteadType} from './actor-types.mjs';
-export function homesteadFieldUpdate(name,value){
-  if(name==='name'){
-    const text=String(value).trim();if(!text)throw Error(game.i18n.localize("SWFFG.UI.Equipment.EmptyName"));return {name:text};
-  }
-  if(name==='data.stats.consumables.duration')return {'system.stats.consumables.duration':String(value)};
-  if(!['data.stats.cost.value','data.stats.consumables.value'].includes(name))return null;
-  if(value===''||!Number.isFinite(Number(value))||Number(value)<0)throw Error(game.i18n.localize("SWFFG.UI.Equipment.NonnegativeValue"));
-  return {[name.replace(/^data\./,'system.')]:Number(value)};
+const resourceFields = {
+  cost: 'cost.value',
+  quantity: 'consumables.value',
+  duration: 'consumables.duration',
+};
+
+function resourcePath(system, path) {
+  const legacyPath = 'stats.' + path;
+  // Older sheets saved individual resources inside stats. Keep those values authoritative.
+  return foundry.utils.getProperty(system, legacyPath) == null ? path : legacyPath;
 }
-export function activateHomesteadFields(sheet){
-  if(!isHomesteadType(sheet.actor.type))return;
-  for(const input of sheet.element.querySelectorAll('input[name="name"],input[name="data.stats.cost.value"],input[name="data.stats.consumables.value"],input[name="data.stats.consumables.duration"]')){
-    input.addEventListener('change',async event=>{
+
+export function homesteadResources(system) {
+  return Object.fromEntries(Object.entries(resourceFields).map(([field, path]) =>
+    [field, foundry.utils.getProperty(system, resourcePath(system, path))]));
+}
+
+export function canEditHomesteadDetails(sheet) {
+  return sheet.isEditable && sheet.actor.isOwner
+    && (sheet.actor.type === 'groupinventory' || Boolean(sheet._manualEditMode));
+}
+
+export function homesteadFieldUpdate(name, value, system) {
+  if (name === 'name') {
+    const text = String(value).trim();
+    if (!text) throw Error(game.i18n.localize('SWFFG.UI.Equipment.EmptyName'));
+    return {name: text};
+  }
+
+  const path = name.replace(/^data\./, '');
+  if (!Object.values(resourceFields).includes(path)) return null;
+  const target = 'system.' + resourcePath(system, path);
+  if (path === resourceFields.duration) return {[target]: String(value)};
+
+  const number = Number(value);
+  if (value === '' || !Number.isFinite(number) || number < 0) {
+    throw Error(game.i18n.localize('SWFFG.UI.Equipment.NonnegativeValue'));
+  }
+  return {[target]: number};
+}
+
+export function activateHomesteadFields(sheet) {
+  if (!isHomesteadType(sheet.actor.type)) return;
+  const fields = ['name', ...Object.values(resourceFields).map(path => 'data.' + path)];
+  const selector = fields.map(name => 'input[name="' + name + '"]').join(', ');
+  for (const input of sheet.element.querySelectorAll(selector)) {
+    input.addEventListener('change', async event => {
       event.stopImmediatePropagation();
-      if(!sheet.isEditable||!sheet.actor.isOwner)return;
-      try{const update=homesteadFieldUpdate(input.name,input.value);if(update)await sheet.actor.update(update);}
-      catch(error){ui.notifications.warn(error.message);sheet.render();}
+      if (!canEditHomesteadDetails(sheet)) return;
+      try {
+        const update = homesteadFieldUpdate(input.name, input.value, sheet.actor._source.system);
+        if (update) await sheet.actor.update(update);
+      } catch (error) {
+        ui.notifications.warn(error.message);
+        sheet.render();
+      }
     });
   }
 }

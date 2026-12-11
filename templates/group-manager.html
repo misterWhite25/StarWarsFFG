@@ -1,130 +1,131 @@
-<form class="{{cssClass}} group-manager" autocomplete="off">
-  {{#if isGM}}
-  <div class="initiative">
-    <h1>{{localize "SWFFG.InitiativeMode"}}</h1>
-    <select class="initiative-mode" name="initiative-mode" id="initiative-mode">
-      {{#selectFfg initiative}}
-      <option value="Vigilance">{{localize "SWFFG.SkillsNameVigilance"}}</option>
-      <option value="Cool">{{localize "SWFFG.SkillsNameCool"}}</option>
-      {{/selectFfg}}
-    </select>
-  </div>
-  {{/if}}
-
-  <div class="destiny-pool flex-center">
-    <h1>{{localize "SWFFG.DestinyPool"}}</h1>
-    <div class="grid grid-3col">
-      <label>{{localize labels.light}}:<img src="systems/starwarsffg/images/dice/{{this.theme}}/lightside.png" alt="{{localize labels.light}}:" /><input type="text" name="dPool.light" value="{{dPool.light}}" data-dtype="Number" placeholder="0" /></label>
-      <div style="display: flex;">
-        <button class="destiny-flip-dtl" style="height: 25%; align-self: center;"><i class="fas fa-arrow-left"></i></button>
-        <button class="destiny-flip-ltd" style="height: 25%; align-self: center;"><i class="fas fa-arrow-right"></i></button>
-      </div>
-      <label>{{localize labels.dark}}:<img src="systems/starwarsffg/images/dice/{{this.theme}}/darkside.png" alt="{{localize labels.dark}}:" /><input type="text" name="dPool.dark" value="{{dPool.dark}}" data-dtype="Number" placeholder="0" /></label>
-    </div>
-  </div>
-
-  <div class="PC-list">
-    <h1>{{localize "SWFFG.PlayerCharacters"}}</h1>
-    <table style="text-align: center;">
-      <thead>
-        <th>{{localize "SWFFG.Name"}}</th>
-        <th>{{localize "SWFFG.Wounds"}}</th>
-        <th>{{localize "SWFFG.Strain"}}</th>
-        <th>{{localize "SWFFG.Soak"}}</th>
-        <!-- <th>{{localize "SWFFG.DescriptionObligationAbrev"}}</th> -->
+<form class="ffg-group-content" autocomplete="off">
+  <div class="ffg-group-overview">
+    <section class="ffg-group-panel ffg-group-destiny">
+      <h2>{{localize "SWFFG.DestinyPool"}}</h2>
+      <div class="ffg-group-destiny-controls">
+        <label class="ffg-group-pool">
+          <span class="ffg-group-pool-label">
+            <img src="systems/starwarsffg/images/dice/{{theme}}/lightside.png" alt="">
+            <span>{{localize labels.light}}</span>
+          </span>
+          <input type="number" name="destinyLight" min="0" step="1" required value="{{dPool.light}}" data-destiny-side="light" {{#unless isGM}}readonly{{/unless}}>
+        </label>
         {{#if isGM}}
-        <th>{{localize "SWFFG.CombatAbrev"}}</th>
-        <th>{{localize "SWFFG.DescriptionXP"}}</th>
+        <div class="ffg-group-transfers">
+          <button type="button" class="ffg-group-icon" data-flip-destiny="dark" title="{{localize 'SWFFG.GroupOverview.ToLight'}}" aria-label="{{localize 'SWFFG.GroupOverview.ToLight'}}" {{#unless dPool.dark}}disabled{{/unless}}>
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+          </button>
+          <button type="button" class="ffg-group-icon" data-flip-destiny="light" title="{{localize 'SWFFG.GroupOverview.ToDark'}}" aria-label="{{localize 'SWFFG.GroupOverview.ToDark'}}" {{#unless dPool.light}}disabled{{/unless}}>
+            <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+          </button>
+        </div>
         {{/if}}
-      </thead>
-      <tbody>
-        {{#if players.connected}} {{#each characters as |c key|}}
-        <tr class="player-character" data-character="{{c.id}}">
-          <td style="width: 100px;">{{c.name}}</td>
-          <td><input type="text" value="{{c.system.stats.wounds.value}}" disabled /></td>
-          <td><input type="text" value="{{c.system.stats.strain.value}}" disabled /></td>
-          <td><input type="text" value="{{c.system.stats.soak.value}}" disabled /></td>
-          <!-- <td><input type="text" value="{{c.system.obligation.value}}" disabled /></td> -->
-          {{#if ../isGM}}
-          <td>
-            <button class="add-to-combat" data-character="{{c.id}}"><i class="fas fa-fist-raised"></i></button>
-          </td>
-          <td><button class="add-XP" data-character="{{c.id}}">{{localize "SWFFG.DescriptionXP"}}</button></td>
-          {{/if}}
-        </tr>
-        {{/each}}{{else}}
-        <tr>
-          <td style="width: 100px;">{{localize "SWFFG.NoPlayersConnected"}}</td>
-          <td><input type="text" value="N/A" disabled /></td>
-          <td><input type="text" value="N/A" disabled /></td>
-          <td><input type="text" value="N/A" disabled /></td>
-          <td>
-            <button disabled class="" data-character="N/A"><i class="fas fa-fist-raised"></i></button>
-          </td>
-          <td><button disabled>{{localize "SWFFG.DescriptionXP"}}</button></td>
-        </tr>
-        {{/if}}
-      </tbody>
-    </table>
+        <label class="ffg-group-pool">
+          <span class="ffg-group-pool-label">
+            <img src="systems/starwarsffg/images/dice/{{theme}}/darkside.png" alt="">
+            <span>{{localize labels.dark}}</span>
+          </span>
+          <input type="number" name="destinyDark" min="0" step="1" required value="{{dPool.dark}}" data-destiny-side="dark" {{#unless isGM}}readonly{{/unless}}>
+        </label>
+      </div>
+    </section>
+    {{#if isGM}}
+    <section class="ffg-group-panel ffg-group-initiative">
+      <h2><label for="ffg-group-initiative">{{localize "SWFFG.InitiativeMode"}}</label></h2>
+      <select class="initiative-mode" name="initiativeRule" id="ffg-group-initiative">
+        <option value="c" {{#if (eq initiative 'c')}}selected{{/if}}>{{localize "SWFFG.SkillsNameCool"}}</option>
+        <option value="v" {{#if (eq initiative 'v')}}selected{{/if}}>{{localize "SWFFG.SkillsNameVigilance"}}</option>
+      </select>
+    </section>
+    {{/if}}
   </div>
 
-  {{#if isGM}}
-  <div class="group-actions">
-    <h2>{{localize "SWFFG.GroupActions"}}</h2>
-    <div style="display: flex;">
-      <button class="group-to-combat"><i class="fas fa-fist-raised"></i></button>
-      <button class="bulk-XP">{{localize "SWFFG.DescriptionXP"}}</button>
+  <section class="ffg-group-panel ffg-group-characters">
+    <header class="ffg-group-section-heading">
+      <h2>{{localize "SWFFG.PlayerCharacters"}}</h2>
+      {{#if isGM}}
+      <div class="ffg-group-actions">
+        <button type="button" class="bulk-XP ffg-group-primary" {{#unless characters.length}}disabled{{/unless}}>{{localize "SWFFG.GroupOverview.GrantVisible"}}</button>
+      </div>
+      {{/if}}
+    </header>
+    <div class="ffg-group-filters">
+      {{#if isGM}}
+      <select name="rosterMode" aria-label="{{localize 'SWFFG.GroupOverview.Roster'}}">
+        <option value="active" {{#if (eq mode 'active')}}selected{{/if}}>{{localize "SWFFG.GroupOverview.Active"}}</option>
+        <option value="owned" {{#if (eq mode 'owned')}}selected{{/if}}>{{localize "SWFFG.GroupOverview.Owned"}}</option>
+        <option value="all" {{#if (eq mode 'all')}}selected{{/if}}>{{localize "SWFFG.GroupOverview.All"}}</option>
+      </select>
+      {{/if}}
+      <input type="search" name="rosterQuery" value="{{rosterQuery}}" autocomplete="off" placeholder="{{localize 'SWFFG.GroupOverview.Find'}}" aria-label="{{localize 'SWFFG.GroupOverview.Find'}}">
     </div>
-  </div>
-  {{/if}} {{#if players.hasObligation}}
-  <div class="obligation-section">
-    <h2>{{localize "SWFFG.ObligationTable"}}</h2>
-    <div class="obligation-table">
-      <table style="text-align: center;">
-        <thead>
-          <th>{{localize "SWFFG.Name"}}</th>
-          <th>{{localize "SWFFG.Type"}}</th>
-          <th>{{localize "SWFFG.Range"}}</th>
-        </thead>
+
+    {{#if characters.length}}
+    <div class="ffg-group-roster">
+      <table class="ffg-group-table">
+        <thead><tr>
+          <th scope="col">{{localize "SWFFG.Name"}}</th>
+          <th scope="col">{{localize "SWFFG.Wounds"}}</th>
+          <th scope="col">{{localize "SWFFG.Strain"}}</th>
+          <th scope="col">{{localize "SWFFG.Soak"}}</th>
+          {{#if isGM}}<th scope="col">{{localize "SWFFG.GroupOverview.AvailableXP"}}</th>{{/if}}
+        </tr></thead>
         <tbody>
-          {{#each obligations}}
-          <tr class="obligation player-character" data-character="{{playerId}}">
-            <td style="width: 100px;">{{name}}</td>
-            <td>{{type}}</td>
-            <td>{{rangeStart}}-{{rangeEnd}}</td>
+          {{#each characters as |actor|}}
+          <tr data-character="{{actor.id}}" data-name="{{actor.name}}">
+            <th scope="row">
+              <button type="button" class="ffg-group-open-actor" data-character="{{actor.id}}">
+                <img src="{{actor.img}}" alt=""><span>{{actor.name}}</span>
+              </button>
+            </th>
+            <td>{{actor.system.stats.wounds.value}} / {{actor.system.stats.wounds.max}}</td>
+            <td>{{actor.system.stats.strain.value}} / {{actor.system.stats.strain.max}}</td>
+            <td>{{actor.system.stats.soak.value}}</td>
+            {{#if @root.isGM}}
+            <td>
+              <div class="ffg-group-xp-actions">
+                <span class="ffg-group-xp-value">{{actor.system.experience.available}}</span>
+                <button type="button" class="add-XP" data-character="{{actor.id}}" aria-label="{{localize 'SWFFG.GroupOverview.GrantFor' name=actor.name}}">+ XP</button>
+              </div>
+            </td>
+            {{/if}}
           </tr>
           {{/each}}
         </tbody>
       </table>
-      <div style="display: flex;">
-        <button class="obligation-button"><i class="fas fa-dice-d20"></i></button>
-      </div>
     </div>
-  </div>
-  {{/if}} {{#if players.hasDuty}}
-  <div class="duty-section">
-    <h2>{{localize "SWFFG.DutyTable"}}</h2>
-    <div class="duty-table">
-      <table style="text-align: center;">
-        <thead>
-          <th>{{localize "SWFFG.Name"}}</th>
-          <th>{{localize "SWFFG.Type"}}</th>
-          <th>{{localize "SWFFG.Range"}}</th>
-        </thead>
-        <tbody>
-          {{#each duties}}
-          <tr class="obligation player-character" data-character="{{playerId}}">
-            <td style="width: 100px;">{{name}}</td>
-            <td>{{type}}</td>
-            <td>{{rangeStart}}-{{rangeEnd}}</td>
-          </tr>
-          {{/each}}
-        </tbody>
+    {{else}}
+    <p class="ffg-group-empty">{{#if (eq mode 'active')}}{{localize "SWFFG.NoPlayersConnected"}}{{else}}{{localize "SWFFG.GroupOverview.Empty"}}{{/if}}</p>
+    {{/if}}
+    <p class="ffg-group-empty ffg-group-no-results" hidden>{{localize "SWFFG.GroupOverview.NoResults"}}</p>
+  </section>
+
+  {{#if (or obligations.length duties.length)}}
+  <div class="ffg-group-triggers">
+    {{#if obligations.length}}
+    <section class="ffg-group-panel">
+      <header class="ffg-group-section-heading">
+        <h2>{{localize "SWFFG.ObligationTable"}}</h2>
+        {{#if isGM}}<button type="button" class="obligation-button"><i class="fa-solid fa-dice-d20" aria-hidden="true"></i> {{localize "SWFFG.Rolling"}}</button>{{/if}}
+      </header>
+      <table class="ffg-group-table">
+        <thead><tr><th scope="col">{{localize "SWFFG.Name"}}</th><th scope="col">{{localize "SWFFG.Type"}}</th><th scope="col">{{localize "SWFFG.Range"}}</th></tr></thead>
+        <tbody>{{#each obligations}}<tr><th scope="row">{{name}}</th><td>{{type}}</td><td>{{rangeStart}}-{{rangeEnd}}</td></tr>{{/each}}</tbody>
       </table>
-      <div style="display: flex;">
-        <button class="duty-button"><i class="fas fa-dice-d20"></i></button>
-      </div>
-    </div>
+    </section>
+    {{/if}}
+    {{#if duties.length}}
+    <section class="ffg-group-panel">
+      <header class="ffg-group-section-heading">
+        <h2>{{localize "SWFFG.DutyTable"}}</h2>
+        {{#if isGM}}<button type="button" class="duty-button"><i class="fa-solid fa-dice-d20" aria-hidden="true"></i> {{localize "SWFFG.Rolling"}}</button>{{/if}}
+      </header>
+      <table class="ffg-group-table">
+        <thead><tr><th scope="col">{{localize "SWFFG.Name"}}</th><th scope="col">{{localize "SWFFG.Type"}}</th><th scope="col">{{localize "SWFFG.Range"}}</th></tr></thead>
+        <tbody>{{#each duties}}<tr><th scope="row">{{name}}</th><td>{{type}}</td><td>{{rangeStart}}-{{rangeEnd}}</td></tr>{{/each}}</tbody>
+      </table>
+    </section>
+    {{/if}}
   </div>
   {{/if}}
 </form>

@@ -171,7 +171,9 @@ async function showPowers(sheet){
 }
 
 function compactIdentity(sheet,source,bar){
-  const fields=source.querySelector('.header-fields'),name=fields?.querySelector('input[name=name]');if(!name)return;
+  const fields=source.querySelector('.header-fields');
+  const name=fields?.querySelector('.ffg-sheet-title, input[name=name]');
+  if(!name)return;
   const portrait=fields.querySelector('.profile-block');
   const original=sheet.actor.type==='minion'?fields.querySelector('.ffg-combat-minion-identity'):sheet.actor.type==='vehicle'?name.closest('.container.item-name')?.parentElement:fields.querySelector(':scope>.container:first-child');
   const identity=node('div','ffg-combat-identity'),title=node('div','ffg-combat-name');
@@ -274,7 +276,7 @@ export function prepareCombatSheet(sheet,source,context){
   prepareCombatAids(sheet,source);
   if(!sheet._ffgCombatMode)return;
   if(sheet.actor.type==='minion'){
-    const fields=source.querySelector('.header-fields'),name=fields?.querySelector('.minion-name'),title=name?.querySelector('h1'),portrait=fields?.querySelector('.profile-block');
+    const fields=source.querySelector('.header-fields'),name=fields?.querySelector('.minion-name'),title=name?.querySelector('.ffg-sheet-title, h1'),portrait=fields?.querySelector('.profile-block');
     if(name&&title){
       const identity=node('div','ffg-combat-minion-identity');appendIf(identity,portrait);identity.append(title);
       const stats=node('div','ffg-combat-minion-stats');

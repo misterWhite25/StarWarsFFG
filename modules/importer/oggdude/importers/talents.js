@@ -99,14 +99,14 @@ export default class Talents {
               .width(`${Math.trunc((currentCount / totalCount) * 100)}%`)
               .html(`<span>${Math.trunc((currentCount / totalCount) * 100)}%</span>`);
           } catch (err) {
-            CONFIG.logger.error(`Error importing record : `, err);
+            ImportHelpers.reportImportError(`Error importing record : `, err);
           }
         });
       } else {
         CONFIG.logger.warn("Unable to find any talents!");
       }
     } catch (err) {
-      CONFIG.logger.error(`Error importing record : `, err);
+      ImportHelpers.reportImportError(`Error importing record : `, err);
     }
     
   }

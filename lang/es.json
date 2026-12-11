@@ -1,4 +1,8 @@
 {
+  "SWFFG.TabSources": "Fuentes",
+  "SWFFG.TabReferences": "Fuentes y etiquetas",
+  "SWFFG.Meta.NoSources": "No hay fuentes registradas.",
+  "SWFFG.Meta.NoTags": "No hay etiquetas.",
   "TYPES.Actor.character": "Personaje",
   "TYPES.Actor.nemesis": "Némesis",
   "TYPES.Actor.rival": "Rival",
@@ -754,5 +758,8 @@
   "SWFFG.CompendiumBrowser.Tabs.SignatureAbilities": "Signature Abilities",
   "SWFFG.CompendiumBrowser.Tabs.Vehicles": "Vehicles",
   "SWFFG.CompendiumBrowser.Tabs.Adversaries": "Adversaries",
+  "SWFFG.KitWorkshop.ArmorKits": "Accesorios de armadura",
+  "SWFFG.KitWorkshop.WeaponKits": "Accesorios de armas",
+  "SWFFG.KitWorkshop.UniversalKits": "Accesorios universales",
   "SWFFG.CompendiumBrowser.Tabs.Other": "Other"
 }

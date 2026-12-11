@@ -82,7 +82,7 @@ export default class Backgrounds {
 
       }
     } catch (err) {
-      CONFIG.logger.error(`Error importing background record : `, err);
+      ImportHelpers.reportImportError(`Error importing background record : `, err);
     }
     
   }

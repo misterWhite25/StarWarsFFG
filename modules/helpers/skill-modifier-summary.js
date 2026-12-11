@@ -1,19 +1,55 @@
 const fields=[['boost','Fortune','blue'],['setback','Infortune','black'],['remsetback','Retrait d’Infortune','black'],['upgrades','Amélioration d’aptitude',null],['force','Dé de Force','white'],['success','Succès',null],['advantage','Avantage',null],['triumph','Triomphe',null],['failure','Échec',null],['threat','Menace',null],['despair','Désastre',null],['light','Point lumineux',null],['dark','Point obscur',null]];
 const modifierLabelKeys={"boost": "SWFFG.UI.Talent.Modifier.boost", "setback": "SWFFG.UI.Talent.Modifier.setback", "remsetback": "SWFFG.UI.Talent.Modifier.remsetback", "upgrades": "SWFFG.UI.Talent.Modifier.upgrades", "force": "SWFFG.UI.Talent.Modifier.force", "success": "SWFFG.UI.Talent.Modifier.success", "advantage": "SWFFG.UI.Talent.Modifier.advantage", "triumph": "SWFFG.UI.Talent.Modifier.triumph", "failure": "SWFFG.UI.Talent.Modifier.failure", "threat": "SWFFG.UI.Talent.Modifier.threat", "despair": "SWFFG.UI.Talent.Modifier.despair", "light": "SWFFG.UI.Talent.Modifier.light", "dark": "SWFFG.UI.Talent.Modifier.dark"};
 const flags=actor=>actor.getFlag?.('starwarsffg','pilotageModifiers')??actor.flags?.starwarsffg?.pilotageModifiers??[];
-export function collectSkillModifiers(actor,{tokens=[],subjectUuid=actor.token?.uuid,localize=(key,data)=>data.label??key}={}){
- const skills=[];
- for(const [key,data] of Object.entries(actor.system?.skills??{})){
-  const values=fields.flatMap(([field,label,color])=>{const value=Number(data[field]??0);return Number.isFinite(value)&&value!==0?[{field,label,color,value}]:[];});
-  if(values.length)skills.push({key,label:localize(key,data),values});
- }
- const relevant=tokens.filter(token=>token.actor?.uuid===actor.uuid&&(!subjectUuid||token.uuid===subjectUuid));
- const counts=new Map();const pending=[];
- for(const token of relevant){const ordinal=(counts.get(token.name)??0)+1;counts.set(token.name,ordinal);
-  const label=relevant.filter(t=>t.name===token.name).length>1?`${token.name} · ${ordinal}`:token.name;
-  for(const entry of flags(token.actor))if(entry.state==='pending'&&entry.subjectUuid===token.uuid)pending.push({id:entry.id,subjectUuid:token.uuid,tokenLabel:label,skill:entry.skill??null,boost:Number(entry.boost)||0,setback:Number(entry.setback)||0,reason:entry.reason??''});
- }
- return {skills,pending,multipleTokens:relevant.length>1};
+export function collectSkillModifiers(actor, {tokens = [], subjectUuid = actor.token?.uuid, localize = (key, data) => data.label ?? key} = {}) {
+  const skills = [];
+  for (const [key, data] of Object.entries(actor.system?.skills ?? {})) {
+    const values = [];
+    for (const [field, label, color] of fields) {
+      const value = Number(data[field] ?? 0);
+      if (Number.isFinite(value) && value !== 0) values.push({field, label, color, value});
+    }
+    if (values.length) skills.push({key, label: localize(key, data), values});
+  }
+
+  const relevant = [];
+  const nameCounts = new Map();
+  for (const token of tokens) {
+    // Checking IDs first avoids constructing unrelated synthetic actors on a populated scene.
+    if (subjectUuid && token.uuid !== subjectUuid) continue;
+    if (actor.id && token.actorId && token.actorId !== actor.id) continue;
+    const tokenActor = token.actor;
+    if (tokenActor?.uuid !== actor.uuid) continue;
+    nameCounts.set(token.name, (nameCounts.get(token.name) ?? 0) + 1);
+    relevant.push({token, tokenActor});
+  }
+
+  const ordinals = new Map();
+  const byActor = new Map();
+  const pending = [];
+  for (const {token, tokenActor} of relevant) {
+    let tokenLabel = token.name;
+    if (nameCounts.get(token.name) > 1) {
+      const ordinal = (ordinals.get(token.name) ?? 0) + 1;
+      ordinals.set(token.name, ordinal);
+      tokenLabel = `${token.name} · ${ordinal}`;
+    }
+    let byToken = byActor.get(tokenActor);
+    if (!byToken) {
+      byToken = new Map();
+      for (const entry of flags(tokenActor)) {
+        if (entry.state !== 'pending') continue;
+        if (!byToken.has(entry.subjectUuid)) byToken.set(entry.subjectUuid, []);
+        byToken.get(entry.subjectUuid).push(entry);
+      }
+      byActor.set(tokenActor, byToken);
+    }
+    for (const entry of byToken.get(token.uuid) ?? []) {
+      pending.push({id: entry.id, subjectUuid: token.uuid, tokenLabel, skill: entry.skill ?? null,
+        boost: Number(entry.boost) || 0, setback: Number(entry.setback) || 0, reason: entry.reason ?? ''});
+    }
+  }
+  return {skills, pending, multipleTokens: relevant.length > 1};
 }
 /** Group the already calculated totals without changing their source or mechanics. */
 export function groupSkillModifiers(skills,totalSkillCount) {

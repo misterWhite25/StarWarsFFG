@@ -54,7 +54,10 @@
   "SWFFG.TabBiography": "Біографія",
   "SWFFG.TabDescription": "Загальний Опис",
   "SWFFG.TabModifiers": "Модифікатори",
-  "SWFFG.TabSources": "Повний Опис та Джерела",
+  "SWFFG.TabSources": "Джерела",
+  "SWFFG.TabReferences": "Джерела та мітки",
+  "SWFFG.Meta.NoSources": "Джерела не вказані.",
+  "SWFFG.Meta.NoTags": "Немає міток.",
   "SWFFG.TabSpecializations": "Спеціалізації",
   "SWFFG.TabCareer": "Кар'єра",
   "SWFFG.TabXpLog": "Журнал ОД",
@@ -810,5 +813,8 @@
   "SWFFG.CompendiumBrowser.Tabs.SignatureAbilities": "Фірмові здібності",
   "SWFFG.CompendiumBrowser.Tabs.Vehicles": "Транспорт",
   "SWFFG.CompendiumBrowser.Tabs.Adversaries": "Противники",
+  "SWFFG.KitWorkshop.ArmorKits": "Модифікації броні",
+  "SWFFG.KitWorkshop.WeaponKits": "Модифікації зброї",
+  "SWFFG.KitWorkshop.UniversalKits": "Універсальні модифікації",
   "SWFFG.CompendiumBrowser.Tabs.Other": "Інше"
 }

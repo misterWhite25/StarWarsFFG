@@ -39,6 +39,7 @@ test('real roll builder adds aid once, consumes on posting and restores it on fa
  const probability=await loadSystemModule('helpers/probability-estimator.mjs',context);
  const preview=await loadSystemModule('helpers/probability-preview.mjs',context);
  const dependencies={
+  '../helpers/journal.js':await loadSystemModule('helpers/journal.js',context),
   '../helpers/integrated-crew.mjs':integrated,'../helpers/vehicle-minion-group.mjs':vehicleGroups,'../helpers/target-adversary.mjs':adversary,
   '../helpers/roll-target-selection.mjs':targets,'../helpers/setback-removal.mjs':setbacks,
   '../helpers/pilotage-mj.js':pilotage,'../helpers/skill-information-ui.js':information,

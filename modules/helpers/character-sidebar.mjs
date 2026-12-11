@@ -9,8 +9,11 @@ const tabName = 'ffgCharacters';
 const system = 'starwarsffg';
 const pinsSetting = 'sidebarCharacters';
 const enabledSetting = 'enableCharacterSidebar';
-const destinationSetting = 'gmTokenSheetDestination';
+const gmDestinationSetting = 'gmTokenSheetDestination';
+const playerDestinationSetting = 'playerTokenSheetDestination';
+const playerDestinationSelector = 'select[data-ffg-token-destination]';
 let pinWrites = Promise.resolve();
+let playerDestinationWrites = Promise.resolve();
 const label = key => game.i18n.localize(key);
 let nameCollator, collatorLanguage;
 function byName(a, b) {
@@ -53,7 +56,7 @@ function characterPins() {
     typeof pin === 'string' ? [pin, null] : [pin.actorId, pin.tokenUuid]));
 }
 
-function pinnedToken(actorId, uuid) {
+function sceneTokenForActor(actorId, uuid) {
   if (!uuid) return null;
   const token = fromUuidSync(uuid);
   return token?.documentName === 'Token' && token.actorId === actorId ? token : null;
@@ -85,14 +88,14 @@ function renderDestinationControl(app) {
       const button = event.target.closest('button');
       if (!button || group.hasAttribute('aria-busy') || button.getAttribute('aria-pressed') === 'true') return;
       group.setAttribute('aria-busy', 'true');
-      try { await game.settings.set(system, destinationSetting, button.value); }
+      try { await game.settings.set(system, gmDestinationSetting, button.value); }
       catch (error) { ui.notifications.error(error.message); }
       finally { group.removeAttribute('aria-busy'); renderDestinationControl(app); }
     });
     control.append(doc.createTextNode(caption), group);
     views.append(control);
   }
-  const destination = game.settings.get(system, destinationSetting);
+  const destination = game.settings.get(system, gmDestinationSetting);
   for (const button of control.querySelectorAll('button')) {
     button.setAttribute('aria-pressed', String(button.value === destination));
   }
@@ -102,6 +105,88 @@ function refreshDestinationControl() {
   if (ui.ffgPilotage) renderDestinationControl(ui.ffgPilotage);
 }
 Hooks.on('renderPilotageMJ', renderDestinationControl);
+
+function refreshPlayerDestination() {
+  const value = game.settings.get(system, playerDestinationSetting);
+  const tab = ui[tabName];
+  for (const app of [tab, tab?.popout]) {
+    const select = app?.element?.querySelector(playerDestinationSelector);
+    if (select) select.value = value;
+  }
+}
+
+function savePlayerDestination(value) {
+  const pending = playerDestinationWrites.then(() => {
+    if (game.user.isGM || !game.settings.get(system, enabledSetting)) return;
+    if (value !== game.settings.get(system, playerDestinationSetting)) {
+      return game.settings.set(system, playerDestinationSetting, value);
+    }
+  });
+  playerDestinationWrites = pending.catch(error => {
+    refreshPlayerDestination();
+    ui.notifications.error(error.message);
+  });
+  return playerDestinationWrites;
+}
+
+function bindPlayerDestination(select) {
+  select.addEventListener('change', event => {
+    event.stopPropagation();
+    void savePlayerDestination(select.value);
+  });
+}
+
+function renderPlayerSheetDestination(sheet) {
+  if (!isPersonalActor(sheet.actor) || sheet.actor.pack) return;
+  const header = sheet.element?.querySelector?.('.window-header');
+  const title = header?.querySelector('.window-title');
+  if (!title) return;
+  let button = header.querySelector('.ffg-sheet-token-destination');
+  const canChoose = () => !game.user.isGM && canUse(sheet.actor) && game.settings.get(system, enabledSetting);
+  if (!canChoose()) return button?.remove();
+
+  if (!button) {
+    const doc = header.ownerDocument;
+    const caption = label('SWFFG.UI.CharacterSidebar.TokenDestination');
+    button = doc.createElement('button');
+    button.type = 'button';
+    button.className = 'header-control icon fa-solid fa-address-card ffg-sheet-token-destination';
+    button.title = caption;
+    button.setAttribute('aria-label', caption);
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.addEventListener('click', async event => {
+      event.stopPropagation();
+      if (!canChoose() || button.disabled) return;
+      button.disabled = true;
+      try {
+        const current = game.settings.get(system, playerDestinationSetting);
+        const hint = doc.createElement('p');
+        hint.textContent = label('SWFFG.UI.CharacterSidebar.TokenDestinationHint');
+        const choices = [
+          {action: 'standard', label: label('SWFFG.UI.CharacterSidebar.StandardSheet'), default: current === 'standard'},
+          {action: 'sidebar', label: label('SWFFG.UI.CharacterSidebar.SidebarSheet'), default: current === 'sidebar'}
+        ];
+        const chosen = await foundry.applications.api.DialogV2.wait({
+          classes: ['starwarsffg', 'themed'],
+          window: {title: caption},
+          content: hint.outerHTML,
+          buttons: choices
+        });
+        if (canChoose() && choices.some(choice => choice.action === chosen)) await savePlayerDestination(chosen);
+      } catch (error) {
+        ui.notifications.error(error.message);
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+
+  const lock = header.querySelector('.ffg-edit-mode-toggle');
+  if (lock) {
+    if (lock.previousElementSibling !== button) lock.before(button);
+  } else if (title.nextElementSibling !== button) title.after(button);
+}
+Hooks.on('renderActorSheetFFGV2', renderPlayerSheetDestination);
 
 function actorSummary(actor) {
   const {stats, characteristics} = actor.system;
@@ -202,6 +287,7 @@ Hooks.once('init', () => {
     scope: 'world', config: true, restricted: true, type: Boolean, default: true,
     onChange: async enabled => {
       refreshDestinationControl();
+      for (const app of foundry.applications.instances.values()) renderPlayerSheetDestination(app);
       if (!ui.sidebar?.rendered) return;
       const tab = ui[tabName];
       if (!enabled) {
@@ -211,8 +297,11 @@ Hooks.once('init', () => {
       await ui.sidebar.render({parts: [tabName]});
     }
   });
-  game.settings.register(system, destinationSetting, {
+  game.settings.register(system, gmDestinationSetting, {
     scope: 'user', config: false, type: String, default: 'standard', onChange: refreshDestinationControl
+  });
+  game.settings.register(system, playerDestinationSetting, {
+    scope: 'user', config: false, type: String, default: 'standard', onChange: refreshPlayerDestination
   });
   game.settings.register(system, pinsSetting, {scope: 'user', type: Array, default: [], config: false});
   const {HandlebarsApplicationMixin} = foundry.applications.api;
@@ -223,6 +312,7 @@ Hooks.once('init', () => {
     static PARTS = {sheet: {template: 'systems/starwarsffg/templates/sidebar/character.hbs', scrollable: ['.brief-scroll', '.brief-options']}};
 
     selected = null;
+    playerTokenUuid = null;
     section = 'skills';
     query = '';
     expandedItem = null;
@@ -249,16 +339,19 @@ Hooks.once('init', () => {
         context.choices = game.actors.filter(actor => canUse(actor) && !pinned.has(actor.id)).sort(byName).map(({id, name}) => ({id, name}));
       } else roster = playerCharacters(game.actors, user);
       const base = roster.find(entry => entry.id === this.selected) ?? roster[0];
-      const token = pinnedToken(base?.id, pinned?.get(base?.id));
+      const sceneToken = sceneTokenForActor(base?.id, pinned ? pinned.get(base?.id) : this.playerTokenUuid);
+      const token = canUse(sceneToken?.actor) ? sceneToken : null;
+      if (!pinned && !token) this.playerTokenUuid = null;
       const actor = token?.actor ?? base;
       if (actor?.id !== this.selected) { this.query = ''; this.expandedItem = null; }
       this.selected = actor?.id ?? null;
       context.gm = user.isGM;
+      context.openTokenInSidebar = !user.isGM && game.settings.get(system, playerDestinationSetting) === 'sidebar';
       context.canSwitch = roster.length > 1;
       if (context.canSwitch) {
         context.actors = roster.map(entry => {
-          const sceneToken = pinnedToken(entry.id, pinned?.get(entry.id));
-          return {id: entry.id, name: sceneToken?.name ?? entry.name, img: sceneToken?.actor?.img ?? entry.img, active: entry === base};
+          const rosterToken = entry === base ? token : sceneTokenForActor(entry.id, pinned?.get(entry.id));
+          return {id: entry.id, name: rosterToken?.name ?? entry.name, img: rosterToken?.actor?.img ?? entry.img, active: entry === base};
         }).sort(byName);
         context.pickerId = this.id + '-picker';
         context.pickerOpen = this.pickerQuery !== null;
@@ -291,14 +384,16 @@ Hooks.once('init', () => {
         this.query = event.target.value;
         applySearch(panel, this.query);
       });
-      panel.addEventListener('change', event => {
-        if (event.target.name === 'addActor') void this.setPinned(event.target.value, true).catch(error => ui.notifications.error(error.message));
+      const destination = panel.querySelector(playerDestinationSelector);
+      if (destination) bindPlayerDestination(destination);
+      panel.addEventListener('change', ({target}) => {
+        if (target.name === 'addActor') void this.setPinned(target.value, true).catch(error => ui.notifications.error(error.message));
       });
       panel.addEventListener('click', event => {
         const button = event.target.closest('button[data-brief-action]');
         if (button) void this.handleButton(button, panel).catch(error => ui.notifications.error(error.message));
       });
-      const actor = pinnedToken(context.character?.id, context.tokenUuid)?.actor ?? game.actors.get(context.character?.id);
+      const actor = sceneTokenForActor(context.character?.id, context.tokenUuid)?.actor ?? game.actors.get(context.character?.id);
       if (canUse(actor) && context.skills) {
         const data = {data: actor.system};
         await Promise.all(Array.from(panel.querySelectorAll('[data-ability]'), row => game.ffg.DiceHelpers.addSkillDicePool(data, row)));
@@ -316,13 +411,30 @@ Hooks.once('init', () => {
     }
 
     useSidebarForToken(token) {
-      return game.user.isGM && canUse(token.actor) && game.settings.get(system, enabledSetting)
-        && game.settings.get(system, destinationSetting) === 'sidebar';
+      const isGM = game.user.isGM;
+      return canUse(token.actor) && game.settings.get(system, enabledSetting)
+        && game.settings.get(system, isGM ? gmDestinationSetting : playerDestinationSetting) === 'sidebar'
+        && (isGM || canUse(game.actors.get(token.actorId)));
     }
 
     showSceneToken(token) {
       if (!this.useSidebarForToken(token)) return false;
-      void this.setPinned(token.actorId, true, token).catch(error => ui.notifications.error(error.message));
+      if (game.user.isGM) {
+        void this.setPinned(token.actorId, true, token).catch(error => ui.notifications.error(error.message));
+      } else {
+        const changed = this.selected !== token.actorId || this.playerTokenUuid !== token.uuid;
+        if (changed) {
+          this.selected = token.actorId;
+          this.playerTokenUuid = token.uuid;
+          this.query = '';
+          this.expandedItem = null;
+        }
+        const wasActive = this.active;
+        const pickerWasOpen = this.pickerQuery !== null;
+        this.pickerQuery = null;
+        this.activate();
+        if (wasActive && (changed || pickerWasOpen)) void this.render();
+      }
       return true;
     }
 
@@ -419,8 +531,12 @@ Hooks.once('init', () => {
       if (action === 'switch') return this.togglePicker(panel, this.pickerQuery === null);
       if (action === 'chat') return openLastRoll(id);
       if (action === 'actor' || action === 'section') {
-        if (action === 'actor') { this.selected = id; this.expandedItem = null; this.pickerQuery = null; }
-        else { this.section = id; this.expandedItem = null; }
+        if (action === 'actor') {
+          this.selected = id;
+          this.playerTokenUuid = null;
+          this.pickerQuery = null;
+        } else this.section = id;
+        this.expandedItem = null;
         this.query = '';
         await this.render();
         const scroll = this.element.querySelector('.brief-scroll');
@@ -428,7 +544,7 @@ Hooks.once('init', () => {
         if (action === 'actor') this.element.querySelector('[data-brief-action=switch]')?.focus({preventScroll: true});
         return;
       }
-      const token = pinnedToken(panel.dataset.actorId, panel.dataset.tokenUuid);
+      const token = sceneTokenForActor(panel.dataset.actorId, panel.dataset.tokenUuid);
       const actor = token?.actor ?? game.actors.get(panel.dataset.actorId);
       if (!canUse(actor)) return;
       if (action === 'remove') return this.setPinned(actor.id, false);
@@ -458,14 +574,19 @@ function refresh(actorId) {
   frame ??= requestAnimationFrame(() => { frame = null; void tab.render(); });
 }
 for (const hook of ['createActor','deleteActor']) Hooks.on(hook, actor => { if (isPersonalActor(actor)) refresh(); });
-function refreshPinnedToken(token) {
-  if (game.user.isGM && ui[tabName]?.rendered && [...characterPins().values()].includes(token.uuid)) refresh();
+function refreshSceneToken(token) {
+  const tab = ui[tabName];
+  if (!tab?.rendered) return;
+  const tracked = game.user.isGM
+    ? [...characterPins().values()].includes(token.uuid)
+    : tab.playerTokenUuid === token.uuid || tab.popout?.playerTokenUuid === token.uuid;
+  if (tracked) refresh();
 }
 Hooks.on('updateToken', (token, changes) => {
-  if (fieldsAffect(changes, ['name', 'actorId', 'actorLink', 'delta'])) refreshPinnedToken(token);
+  if (fieldsAffect(changes, ['name', 'actorId', 'actorLink', 'delta'])) refreshSceneToken(token);
 });
-Hooks.on('deleteToken', refreshPinnedToken);
-Hooks.on('deleteScene', () => { if (game.user.isGM) refresh(); });
+Hooks.on('deleteToken', refreshSceneToken);
+Hooks.on('deleteScene', () => refresh());
 Hooks.on('updateActor', (actor, changes) => refresh(fieldsAffect(changes, identityFields) ? null : actor.id));
 for (const type of ['Item','ActiveEffect']) {
   for (const event of ['create','update','delete']) Hooks.on(event + type, document => {

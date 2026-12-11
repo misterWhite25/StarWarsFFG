@@ -34,6 +34,15 @@
 .application.starwarsffg.sheet.actor.v2.ffg-character-sheet .skill input.careerskill-rank {font-weight:600;border-color:var(--ffg-sheet-rule);background:transparent;text-align:center;}
 .application.starwarsffg.sheet.actor.v2.ffg-character-sheet .sheet-tabs a.item {background:var(--ffg-sheet-blue);}
 .application.starwarsffg.sheet.actor.v2.ffg-character-sheet .sheet-tabs a.item.active {background:var(--ffg-sheet-burgundy);}
+.application.starwarsffg.sheet.actor.v2.ffg-character-sheet > .window-content > .sheet-tabs > a.item:not(.hidden-content) {
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.application.starwarsffg.sheet.actor.v2.ffg-character-sheet > .window-content > .sheet-tabs > :is(a.item, .ffg-summary-button) > i {
+  margin: 0;
+  line-height: 1;
+}
 @container character-sheet (max-width:650px) {
   .application.starwarsffg.sheet.actor.v2.ffg-character-sheet .header-fields .profile-block {flex-basis:100px;width:100px;min-width:100px;}
   .application.starwarsffg.sheet.actor.v2.ffg-character-sheet .header-fields .profile-img {height:100px;}
@@ -70,8 +79,28 @@
   .application.starwarsffg.sheet.actor.v2.ffg-character-sheet .minion-stats.grid-3col {grid-template-columns:repeat(2,minmax(0,1fr));}
 }
 
-/* Compact slate headings, shared across skills and equipment tables. */
-.application.starwarsffg.sheet.actor.v2:is(.ffg-character-sheet,.ffg-vehicle-sheet,.ffg-rival-sheet,.ffg-nemesis-sheet) {
+/* Use the sheet palette behind the skills on both PJ and PNJ sheets. */
+:is(body.theme-dark .application.starwarsffg.sheet.actor.v2.ffg-character-sheet:not(.theme-light),.application.starwarsffg.sheet.actor.v2.ffg-character-sheet.theme-dark) .sheet-body {
+  background:var(--ffg-window-background);
+  border-top:1px solid var(--ffg-sheet-rule);
+  border-image:none;
+}
+:is(body.theme-dark .application.starwarsffg.sheet.actor.v2.ffg-character-sheet:not(.theme-light),.application.starwarsffg.sheet.actor.v2.ffg-character-sheet.theme-dark) .skillsGrid .skill-name {color:var(--ffg-ink);text-shadow:none;}
+:is(body.theme-dark .application.starwarsffg.sheet.actor.v2.ffg-character-sheet:not(.theme-light),.application.starwarsffg.sheet.actor.v2.ffg-character-sheet.theme-dark) .skillsGrid .skill-characteristic {color:var(--ffg-stat-muted);opacity:1;text-shadow:none;}
+:is(body.theme-dark .application.starwarsffg.sheet.actor.v2.ffg-character-sheet:not(.theme-light),.application.starwarsffg.sheet.actor.v2.ffg-character-sheet.theme-dark) .skillsGrid input.careerskill-rank {
+  background:var(--ffg-input);
+  border-color:var(--ffg-line);
+  color:var(--ffg-ink);
+  opacity:1;
+}
+:is(body.theme-dark .application.starwarsffg.sheet.actor.v2:is(.ffg-character-sheet,.ffg-vehicle-sheet):not(.theme-light),.application.starwarsffg.sheet.actor.v2:is(.ffg-character-sheet,.ffg-vehicle-sheet).theme-dark) :is(input.careerskill-toggle,.ffg-vehicle-stat .toggle-value input[type=checkbox]) {
+  --checkbox-background-color:var(--ffg-char-ring);
+  --checkbox-disabled-color:#6f838e;
+  --checkbox-checkmark-color:var(--ffg-stat-input);
+}
+
+/* Compact slate headings, shared across skills, equipment tables and bases. */
+.application.starwarsffg.sheet.actor.v2:is(.ffg-character-sheet,.ffg-vehicle-sheet,.ffg-rival-sheet,.ffg-nemesis-sheet,.homestead) {
   --ffg-sheet-blue:#415a68;
   --ffg-sheet-burgundy:#6a3438;
   --ffg-sheet-rule:#75838a55;
@@ -80,13 +109,13 @@
   --ffg-table-heading-muted:#345362;
   --ffg-table-heading-rule:#7397a8;
 }
-:is(body.theme-dark .application.starwarsffg.sheet.actor.v2:is(.ffg-character-sheet,.ffg-vehicle-sheet,.ffg-rival-sheet,.ffg-nemesis-sheet):not(.theme-light),.application.starwarsffg.sheet.actor.v2:is(.ffg-character-sheet,.ffg-vehicle-sheet,.ffg-rival-sheet,.ffg-nemesis-sheet).theme-dark) {
+:is(body.theme-dark .application.starwarsffg.sheet.actor.v2:is(.ffg-character-sheet,.ffg-vehicle-sheet,.ffg-rival-sheet,.ffg-nemesis-sheet,.homestead):not(.theme-light),.application.starwarsffg.sheet.actor.v2:is(.ffg-character-sheet,.ffg-vehicle-sheet,.ffg-rival-sheet,.ffg-nemesis-sheet,.homestead).theme-dark) {
   --ffg-sheet-burgundy:#6a4148;
   --ffg-sheet-rule:#7d929c66;
-  --ffg-table-heading:linear-gradient(110deg,#466b7d,#3b5869);
-  --ffg-table-heading-ink:#e2eef2;
+  --ffg-table-heading:var(--ffg-heading-surface);
+  --ffg-table-heading-ink:var(--ffg-heading-ink);
   --ffg-table-heading-muted:#c4d4dc;
-  --ffg-table-heading-rule:#82a9bc;
+  --ffg-table-heading-rule:var(--ffg-heading-line);
 }
 .application.starwarsffg.sheet.actor.v2.ffg-character-sheet .skillsGrid .skillTypeGrid.skillColumnGrid {
   clip-path:none;

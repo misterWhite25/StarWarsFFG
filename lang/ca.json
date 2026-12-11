@@ -1,4 +1,8 @@
 {
+  "SWFFG.TabSources": "Fonts",
+  "SWFFG.TabReferences": "Fonts i etiquetes",
+  "SWFFG.Meta.NoSources": "No hi ha fonts.",
+  "SWFFG.Meta.NoTags": "No hi ha etiquetes.",
     "SWFFG.Name": "Nom",
     "SWFFG.Species": "Espècie",
     "SWFFG.Career": "Carrera",
@@ -756,5 +760,8 @@
   "SWFFG.CompendiumBrowser.Tabs.SignatureAbilities": "Signature Abilities",
   "SWFFG.CompendiumBrowser.Tabs.Vehicles": "Vehicles",
   "SWFFG.CompendiumBrowser.Tabs.Adversaries": "Adversaries",
+  "SWFFG.KitWorkshop.ArmorKits": "Kits d’armadura",
+  "SWFFG.KitWorkshop.WeaponKits": "Kits d’arma",
+  "SWFFG.KitWorkshop.UniversalKits": "Kits universals",
   "SWFFG.CompendiumBrowser.Tabs.Other": "Other"
 }

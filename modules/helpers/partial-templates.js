@@ -2,8 +2,8 @@ export default class TemplateHelpers {
   static async preload() {
     const templatePaths = [
       "systems/starwarsffg/templates/parts/shared/ffg-modifiers.html",
-      "systems/starwarsffg/templates/parts/shared/ffg-sources.html",
-      "systems/starwarsffg/templates/parts/shared/ffg-tags.html",
+      "systems/starwarsffg/templates/parts/shared/ffg-sheet-metadata.html",
+      "systems/starwarsffg/templates/parts/shared/ffg-sheet-title.html",
       "systems/starwarsffg/templates/parts/shared/ffg-effects.html",
       "systems/starwarsffg/templates/parts/actor/ffg-skills.html",
       "systems/starwarsffg/templates/parts/actor/ffg-motivations.html",
@@ -23,6 +23,7 @@ export default class TemplateHelpers {
       "systems/starwarsffg/templates/parts/actor/ffg-forcepowers.html",
       "systems/starwarsffg/templates/parts/shared/ffg-force-tree.html",
       "systems/starwarsffg/templates/parts/shared/ffg-specialization-tree.html",
+      "systems/starwarsffg/templates/parts/shared/ffg-equipment-stat.html",
       "systems/starwarsffg/templates/parts/actor/ffg-criticalinjury.html",
       "systems/starwarsffg/templates/parts/shared/ffg-block.html",
       "systems/starwarsffg/templates/parts/actor/ffg-signatureability.html",

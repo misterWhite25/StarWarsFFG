@@ -1,4 +1,8 @@
 {
+  "SWFFG.TabSources": "Fontes",
+  "SWFFG.TabReferences": "Fontes e etiquetas",
+  "SWFFG.Meta.NoSources": "Nenhuma fonte informada.",
+  "SWFFG.Meta.NoTags": "Nenhuma etiqueta.",
   "SWFFG.Name": "Nome",
   "SWFFG.Species": "Espécie",
   "SWFFG.Career": "Carreira",
@@ -544,5 +548,8 @@
   "SWFFG.CompendiumBrowser.Tabs.SignatureAbilities": "Signature Abilities",
   "SWFFG.CompendiumBrowser.Tabs.Vehicles": "Vehicles",
   "SWFFG.CompendiumBrowser.Tabs.Adversaries": "Adversaries",
+  "SWFFG.KitWorkshop.ArmorKits": "Acessórios de armadura",
+  "SWFFG.KitWorkshop.WeaponKits": "Acessórios de armas",
+  "SWFFG.KitWorkshop.UniversalKits": "Acessórios universais",
   "SWFFG.CompendiumBrowser.Tabs.Other": "Other"
 }
