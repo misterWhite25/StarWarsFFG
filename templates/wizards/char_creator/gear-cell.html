@@ -1,0 +1,30 @@
+{{#if purchaseControl}}
+  <button type="button" class="wizard-choose wizard-gear-action credit-spend" data-source="{{item.uuid}}" data-type="{{item.type}}" {{#unless affordable}}disabled{{/unless}}
+    aria-label="{{localize 'SWFFG.CharacterCreator.tables.buttons.purchase'}} {{item.name}}"
+    data-tooltip="{{localize 'SWFFG.CharacterCreator.tables.buttons.purchase'}}">
+    <i class="fa-solid fa-cart-shopping" aria-hidden="true"></i>
+  </button>
+{{else if qualityList}}
+  <ul class="wizard-gear-qualities" role="list">
+    {{#each qualityList as |quality|}}
+      <li class="wizard-gear-quality" {{#if quality.description}}data-tooltip="{{quality.description}}" data-tooltip-class="wizard-gear-tooltip"{{/if}}>{{quality.name}}</li>
+    {{/each}}
+  </ul>
+{{else}}
+  <div class="wizard-gear-identity">
+    <span class="wizard-gear-portrait" aria-hidden="true">
+      <i class="fa-solid {{icon}}"></i>
+      {{#if portrait}}<img src="{{portrait}}" alt="" loading="lazy" decoding="async">{{/if}}
+    </span>
+    <div class="wizard-gear-name">
+      <a class="content-link" draggable="true" data-link data-uuid="{{item.uuid}}" data-type="Item"
+        data-id="{{item._id}}" data-pack="{{item.pack}}" data-tooltip=""><i class="{{linkIcon}}" inert></i>{{item.name}}</a>
+    </div>
+    {{#if portrait}}
+      <button type="button" class="wizard-gear-zoom" data-action="previewGearImage" data-source="{{item.uuid}}"
+        title="{{localize 'SWFFG.ViewEquipmentImage'}}" aria-label="{{localize 'SWFFG.ViewEquipmentImage'}} : {{item.name}}">
+        <i class="fa-solid fa-magnifying-glass-plus" aria-hidden="true"></i>
+      </button>
+    {{/if}}
+  </div>
+{{/if}}

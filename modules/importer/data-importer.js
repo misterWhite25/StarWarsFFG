@@ -1,4 +1,5 @@
 import ImportHelpers from "./import-helpers.js";
+import {OggDudeReplacement, validateReplacementXml} from "./oggdude/replacement.js";
 import OggDude from "./oggdude/oggdude.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api
@@ -154,53 +155,82 @@ export default class DataImporter extends HandlebarsApplicationMixin(Application
 
   static async _startImport() {
     const zip = this.loadedZip;
-    if (!zip) return;
+    if (!zip || DataImporter.active) return;
     const selected = [...this.element.querySelectorAll("input[name=imports]:enabled:checked")];
     if (!selected.length) return;
     const importFiles = selected.map(input => input.dataset.itemtype);
     this.shouldImport = Object.fromEntries(importFiles.map(type => [type, true]));
     this._importLogger("Starting import");
     this._resetSelection();
+    DataImporter.active = this;
     this.importing = true;
     try {
-      await this._importSelected(zip, importFiles);
+      await this._importSelected(zip);
+    } catch (error) {
+      ui.notifications.error(game.i18n.localize("SWFFG.Notifications.Import.FileLoadError"));
+      console.error(error);
     } finally {
+      DataImporter.active = null;
+      CONFIG.temporary = {};
       this.importing = false;
     }
   }
 
-  async _importSelected(zip, importFiles) {
+  async _importSelected(zip) {
     const documents = new Map();
     const replaceExisting = this.element.querySelector("#deleteExisting").checked;
-    try {
-      for (const importer of Object.values(this.importers)) {
-        if (!this.shouldImport[importer.itemName]) continue;
-        const names = importer.filesAreDir ? [] : importer.fileNames;
-        const directories = importer.filesAreDir ? importer.fileNames : (importer.requiredDirectories ?? []);
-        for (const name of [...names, ...(importer.requiredFiles ?? [])]) {
-          const entry = this._findEntry(zip, name, false);
-          const xml = ImportHelpers.stringToXml(await entry.async("text"));
-          if (xml.querySelector("parsererror")) throw Error(name);
-          documents.set(name, xml);
-        }
+    const expected = new Map();
+    for (const importer of Object.values(this.importers)) {
+      if (!this.shouldImport[importer.itemName]) continue;
+      let count = 0;
+      const names = importer.filesAreDir ? [] : importer.fileNames;
+      const directories = importer.filesAreDir ? importer.fileNames : (importer.requiredDirectories ?? []);
+      for (const name of [...names, ...(importer.requiredFiles ?? [])]) {
+        const entry = this._findEntry(zip, name, false);
+        const xml = ImportHelpers.stringToXml(await entry.async("text"));
+        if (xml.querySelector("parsererror")) throw Error(name);
         if (replaceExisting) {
-          for (const dir of directories) {
-            for (const entry of ImportHelpers.xmlFiles(zip, dir.split("/").filter(Boolean).pop())) {
-              const xml = ImportHelpers.stringToXml(await entry.async("text"));
-              if (xml.querySelector("parsererror")) throw Error(entry.name);
-            }
+          const records = validateReplacementXml(xml, name);
+          if (!directories.length) count += records;
+        }
+        documents.set(name, xml);
+      }
+      if (replaceExisting) {
+        for (const dir of directories) {
+          for (const entry of ImportHelpers.xmlFiles(zip, dir.split("/").filter(Boolean).pop())) {
+            const xml = ImportHelpers.stringToXml(await entry.async("text"));
+            count += validateReplacementXml(xml, dir, entry.name);
           }
         }
+        if (!count) throw Error("No records: " + importer.displayName);
+        expected.set(importer.itemName, count);
       }
+    }
+    const replacement = replaceExisting ? new OggDudeReplacement(expected) : null;
+    ImportHelpers.replacement = replacement;
+    try {
+      await this._writeSelected(zip, documents);
+      if (replacement) await replacement.commit();
     } catch (error) {
-      ui.notifications.error(game.i18n.localize("SWFFG.Notifications.Import.FileLoadError"));
-      console.error(error);
-      return;
+      try {
+        await replacement?.discard();
+      } catch (cleanupError) {
+        console.error(cleanupError);
+      }
+      throw error;
+    } finally {
+      ImportHelpers.replacement = null;
+      await replacement?.restoreLocks();
     }
-    if (replaceExisting) {
-      for (const itemType of importFiles) await this._deleteCompendium(itemType);
-    }
+    this._importLogger("Done with import!");
 
+    if (this.element.querySelector(".debug input:checked")) {
+      foundry.utils.saveDataToFile(this._importLog.join("\n"), "text/plain", "import-log.txt");
+    }
+    await this.close();
+  }
+
+  async _writeSelected(zip, documents) {
     // If skills are not selected for import, pre-populate the skills cache so other importers
     // (weapons, species, careers, etc.) can still resolve skill keys without errors.
     if (!this.shouldImport["skills"]) {
@@ -223,50 +253,15 @@ export default class DataImporter extends HandlebarsApplicationMixin(Application
     const phases = [...new Set(selected.map(importer => importer.phase))].sort((a, b) => a - b);
     for (const phase of phases) {
       const group = selected.filter(importer => importer.phase === phase);
-      await Promise.all(group.map(async importer => {
+      const results = await Promise.allSettled(group.map(async importer => {
         this._importLogger(`Importing ${importer.displayName}`);
         const run = OggDude.Import[importer.className];
         if (importer.filesAreDir) return run(zip);
         // Multiple files in one category can create or update the same compendium.
         for (const name of importer.fileNames) await run(documents.get(name), zip);
       }));
-    }
-    this._importLogger("Done with import!");
-
-    if (this.element.querySelector(".debug input:checked")) {
-      foundry.utils.saveDataToFile(this._importLog.join("\n"), "text/plain", "import-log.txt");
-    }
-
-    CONFIG.temporary = {};
-    this.close();
-  }
-
-  async _deleteCompendium(itemType) {
-    const typeToCompendium = {
-      armor: ["world.oggdudearmor"],
-      background: ["world.oggdudebackgrounds"],
-      career: ["world.oggdudecareers"],
-      forcepower: ["world.oggdudeforcepowers"],
-      gear: ["world.oggdudegear"],
-      itemmodifier: ["world.oggdudearmormods", "world.oggdudeweaponmods", "world.oggdudegenericmods", "world.oggdudevehiclemods"],
-      itemattachment: ["world.oggdudearmorattachments", "world.oggdudeweaponattachments", "world.oggdudegenericattachments", "world.oggdudevehicleattachments"],
-      motivation: ["world.oggdudemotivations"],
-      obligation: ["world.oggdudeobligation"],
-      signatureability: ["world.oggdudesignatureabilities"],
-      skills: ["world.oggdudeskilldescriptions"],
-      specialization: ["world.oggdudespecializations"],
-      species: ["world.oggdudespecies"],
-      talent: ["world.oggdudetalents"],
-      vehicle: ["world.oggdudevehiclesplanetary", "world.oggdudevehiclesspace"],
-      weapon: ["world.oggdudeweapons", "world.oggdudevehicleweapons"],
-    };
-
-    for (const curType of typeToCompendium[itemType]) {
-      const pack = game.packs.get(curType);
-      if (pack) {
-        this._importLogger(`Deleting compendium: ${pack.metadata.name}`);
-        await pack.deleteCompendium();
-      }
+      const failure = results.find(result => result.status === "rejected");
+      if (failure) throw failure.reason;
     }
   }
 }

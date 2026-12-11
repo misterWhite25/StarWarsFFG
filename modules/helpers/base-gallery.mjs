@@ -77,7 +77,7 @@ export async function baseGalleryAction(event, target) {
       }
       case 'remove':
         if (image && gallery.edit && await foundry.applications.api.DialogV2.confirm({
-          window:{title:t('Remove')}, content:t('Confirm')
+          window:{title:t('Remove')}, classes:['ffg-dialog','themed'], content:t('Confirm')
         })) await this.actor.update({['flags.' + scope + '.' + key + '.-=' + image.id]:null});
         break;
     }

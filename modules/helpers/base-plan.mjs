@@ -66,7 +66,7 @@ async function chooseScene() {
   }
   if (!select.length) { ui.notifications.info(t('NoScene')); return; }
   field(content,t('Scene'),select);
-  return Dialog().prompt({window:{title:t('Link')},content,ok:{callback:(_event,button) => button.form.querySelector('select').value}});
+  return Dialog().prompt({classes:['ffg-dialog','themed'],window:{title:t('Link')},content,ok:{callback:(_event,button) => button.form.querySelector('select').value}});
 }
 
 function addGalleryLayout(content, actor, settings) {
@@ -135,7 +135,7 @@ async function configureGallery(actor, scene) {
   const content = element('div');
   addGalleryLayout(content,actor,flag(scene,'planGalleryLayout'));
   const settings = await Dialog().prompt({
-    window:{title:t('ArrangeGallery')}, content, rejectClose:false, render:bindGalleryLayout,
+    classes:['ffg-dialog','themed'], window:{title:t('ArrangeGallery')}, content, rejectClose:false, render:bindGalleryLayout,
     ok:{label:t('Gallery.Apply'),callback:(_event,button) => readGalleryLayout(button.form)}
   });
   if (!settings || sceneFor(actor) !== scene || !supportsScenePlan(actor)) return;
@@ -157,7 +157,7 @@ async function createScene(actor) {
   field(content,t('Image'),picker);
   if (Object.keys(flag(actor,'baseGallery') ?? {}).length) addGalleryLayout(content,actor);
   const options = await Dialog().prompt({
-    window:{title:t('Create')}, content, rejectClose:false, render:bindGalleryLayout,
+    classes:['ffg-dialog','themed'], window:{title:t('Create')}, content, rejectClose:false, render:bindGalleryLayout,
     ok:{callback:(_event,button) => ({
       src:button.form.querySelector('file-picker').value?.trim(),
       layout:readGalleryLayout(button.form)
@@ -211,7 +211,7 @@ export async function basePlanAction(event, target) {
       if (action === 'shortcut' && scene) {
         await scene.setFlag(scope, 'basePlanShortcut', target.getAttribute('aria-pressed') !== 'true');
       }
-      if (action === 'unlink' && scene && await Dialog().confirm({window:{title:t('Unlink')},content:t('UnlinkHint')})) {
+      if (action === 'unlink' && scene && await Dialog().confirm({classes:['ffg-dialog','themed'],window:{title:t('Unlink')},content:t('UnlinkHint')})) {
         await scene.update({['flags.'+scope+'.-=planBase']:null, ['flags.'+scope+'.-=basePlanShortcut']:null});
       }
       await this.render();
@@ -300,7 +300,7 @@ async function editMarker(scene, point, page) {
   field(content,t('Name'),name);
   field(content,t('Description'),notes);
   field(content,t('Private'),privacy);
-  const values = await Dialog().prompt({window:{title:t(page?'Edit':'Add')},content,
+  const values = await Dialog().prompt({classes:['ffg-dialog','themed'],window:{title:t(page?'Edit':'Add')},content,
     ok:{callback:(_event,button) => new FormData(button.form)}});
   const title = values?.get('markerName')?.trim();
   if (!title || !game.scenes.has(scene.id) || !baseId(scene)) return;
@@ -433,7 +433,7 @@ function renderOverlay() {
     if (game.user.isGM) {
       row.append(button(t('Edit'),'pen',() => editMarker(scene,null,page)));
       row.append(button(t('Delete'),'trash',async() => {
-        if (await Dialog().confirm({window:{title:t('Delete')},content:t('DeleteHint')})) await page.delete();
+        if (await Dialog().confirm({classes:['ffg-dialog','themed'],window:{title:t('Delete')},content:t('DeleteHint')})) await page.delete();
       }));
     }
     const note = description(page);

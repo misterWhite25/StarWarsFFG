@@ -38,14 +38,17 @@ async function wizardFixture(api) {
 
 test('species discovery adds the installed core pack once and deduplicates document UUIDs',async()=>{
   const {wizard,game}=await wizardFixture();
-  const calls=[],species={uuid:'Compendium.core.species.human',type:'species',link:'human'},world={uuid:'Item.world',type:'species',link:'world'};
+  const calls=[];
+  const item = uuid => ({uuid, type:'species', toAnchor: () => ({outerHTML: uuid})});
+  const species=item('Compendium.core.species.human'), world=item('Item.world');
   const pack=(name,items)=>({async getDocuments(){calls.push(name);return items;}});
   game.packs.set('custom',pack('custom',[species,{type:'gear',uuid:'Item.gear'}]));
-  game.packs.set(CORE+'.en-species',pack('core',[species,{uuid:'Compendium.core.species.twilek',type:'species',link:'twilek'}]));
+  game.packs.set(CORE+'.en-species',pack('core',[species,item('Compendium.core.species.twilek')]));
   game.items=[species,world];
   wizard.getSources=()=>[' custom ','custom',CORE+'.en-species','missing',''];
   const available=await wizard.getAvailableSpecies();
   assert.deepEqual(calls,['custom','core']);
+  assert.ok(available.every(entry => entry.pill === entry.uuid));
   assert.deepEqual(Array.from(available,item=>item.uuid),[species.uuid,'Compendium.core.species.twilek','Item.world']);
 });
 
@@ -165,13 +168,42 @@ test('only the initiating wizard processes an active GM reply once',async()=>{
   assert.deepEqual(created,['final']);
 });
 
-test('actor sheet supports absent NPC credits and still formats an existing large balance',async()=>{
-  const source=await readFile(new URL('../../modules/actors/actor-sheet-ffg.js',import.meta.url),'utf8');
-  const start=source.indexOf('        if (data.data.stats.credits');
-  const end=source.indexOf('        data.data.enrichedBio',start);
-  const format=vm.runInNewContext(`data=>{${source.slice(start,end)}return data;}`);
-  assert.doesNotThrow(()=>format({data:{stats:{}}}));
-  assert.equal(format({data:{stats:{credits:{value:1250}}}}).data.stats.credits.value,'1,250');
+test('opening a sheet reuses the prepared talents, enriches independent fields together and formats optional credits', async () => {
+  const started = [];
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  async function enrich(text) { started.push(text); await gate; return '<p>' + text + '</p>'; }
+  const game = {user: {id: 'pc'}, i18n: {lang: 'fr', localize: key => key}, settings: {get: () => false}};
+  const context = vm.createContext({game, Hooks: {on() {}, once() {}, off() {}},
+    CONFIG: {FFG: {theme: 'starwars', characterCreator: {obligationSubTypes: {}}}},
+    foundry: {utils: {deepClone: structuredClone}, appv1: {sheets: {ActorSheet: class {}}},
+      applications: {api: {ApplicationV2: class {}, HandlebarsApplicationMixin: Base => Base}, ux: {TextEditor: {enrichHTML: enrich}}}}});
+  const unused = {default: class {}};
+  const {ActorSheetFFG} = (await loadSystemModule('actors/actor-sheet-ffg.js', context, {
+    'data-models/system-data-models.js': {getSystemDataDefaults: () => ({})},
+    'applications/legacy-dialog-v2.js': {LegacyDialogV2: class {}}, 'popout-editor.js': {default: {renderDiceImages: enrich}},
+    'helpers/dice-helpers.js': {...unused, get_dice_pool() {}}, 'dice/pool.js': {DicePoolFFG: class {}},
+    'actors/actor-ffg-options.js': unused, 'importer/import-helpers.js': unused, 'helpers/modifiers.js': unused,
+    'helpers/actor-helpers.js': {...unused, xpLogEarn() {}, xpLogSpend() {}}, 'helpers/embeddeditem-helpers.js': unused,
+    'helpers/item-pill-hover.js': {itemPillHover() {}},
+  })).namespace;
+  const actor = {type: 'nemesis', flags: {}, items: [{id: 'm', name: 'Devoir', type: 'motivation', system: {description: 'But'}}],
+    talentList: [{name: 'Endurci', rank: 2, source: [{type: 'talent'}, {type: 'specialization'}]}],
+    system: {attributes: {}, effects: [], stats: {}, skills: {}, skilltypes: [],
+      biography: 'Bio', general: {notes: 'Notes', features: 'Traits'}}, getRollData() {}};
+  const sheet = Object.assign(Object.create(ActorSheetFFG.prototype), {actor, object: actor, position: {}, sheetWidth: 700, sheetHeight: 600});
+  const pending = sheet.getData();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(started.sort(), ['Bio', 'But', 'Notes', 'Traits']);
+  release();
+  const first = await pending;
+  assert.equal(first.talentList, actor.talentList);
+  assert.deepEqual(actor.flags, {});
+  assert.equal(first.data.stats.credits, undefined);
+  assert.equal(first.itemDescriptions.m, '<p>But</p>');
+  assert.equal(first.data.general.enrichedFeatures, '<p>Traits</p>');
+  actor.system.stats.credits = {value: 1250};
+  assert.equal((await sheet.getData()).data.stats.credits.value, '1,250');
 });
 
 test('item creation guard registers once alongside module hooks and allows one minion species',async()=>{

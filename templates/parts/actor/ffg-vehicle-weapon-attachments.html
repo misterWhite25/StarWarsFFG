@@ -1,5 +1,5 @@
 {{!-- Ship Weapon List --}}
-<ul class="items">
+<ul class="items ffg-vehicle-weapons-table">
   <li class="items-header flexrow">
     <div class="header-name">{{localize "SWFFG.VehicleTabShipWeapons"}}</div>
     <div class="">{{localize "SWFFG.VehicleTabFiringArc"}}</div>
@@ -7,7 +7,8 @@
     <div class="">{{localize "SWFFG.VehicleTabRange"}}</div>
     <div class="">{{localize "SWFFG.VehicleTabCritical"}}</div>
     <div>{{localize "SWFFG.Ammo"}}</div>
-    <div class="item-add shipweapon"><i class="far fa-plus-square"></i></div>
+    <div>{{#if canUseVehicleWorkshop}}<button type="button" class="ffg-vehicle-table-add" data-action="ffgKitCatalogue" data-kit-type="shipweapon"
+      title="{{localize 'SWFFG.KitWorkshop.Weapons'}}" aria-label="{{localize 'SWFFG.KitWorkshop.Weapons'}}"><i class="fas fa-plus" aria-hidden="true"></i></button>{{/if}}</div>
   </li>
 
   <ul class="items-list">
@@ -27,8 +28,11 @@
       <div>{{item.system.crit.value}} {{#if (and (ne item.system.crit.value item.system.crit.adjusted) (or (gt item.system.crit.adjusted.length 0) (gt item.system.crit.adjusted 0)))}}({{item.system.crit.adjusted}}){{/if}}</div>
       <div class="ship-weapon-ammo">{{#if item.flags.starwarsffg.config.enableAmmo}}{{#if item.system.ammo.value}}{{item.system.ammo.value}}{{else}}0{{/if}}/{{#if item.system.ammo.max}}{{item.system.ammo.max}}{{else}}0{{/if}}{{else}}-{{/if}}</div>
       <div class="item-controls">
-        <a class="item-control item-edit" title="{{localize 'SWFFG.UI.Item.Edit'}}"><i class="fas fa-edit"></i></a>
-        <a class="item-control item-delete" title="{{localize 'SWFFG.UI.Item.Delete'}}"><i class="fas fa-trash"></i></a>
+        <button type="button" class="item-control item-edit" title="{{localize 'SWFFG.UI.Item.Edit'}}" aria-label="{{localize 'SWFFG.UI.Item.Edit'}}"><i class="fas fa-edit" aria-hidden="true"></i></button>
+        {{#if ../canUseVehicleWorkshop}}
+          <button type="button" class="ffg-vehicle-component-delete" data-action="ffgKitDelete" data-item-id="{{item._id}}"
+            title="{{localize 'SWFFG.KitWorkshop.Delete'}}" aria-label="{{localize 'SWFFG.KitWorkshop.Delete'}}"><i class="fas fa-trash" aria-hidden="true"></i></button>
+        {{/if}}
       </div>
     </li>
     {{/iff}} {{/each}}
@@ -36,21 +40,36 @@
 </ul>
 
 {{!-- Ship Attachment List --}}
-<ul class="items">
+<ul class="items ffg-vehicle-kits-table">
   <li class="items-header flexrow">
     <div class="header-name">{{localize "SWFFG.VehicleTabShipAttachments"}}</div>
-    <div>{{localize "SWFFG.VehicleTabHardPoints"}}</div>
-    <div class="item-add shipattachment"><i class="far fa-plus-square"></i></div>
+    <div class="ffg-kit-slot-count">{{localize "SWFFG.VehicleTabHardPoints"}}</div>
+    <div>{{#if canUseVehicleWorkshop}}<button type="button" class="ffg-vehicle-table-add" data-action="ffgKitCatalogue" data-kit-type="shipattachment"
+      title="{{localize 'SWFFG.KitWorkshop.FindKits'}}" aria-label="{{localize 'SWFFG.KitWorkshop.FindKits'}}"><i class="fas fa-plus" aria-hidden="true"></i></button>{{/if}}</div>
   </li>
 
   <ul class="items-list">
     {{#each items as |item id|}} {{#iff item.type '==' 'shipattachment'}}
     <li class="item flexrow" data-item-id="{{item._id}}">
-      <div class="item-name">{{item.name}}</div>
-      <div>{{item.system.hardpoints.value}}</div>
+      <div class="item-name">{{item.name}}
+        {{#with (lookup ../vehicleKitState item._id) as |kitState|}}
+          {{#if kitState.outOfService}}<strong class="ffg-kit-fault">{{localize "SWFFG.KitWorkshop.OutOfService"}}</strong>{{/if}}
+          {{#each kitState.attempts}}
+        <small class="ffg-kit-attempt">{{#if (eq result "success")}}{{localize "SWFFG.KitWorkshop.Modified"}}{{else}}{{localize "SWFFG.KitWorkshop.Failed"}}{{/if}}</small>
+      {{/each}}
+        {{/with}}
+      </div>
+      <div class="ffg-kit-slot-count">{{item.system.hardpoints.value}}</div>
       <div class="item-controls">
-        <a class="item-control item-edit" title="{{localize 'SWFFG.UI.Item.Edit'}}"><i class="fas fa-edit"></i></a>
-        <a class="item-control item-delete" title="{{localize 'SWFFG.UI.Item.Delete'}}"><i class="fas fa-trash"></i></a>
+        <button type="button" class="item-control item-edit" title="{{localize 'SWFFG.UI.Item.Edit'}}" aria-label="{{localize 'SWFFG.UI.Item.Edit'}}"><i class="fas fa-edit" aria-hidden="true"></i></button>
+        {{#if ../canUseVehicleWorkshop}}
+          {{#if (lookup ../vehicleKitMods item._id)}}
+            <button type="button" class="ffg-vehicle-component-modify" data-action="ffgKitModify" data-item-id="{{item._id}}"
+              title="{{localize 'SWFFG.KitWorkshop.Modification'}}" aria-label="{{localize 'SWFFG.KitWorkshop.Modification'}}"><i class="fas fa-wrench" aria-hidden="true"></i></button>
+          {{/if}}
+          <button type="button" class="ffg-vehicle-component-delete" data-action="ffgKitDelete" data-item-id="{{item._id}}"
+            title="{{localize 'SWFFG.KitWorkshop.Delete'}}" aria-label="{{localize 'SWFFG.KitWorkshop.Delete'}}"><i class="fas fa-trash" aria-hidden="true"></i></button>
+        {{/if}}
       </div>
     </li>
     {{/iff}} {{/each}}

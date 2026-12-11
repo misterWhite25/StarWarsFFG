@@ -1,3 +1,4 @@
+import {dialogDiceSymbols} from "./helpers/journal.js";
 import {resolveCrewActor} from './helpers/integrated-crew.mjs';
 import {crewRoleDefinition} from './helpers/crew-role-definitions.mjs';
 import {prepareInitiativeParticipants, initiativeIdentity, revalidateInitiativeParticipant, initiativeSkipSummary} from './helpers/initiative-participants.js';
@@ -228,14 +229,7 @@ export class CombatFFG extends Combat {
         dicePools.push(coolDicePool);
       }
 
-      const diceSymbols = {
-        advantage: await foundry.applications.ux.TextEditor.enrichHTML("[AD]"),
-        success: await foundry.applications.ux.TextEditor.enrichHTML("[SU]"),
-        threat: await foundry.applications.ux.TextEditor.enrichHTML("[TH]"),
-        failure: await foundry.applications.ux.TextEditor.enrichHTML("[FA]"),
-        upgrade: await foundry.applications.ux.TextEditor.enrichHTML("[PR]"),
-        force: await foundry.applications.ux.TextEditor.enrichHTML("[FO]"),
-      };
+      const diceSymbols = await dialogDiceSymbols({initiative: true});
 
       const title = game.i18n.localize("SWFFG.InitiativeRoll") + ` ${whosInitiative}...`;
       const content = await foundry.applications.handlebars.renderTemplate("systems/starwarsffg/templates/dialogs/ffg-initiative.html", {

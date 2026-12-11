@@ -1,5 +1,5 @@
 import { FormApplicationV2 } from "./applications/form-application-v2.js";
-import { deleteDataField, isDataFieldDeletion } from "./compatibility/data-operators.js";
+import { deleteDataField } from "./compatibility/data-operators.js";
 /**
  * A specialized form used to pop out the editor.
  * @extends {FormApplication}
@@ -10,12 +10,10 @@ export default class PopoutModifiers extends FormApplicationV2 {
   /** @override */
   static get defaultOptions() {
     return foundry.utils.mergeObject(super.defaultOptions, {
-      id: "popout-modifiers",
-      classes: ["starwarsffg", "sheet"],
+      classes: ["starwarsffg", "sheet", "ffg-modifier-editor"],
       title: game.i18n.localize("SWFFG.UI.Root.ModifierEditor"),
       template: "systems/starwarsffg/templates/items/dialogs/ffg-popout-modifiers.html",
       closeOnSubmit: false,
-      submitOnClose: true,
       submitOnChange: true,
       resizable: true,
       width: 320,
@@ -61,110 +59,70 @@ export default class PopoutModifiers extends FormApplicationV2 {
 
     if (!this.options.editable) return;
 
-    //html.find(".attributes .attribute-control").on("click", () => { alert("here")});
-    html.find(".attributes").on("click", ".attribute-control", ModifierHelpers.onClickAttributeControl.bind(this));
+    const root = html.find('.attributes');
+    root.on('change', '.modtype', ({currentTarget}) => {
+      const row = currentTarget.closest('.attribute');
+      const select = row.querySelector('select.mod');
+      select.replaceChildren(...Object.values(CONFIG.FFG.allowableModifierChoices[currentTarget.value] ?? {})
+        .map(choice => new Option(game.i18n.localize(choice.label), choice.value)));
+      const value = row.querySelector('.modvalue');
+      const type = currentTarget.value === 'Career Skill' ? 'checkbox' : 'number';
+      if (value.type !== type) {
+        value.type = type;
+        if (type === 'checkbox') value.checked = false;
+        else value.value = '0';
+      }
+    });
+    root.on('click', '.attribute-control', event => {
+      event.preventDefault();
+      const data = this._getSubmitData();
+      if (event.currentTarget.dataset.action === 'create') {
+        const key = 'data.attributes.attr' + foundry.utils.randomID();
+        Object.assign(data, {
+          [key + '.modtype']: 'Skill Rank',
+          [key + '.mod']: Object.values(CONFIG.FFG.allowableModifierChoices['Skill Rank'])[0].value,
+          [key + '.value']: 0,
+        });
+      } else {
+        const prefix = 'data.attributes.' + event.currentTarget.closest('.attribute').dataset.attribute + '.';
+        for (const key of Object.keys(data)) if (key.startsWith(prefix)) delete data[key];
+      }
+      return this._updateObject(event, data);
+    });
   }
 
   /* -------------------------------------------- */
 
   /** @override */
   async _updateObject(event, initialFormData) {
-    let formData = initialFormData;
-    formData = foundry.utils.expandObject(formData);
-
-    // Handle the free-form attributes list
-    const formAttrs = foundry.utils.expandObject(formData)?.data?.attributes || {};
-    const attributes = Object.values(formAttrs).reduce((obj, v) => {
-      let k = v["key"].trim();
-      if (/[\s.]/.test(k)) return ui.notifications.error(game.i18n.localize("SWFFG.UI.Root.InvalidAttributeKey"));
-      delete v["key"];
-      obj[k] = v;
-      return obj;
-    }, {});
-
-    // Remove attributes which are no longer used
-    if (this.object.system?.attributes) {
-      for (let k of Object.keys(this.object.system.attributes)) {
-        if (!Object.hasOwn(attributes, k)) attributes[k] = deleteDataField();
-      }
+    const source = this.object.isUpgrade ? this.object.parent.system.upgrades[this.object.keyname]
+      : this.object.isTalent ? this.object.parent.system.talents[this.object.keyname] : this.object.system;
+    if (this.object.isTalent && (source.pack || game.items.get(source.itemId))) {
+      ui.notifications.error(game.i18n.localize('SWFFG.Notifications.TalentEditGlobally'));
+      return;
     }
-
-    // recombine attributes to formData
-    if (Object.keys(attributes).length > 0) {
-      foundry.utils.setProperty(formData, `data.attributes`, attributes);
-    }
-
-    if (this.object.isUpgrade) {
-      // redo the earlier code but with the proper attribute path
-      // Remove attributes which are no longer used
-      if (this.object.parent.system.upgrades[this.object.keyname].attributes) {
-        for (let k of Object.keys(this.object.parent.system.upgrades[this.object.keyname].attributes)) {
-          if (!Object.hasOwn(attributes, k)) attributes[k] = deleteDataField();
-        }
-      }
-
-      // recombine attributes to formData
-      if (Object.keys(attributes).length > 0) {
-        foundry.utils.setProperty(formData, `data.attributes`, attributes);
-      }
-
-      let data = attributes;
-
-      let upgradeFormData = {};
-      foundry.utils.setProperty(upgradeFormData, `data.upgrades.${this.object.keyname}.attributes`, data);
-
-      upgradeFormData.system = upgradeFormData.data;
-      delete upgradeFormData.data;
-      delete upgradeFormData._id;
-
-      await this.object.parent.update(upgradeFormData);
-    } else if (this.object.isTalent) {
-      // redo the earlier code but with the proper attribute path
-      // Remove attributes which are no longer used
-      if (this.object.parent.system.talents[this.object.keyname].attributes) {
-        for (let k of Object.keys(this.object.parent.system.talents[this.object.keyname].attributes)) {
-          if (!Object.hasOwn(attributes, k)) {
-            attributes[k] = deleteDataField();
-          }
-        }
-      }
-      let test_item = await game.items.get(this.object.parent.system.talents[this.object.keyname]?.itemId);
-      if (this.object.parent.system.talents[this.object.keyname].pack || test_item) {
-        ui.notifications.error(game.i18n.localize("SWFFG.Notifications.TalentEditGlobally"));
+    const input = foundry.utils.expandObject(initialFormData)?.data?.attributes ?? {};
+    const attributes = Object.fromEntries(Object.entries(source.attributes ?? {}).filter(([, attr]) => attr?.exclude));
+    for (const [fieldKey, {key = fieldKey, modtype, mod, value}] of Object.entries(input)) {
+      const name = String(key ?? fieldKey).trim();
+      if (!name || /[\s.]/.test(name)) {
+        ui.notifications.error(game.i18n.localize('SWFFG.UI.Root.InvalidAttributeKey'));
         return;
       }
-
-      // recombine attributes to formData
-      if (Object.keys(attributes).length > 0) {
-        foundry.utils.setProperty(formData, `data.attributes`, attributes);
-      }
-
-      let data = attributes;
-
-      let upgradeFormData = {};
-      foundry.utils.setProperty(upgradeFormData, `data.talents.${this.object.keyname}.attributes`, data);
-
-      upgradeFormData.system = upgradeFormData.data;
-      delete upgradeFormData.data;
-      delete upgradeFormData._id;
-      await this.object.parent.update(upgradeFormData);
-    } else {
-      // Update the Item
-      const syncFormData = foundry.utils.deepClone(formData);
-      if (syncFormData?.data?.attributes) {
-        for (const attr of Object.keys(syncFormData.data.attributes)) {
-          if (isDataFieldDeletion(syncFormData.data.attributes[attr])) {
-            delete syncFormData.data.attributes[attr];
-          }
-        }
-      }
-      await ModifierHelpers.applyActiveEffectOnUpdate(this.object, syncFormData);
-      // sets _id, which is not settable
-      formData.system = formData.data;
-      delete formData.data;
-      delete formData._id;
-      await this.object.update(formData);
+      if (!modtype || !mod) continue;
+      attributes[name] = {modtype, mod, value: modtype === 'Career Skill' ? Boolean(value) : Number(value ?? 0)};
     }
-    this.render();
+
+    if (!this.object.isUpgrade && !this.object.isTalent) {
+      await ModifierHelpers.applyActiveEffectOnUpdate(this.object, {data: {attributes}});
+    }
+    for (const key of Object.keys(source.attributes ?? {})) {
+      if (!Object.hasOwn(attributes, key)) attributes[key] = deleteDataField();
+    }
+    const target = this.object.parent && (this.object.isUpgrade || this.object.isTalent) ? this.object.parent : this.object;
+    const field = this.object.isUpgrade ? 'system.upgrades.' + this.object.keyname + '.attributes'
+      : this.object.isTalent ? 'system.talents.' + this.object.keyname + '.attributes' : 'system.attributes';
+    await target.update({[field]: attributes});
+    if (this.rendered) await this.render(false);
   }
 }

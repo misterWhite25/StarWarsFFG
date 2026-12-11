@@ -1,14 +1,19 @@
-import { deleteDataField } from "./compatibility/data-operators.js";
-import EffectHelpers from "./helpers/effects.js";
+import { migrateLegacyTreeEffects } from "./migration/legacy-tree-effects.mjs";
 import ModifierHelpers from "./helpers/modifiers.js";
 import { ensureActiveEffectsV14 } from "./migration/active-effects-v14.js";
 
+let pendingUpdate;
+
 /**
  * Handles all logic related to migrating the system to a new version, including sending notifications
- * @returns {Promise<void>}
+ * @returns {Promise<boolean>}
  */
-export async function handleUpdate() {
-  if (!game.user?.isGM || game.users.activeGM?.id !== game.user.id) return false;
+export function handleUpdate() {
+  if (!game.user?.isGM || game.users.activeGM?.id !== game.user.id) return Promise.resolve(false);
+  return pendingUpdate ??= updateWorld().finally(() => { pendingUpdate = null; });
+}
+
+async function updateWorld() {
   const effectReport = await ensureActiveEffectsV14();
   if (effectReport) {
     CONFIG.logger.log("Foundry v14 Active Effect migration", effectReport);
@@ -21,7 +26,7 @@ export async function handleUpdate() {
   const registeredVersion = game.settings.get("starwarsffg", "systemMigrationVersion");
   const runningVersion = game.system.version;
   if (registeredVersion !== runningVersion) {
-    await handleMigration(registeredVersion);
+    if (!await handleMigration(registeredVersion)) return false;
     await sendChanges(runningVersion);
     await game.settings.set("starwarsffg", "systemMigrationVersion", runningVersion);
   }
@@ -31,7 +36,7 @@ export async function handleUpdate() {
 /**
  * Handles migration logic for the system
  * @param oldVersion - version previously run (from the settings)
- * @returns {Promise<void>}
+ * @returns {Promise<boolean>}
  */
 async function handleMigration(oldVersion) {
   // Tonio uses an independent 0.x version sequence, not the upstream 1.x schema.
@@ -44,9 +49,17 @@ async function handleMigration(oldVersion) {
     await migrateTo1_906();
   }
   if (upstreamVersion >= 1 && upstreamVersion < 1.907) {
-    await migrateTo1907();
+    try {
+      await migrateLegacyXpHistory();
+      await migrateTo1907();
+    } catch (error) {
+      CONFIG.logger.error("Legacy 1.907 migration failed", error);
+      ui.notifications.error(game.i18n.localize("SWFFG.UI.Root.LegacyMigrationFailed"));
+      return false;
+    }
   }
   await warnTheme();
+  return true;
 }
 
 /**
@@ -107,285 +120,141 @@ async function migrateTo1_906() {
   }
 }
 
-/**
- * Creates Active Effects on all relevant items and reduces actor stats to account for this
- * @returns {Promise<void>}
- */
-async function migrateTo1907() {
-  try {
-    for (const actor of game.actors) {
-      const xpLog = actor.getFlag("starwarsffg", "xpLog") || [];
-      const updatedLog = [];
-      const purchaseRegex = new RegExp("<b>(.*?)</b>: (.*?) <b>(.*?)</b>.*<b>(.*?)</b> \\((.*?) available, (.*?) total");
-      const grantRegex = new RegExp("<b>(.*?)</b>: (\\w*) granted <b>(.*?)</b>.*: (.*?) \\((.*?) available, (.*?) total");
+const purchaseEntry = /<b>(.*?)<\/b>: (.*?) <b>(.*?)<\/b>.*<b>(.*?)<\/b> \((.*?) available, (.*?) total/;
+const grantEntry = /<b>(.*?)<\/b>: (\w*) granted <b>(.*?)<\/b>.*?: (.*?) \((.*?) available, (.*?) total/;
 
-      for (const entry of xpLog) {
-        if (typeof entry === 'string') {
-          const parsedEntry = entry.match(purchaseRegex);
-          if (parsedEntry && parsedEntry.length === 7) {
-            // normal spend
-            updatedLog.push({
-              action: parsedEntry[2].replace('spent', 'purchased'),
-              id: undefined,
-              xp: {
-                cost: parsedEntry[3],
-                available: parsedEntry[5],
-                total: parsedEntry[6],
-              },
-              date: parsedEntry[1],
-              description: parsedEntry[4],
-            });
-          } else {
-            // "<font color=\"green\"><b>2024-08-08</b>: Self granted <b>50</b> XP, reason: manual grant (50 available, 0 total)</font>"
-            // "<font color=\"green\"><b>2025-07-09</b>: GM granted <b>5</b> XP, reason: feel like it, bubs (175 available, 110 total)</font>"
-            const parsedEntry = entry.match(grantRegex);
-            if (parsedEntry && parsedEntry.length === 7) {
-              updatedLog.push({
-                action: parsedEntry[2].replace('GM', 'granted').replace('Self', 'adjusted'),
-                id: undefined,
-                xp: {
-                  cost: parsedEntry[3],
-                  available: parsedEntry[5],
-                  total: parsedEntry[6],
-                },
-                date: parsedEntry[1],
-                description: parsedEntry[4],
-              });
-            }
-          }
-        }
-      }
-      actor.setFlag("starwarsffg", "xpLog", updatedLog);
-    }
-    // iterate over actors to update their stats
-    for (const actor of game.actors) {
-      // record the initial stats so we can subtract them out later
-      let inputStats = {
-        system: {},
-      };
+function convertXpEntry(entry) {
+  if (typeof entry !== "string") return entry;
+  const grant = entry.match(grantEntry);
+  const match = grant ?? entry.match(purchaseEntry);
+  if (!match) return entry;
+  const [, date, verb, cost, description, available, total] = match;
+  const action = grant ? verb.replace("GM", "granted").replace("Self", "adjusted") : verb.replace("spent", "purchased");
+  return {action, xp: {cost, available, total}, date, description};
+}
 
-      // collect the initial stats
-      if (["character", "nemesis", "rival"].includes(actor.type)) {
-        // characteristics
-        inputStats.system.characteristics = {};
-        for (const characteristic of Object.keys(actor.system.characteristics)) {
-          inputStats.system.characteristics[characteristic] = {
-            value: actor.system.characteristics[characteristic].value,
-          }
-        }
-        // wounds, soak, strain, defense, encumbrance
-        inputStats.system.stats = {
-          wounds: foundry.utils.deepClone(actor.system.stats.wounds),
-          soak: foundry.utils.deepClone(actor.system.stats.soak),
-          defence: foundry.utils.deepClone(actor.system.stats.defence),
-          encumbrance: foundry.utils.deepClone(actor.system.stats.encumbrance),
-        };
-        if (actor.type !== "rival") {
-          inputStats.system.stats.strain = foundry.utils.deepClone(actor.system.stats.strain);
-        }
-        // skills
-        inputStats.system.skills = foundry.utils.deepClone(actor.system.skills);
-      }
-
-      for (const item of actor.items) {
-        // trigger modifier AEs to be created
-        const itemData = actor.items.get(item.id).toJSON();
-        itemData.data = itemData.system;
-        delete itemData.flags;
-
-        // trigger inherent AEs to be created
-        await item._onCreateAEs({parent: true}, true);
-        await ModifierHelpers.applyActiveEffectOnUpdate(item, itemData);
-      }
-
-      const updatedStats = game.actors.get(actor.id);
-      const finalStats = foundry.utils.deepClone(inputStats);
-
-      if (["character", "nemesis", "rival"].includes(actor.type)) {
-        // characteristics
-        for (const characteristic of Object.keys(actor.system.characteristics)) {
-          finalStats.system.characteristics[characteristic].value = updatedStats.system.characteristics[characteristic].value - ((updatedStats.system.characteristics[characteristic].value - foundry.utils.deepClone(inputStats.system.characteristics[characteristic].value)) * 2);
-        }
-        // wounds
-        finalStats.system.stats.wounds.max = updatedStats.system.stats.wounds.max - ((updatedStats.system.stats.wounds.max - inputStats.system.stats.wounds.max) * 2);
-        // strain
-        if (actor.type !== "rival") {
-          finalStats.system.stats.strain.max = updatedStats.system.stats.strain.max - ((updatedStats.system.stats.strain.max - inputStats.system.stats.strain.max) * 2);
-        }
-        // soak
-        finalStats.system.stats.soak.value = Math.max(updatedStats.system.stats.soak.value - ((updatedStats.system.stats.soak.value - inputStats.system.stats.soak.value) * 2), 0);
-        // defense
-        finalStats.system.stats.defence.melee = updatedStats.system.stats.defence.melee - ((updatedStats.system.stats.defence.melee - inputStats.system.stats.defence.melee) * 2);
-        finalStats.system.stats.defence.ranged = updatedStats.system.stats.defence.ranged - ((updatedStats.system.stats.defence.ranged - inputStats.system.stats.defence.ranged) * 2);
-        // encumbrance
-        finalStats.system.stats.encumbrance.max = updatedStats.system.stats.encumbrance.max - ((updatedStats.system.stats.encumbrance.max - inputStats.system.stats.encumbrance.max) * 2);
-
-        // skills
-        for (const skill of Object.keys(actor.system.skills)) {
-          finalStats.system.skills[skill].rank = updatedStats.system.skills[skill].rank - ((updatedStats.system.skills[skill].rank - foundry.utils.deepClone(inputStats.system.skills[skill].rank)) * 2);
-        }
-
-        await updatedStats.update({system: finalStats.system});
-        // certain changes get clobbered if done in this single update, so split them out
-        await updatedStats.update({"system.stats.soak.value": finalStats.system.stats.soak.value});
-        await updatedStats.update({"system.stats.wounds.max": finalStats.system.stats.wounds.max});
-        if (actor.type !== "rival") {
-          await updatedStats.update({"system.stats.strain.max": finalStats.system.stats.strain.max});
-        }
-      }
-    }
-
-    // now that the stats have been updated, create AEs for remaining speciality items
-    // I'm not sure why, but making changes in the same loop results in duplication bugs
-    for (const actor of game.actors) {
-      for (const item of actor.items) {
-        // rename any mods using the old naming scheme and create active effects for them
-        if (item.type === "specialization") {
-          const toCreate = [];
-          for (let i = 0; i < 20; i++) {
-            const attributes = item.system.talents[`talent${i}`].attributes;
-            if (attributes && Object.keys(attributes).length > 0) {
-              for (const attribute of Object.keys(attributes)) {
-                if (!attribute.startsWith("attr")) {
-                  // the attribute is using an older form, update it to the new naming scheme
-                  const nk = `attr${new Date().getTime()}`;
-                  item.system.talents[`talent${i}`].attributes[nk] = attributes[attribute];
-                  item.system.talents[`talent${i}`].attributes[attribute] = deleteDataField();
-                  delete item.system.talents[`talent${i}`].attributes[attribute];
-                  // ensure further keys have a new entry
-                  await new Promise(r => setTimeout(r, 1));
-
-                  const explodedMods = ModifierHelpers.explodeMod(
-                    item.system.talents[`talent${i}`].attributes[nk].modtype,
-                    item.system.talents[`talent${i}`].attributes[nk].mod
-                  );
-                  const changes = [];
-                  for (const curMod of explodedMods) {
-                    changes.push({
-                      key: ModifierHelpers.getModKeyPath(curMod['modType'], curMod['mod']),
-                      ...EffectHelpers.changeType(),
-                      value: item.system.talents[`talent${i}`].attributes[nk].value,
-                    });
-                  }
-                  // add an active effect with the changes we've just built, synced to the learned state
-                  toCreate.push({
-                    name: nk,
-                    changes: changes,
-                    disabled: !item.system.talents[`talent${i}`].islearned,
-                  });
-                }
-              }
-            }
-          }
-          await item.update({"system.talents": item.system.talents});
-          if (toCreate.length > 0) {
-            await item.createEmbeddedDocuments("ActiveEffect", toCreate);
-          }
-        } else if (item.type === "forcepower") {
-          const toCreate = [];
-          for (let i = 0; i < 16; i++) {
-            const attributes = item.system.upgrades[`upgrade${i}`].attributes;
-            if (attributes && Object.keys(attributes).length > 0) {
-              for (const attribute of Object.keys(attributes)) {
-                if (!attribute.startsWith("attr")) {
-                  // the attribute is using an older form, update it to the new naming scheme
-                  const nk = `attr${new Date().getTime()}`;
-                  item.system.upgrades[`upgrade${i}`].attributes[nk] = attributes[attribute];
-                  item.system.upgrades[`upgrade${i}`].attributes[attribute] = deleteDataField();
-                  delete item.system.upgrades[`upgrade${i}`].attributes[attribute];
-                  // ensure further keys have a new entry
-                  await new Promise(r => setTimeout(r, 1));
-
-                  const explodedMods = ModifierHelpers.explodeMod(
-                    item.system.upgrades[`upgrade${i}`].attributes[nk].modtype,
-                    item.system.upgrades[`upgrade${i}`].attributes[nk].mod
-                  );
-                  const changes = [];
-                  for (const curMod of explodedMods) {
-                    changes.push({
-                      key: ModifierHelpers.getModKeyPath(curMod['modType'], curMod['mod']),
-                      ...EffectHelpers.changeType(),
-                      value: item.system.upgrades[`upgrade${i}`].attributes[nk].value,
-                    });
-                  }
-                  // add an active effect with the changes we've just built, synced to the learned state
-                  toCreate.push({
-                    name: nk,
-                    changes: changes,
-                    disabled: !item.system.upgrades[`upgrade${i}`].islearned,
-                  });
-                }
-              }
-            }
-          }
-          await item.update({"system.upgrades": item.system.upgrades});
-
-          if (toCreate.length > 0) {
-            await item.createEmbeddedDocuments("ActiveEffect", toCreate);
-          }
-        } else if (item.type === "signatureability") {
-          const toCreate = [];
-
-          for (let i = 0; i < 8; i++) {
-            const attributes = item.system.upgrades[`upgrade${i}`].attributes;
-            if (attributes && Object.keys(attributes).length > 0) {
-              for (const attribute of Object.keys(attributes)) {
-                if (!attribute.startsWith("attr")) {
-                  // the attribute is using an older form, update it to the new naming scheme
-                  const nk = `attr${new Date().getTime()}`;
-                  item.system.upgrades[`upgrade${i}`].attributes[nk] = attributes[attribute];
-                  item.system.upgrades[`upgrade${i}`].attributes[attribute] = deleteDataField();
-                  delete item.system.upgrades[`upgrade${i}`].attributes[attribute];
-                  // ensure further keys have a new entry
-                  await new Promise(r => setTimeout(r, 1));
-
-                  const explodedMods = ModifierHelpers.explodeMod(
-                    item.system.upgrades[`upgrade${i}`].attributes[nk].modtype,
-                    item.system.upgrades[`upgrade${i}`].attributes[nk].mod
-                  );
-                  const changes = [];
-                  for (const curMod of explodedMods) {
-                    changes.push({
-                      key: ModifierHelpers.getModKeyPath(curMod['modType'], curMod['mod']),
-                      ...EffectHelpers.changeType(),
-                      value: item.system.upgrades[`upgrade${i}`].attributes[nk].value,
-                    });
-                  }
-                  // add an active effect with the changes we've just built, synced to the learned state
-                  toCreate.push({
-                    name: nk,
-                    changes: changes,
-                    disabled: !item.system.upgrades[`upgrade${i}`].islearned,
-                  });
-                }
-              }
-            }
-          }
-          await item.update({"system.upgrades": item.system.upgrades});
-
-          if (toCreate.length > 0) {
-            await item.createEmbeddedDocuments("ActiveEffect", toCreate);
-          }
-        }
-      }
-    }
-
-    // handle items
-    for (const item of game.items) {
-      // trigger inherent AEs to be created
-      await item._onCreateAEs({parent: false});
-      // trigger modifier AEs to be created
-      const itemData = item.toJSON();
-      itemData.data = itemData.system;
-      try {
-        await ModifierHelpers.applyActiveEffectOnUpdate(item, itemData);
-      } catch {
-        ui.notifications.warn(game.i18n.format("SWFFG.UI.Root.ItemMigrationFailed", {name: item.name}));
-      }
-    }
-  } catch {
-    ui.notifications.error(game.i18n.localize("SWFFG.UI.Root.LegacyMigrationFailed"));
-    
+async function migrateLegacyXpHistory() {
+  for (const actor of game.actors) {
+    const log = actor.getFlag("starwarsffg", "xpLog");
+    if (!Array.isArray(log)) continue;
+    const converted = log.map(convertXpEntry);
+    if (converted.every((entry, index) => entry === log[index])) continue;
+    const saved = await actor.setFlag("starwarsffg", "xpLog", converted);
+    if (!saved) throw new Error('XP history update cancelled for ' + actor.uuid);
   }
 }
 
+const statsFlag = "migration1907Stats";
+const itemEffectsFlag = "migration1907Effects";
+
+async function saveCheckpoint(document, key, value) {
+  const saved = await document.setFlag("starwarsffg", key, value);
+  const stored = document.getFlag("starwarsffg", key);
+  // Foundry merges object flags. Check the phase just written even if the earlier snapshot remains.
+  const confirmed = value === true ? stored === true : Object.entries(value).every(([field, entries]) =>
+    JSON.stringify(stored?.[field]) === JSON.stringify(entries));
+  if (!saved || !confirmed) throw new Error("Unconfirmed 1.907 checkpoint on " + document.uuid);
+}
+
+function statPaths(actor) {
+  const paths = ["system.stats.wounds.max", "system.stats.soak.value", "system.stats.defence.melee",
+    "system.stats.defence.ranged", "system.stats.encumbrance.max"];
+  if (actor.type !== "rival") paths.push("system.stats.strain.max");
+  for (const key of Object.keys(actor.system.characteristics)) paths.push("system.characteristics." + key + ".value");
+  for (const key of Object.keys(actor.system.skills)) paths.push("system.skills." + key + ".rank");
+  return paths;
+}
+
+function readStat(document, path) {
+  const value = path.split(".").reduce((object, key) => object?.[key], document);
+  return value == null ? undefined : Number(value);
+}
+
+function initialStats(actor, paths) {
+  return paths.map(path => {
+    const prepared = readStat(actor, path);
+    const source = readStat(actor._source, path) ?? prepared;
+    if (!Number.isFinite(prepared) || !Number.isFinite(source)) throw new Error("Invalid initial stat: " + path);
+    return {path, prepared, source};
+  });
+}
+
+function statTargets(actor, before) {
+  return before.map(({path, prepared, source}) => {
+    const added = readStat(actor, path) - prepared;
+    const value = source - added;
+    return {path, value: path === "system.stats.soak.value" ? Math.max(0, value) : value};
+  });
+}
+
+function validateStatTargets(actor, targets, paths) {
+  const allowed = new Set(paths);
+  if (!Array.isArray(targets) || !targets.length || new Set(targets.map(row => row.path)).size !== targets.length
+      || targets.some(({path, value}) => !allowed.has(path) || !Number.isFinite(value))) {
+    throw new Error("Invalid 1.907 stat checkpoint on " + actor.uuid);
+  }
+}
+
+async function applyStatTargets(actor, targets) {
+  const pending = () => targets.filter(({path, value}) => readStat(actor._source, path) !== value);
+  // Writing Brawn or Willpower may recalculate thresholds in Actor._preUpdate.
+  // Write characteristics first, then compare the remaining fields to the saved targets.
+  for (const characteristics of [true, false]) {
+    const rows = pending().filter(({path}) => path.startsWith("system.characteristics.") === characteristics);
+    if (!rows.length) continue;
+    const update = Object.fromEntries(rows.map(({path, value}) => [path, value]));
+    if (!await actor.update(update)) throw new Error("1.907 stat update cancelled for " + actor.uuid);
+  }
+  if (pending().length) throw new Error("Unconfirmed 1.907 stat update for " + actor.uuid);
+}
+
+async function migrateItemEffects(item) {
+  if (item.getFlag("starwarsffg", itemEffectsFlag) === true) return;
+  const owned = Boolean(item.parent);
+  const data = item.toJSON();
+  data.data = data.system;
+  if (owned) delete data.flags;
+  await item._onCreateAEs({parent: owned, strictMigration: true}, owned);
+  await ModifierHelpers.applyActiveEffectOnUpdate(item, data, {strictMigration: true});
+  await saveCheckpoint(item, itemEffectsFlag, true);
+}
+
+async function convertItem(item, convert) {
+  try {
+    await convert(item);
+  } catch (error) {
+    ui.notifications.warn(game.i18n.format("SWFFG.UI.Root.ItemMigrationFailed", {name: item.name}));
+    throw new Error("1.907 effect conversion failed for " + item.uuid, {cause: error});
+  }
+}
+
+async function migrateActorEffects(actor) {
+  const adjustsStats = ["character", "nemesis", "rival"].includes(actor.type);
+  let progress = adjustsStats && actor.getFlag("starwarsffg", statsFlag);
+  if (progress === true) return;
+  const paths = adjustsStats ? statPaths(actor) : [];
+  if (adjustsStats && !progress) {
+    // Capture source and prepared values before the first effect can change either of them.
+    progress = {before: initialStats(actor, paths)};
+    await saveCheckpoint(actor, statsFlag, progress);
+  }
+  for (const item of actor.items) await convertItem(item, migrateItemEffects);
+  if (!adjustsStats) return;
+  const targets = progress.targets ?? statTargets(actor, progress.before);
+  validateStatTargets(actor, targets, paths);
+  if (!progress.targets) {
+    // Persist absolute targets before touching any actor stat. A retry never subtracts the delta twice.
+    await saveCheckpoint(actor, statsFlag, {targets});
+  }
+  await applyStatTargets(actor, targets);
+  await saveCheckpoint(actor, statsFlag, true);
+}
+
+async function migrateTo1907() {
+  for (const actor of game.actors) await migrateActorEffects(actor);
+  // Tree effects must be created after all ordinary item effects and stat adjustments.
+  for (const actor of game.actors) {
+    for (const item of actor.items) await convertItem(item, migrateLegacyTreeEffects);
+  }
+  for (const item of game.items) await convertItem(item, migrateItemEffects);
+}

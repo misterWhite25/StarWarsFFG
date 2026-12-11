@@ -1,0 +1,235 @@
+/* Standard item sheets and equipment catalogues follow the system's dark palette. */
+:is(body.theme-dark .application.starwarsffg:not(.theme-light), .application.starwarsffg.theme-dark):is(
+  .sheet.item:not(.ffg-specialization-tree, :has(.item-sheet-forcepower, .item-sheet-signatureability, .item-sheet-specialization)),
+  .ffg-equipment-picker, .ffg-kit-workshop, .ffg-modifier-editor
+) {
+  color: var(--ffg-ink);
+  scrollbar-color: var(--ffg-line) var(--ffg-window-background);
+
+  & > .window-header {
+    background: var(--ffg-panel);
+    border-bottom: 1px solid var(--ffg-line);
+    color: var(--ffg-ink);
+  }
+
+  & > .window-content {
+    background: var(--ffg-window-background);
+    color: var(--ffg-ink);
+  }
+
+  & :is(input:not([type]), input[type=text], input[type=number], input[type=search], select, textarea) {
+    background: var(--ffg-input);
+    border-color: var(--ffg-line);
+    color: var(--ffg-ink);
+    box-shadow: none;
+
+    &:is(:disabled, [readonly]) {
+      background: var(--ffg-muted-panel);
+      color: var(--ffg-muted-ink);
+      opacity: 1;
+    }
+
+    &::placeholder {
+      color: var(--ffg-muted-ink);
+      opacity: 1;
+    }
+  }
+
+  & .window-content :is(button, input, select, textarea, a):focus-visible {
+    outline: 2px solid var(--ffg-link);
+    outline-offset: 2px;
+  }
+
+  & :is(input[type=checkbox], input[type=radio]) {
+    --checkbox-background-color: var(--ffg-line);
+    --checkbox-disabled-color: var(--ffg-muted-ink);
+    --checkbox-checkmark-color: var(--ffg-input);
+  }
+
+  & .window-content button:not(.header-control, .ffg-kit-sheet-link, .ffg-weapon-description-edit) {
+    background: var(--ffg-panel);
+    color: var(--ffg-ink);
+    border: 1px solid var(--ffg-line);
+    border-radius: 4px;
+
+    &:enabled.ffg-equipment-picker-add {
+      background: var(--ffg-accent-surface);
+    }
+
+    &:enabled:is(:hover, :focus-visible, [aria-pressed=true]) {
+      background: var(--ffg-accent-surface);
+      border-color: var(--ffg-link);
+    }
+
+    &:disabled {
+      background: var(--ffg-input);
+      color: var(--ffg-muted-ink);
+    }
+  }
+}
+
+:is(body.theme-dark .application.starwarsffg:not(.theme-light), .application.starwarsffg.theme-dark):is(
+  .sheet.item:not(.ffg-specialization-tree, :has(.item-sheet-forcepower, .item-sheet-signatureability, .item-sheet-specialization)),
+  .ffg-modifier-editor
+) {
+  & .sheet-body {
+    background: transparent;
+    border: 0;
+  }
+
+  & .sheet-body > .tab {
+    background: var(--ffg-panel);
+    color: var(--ffg-ink);
+    border: 1px solid var(--ffg-line);
+    border-radius: 5px;
+  }
+
+  & .header-fields .charname input {
+    color: var(--ffg-ink);
+    font: 700 clamp(20px, 4vw, 29px)/1.2 var(--font-body, sans-serif);
+    text-shadow: none;
+    height: auto;
+    min-height: 1.65em;
+  }
+
+  & .header-fields .profile-img {
+    border-color: var(--ffg-line);
+    border-radius: 5px;
+  }
+
+  & .sheet-tabs a.item {
+    background: var(--ffg-accent-surface);
+    color: var(--ffg-ink);
+    text-shadow: none;
+  }
+
+  & .sheet-tabs a.item.active {
+    background: var(--ffg-heading-surface, var(--ffg-muted-panel));
+    color: var(--ffg-heading-ink, var(--ffg-ink));
+  }
+
+  & :is(.characteristic-item, .attribute .block-background, .block-background-shadow, .ship-weapon-panel, .item-pill, .tooltip2) {
+    background: var(--ffg-panel);
+    color: var(--ffg-ink);
+    border: 1px solid var(--ffg-line);
+    border-radius: 5px;
+    clip-path: none;
+  }
+
+  & :is(.characteristic-label, .block-title, .talents-header, .items-header, .attributes-header, .sheet-body table thead th) {
+    background: var(--ffg-heading-surface, var(--ffg-accent-surface));
+    color: var(--ffg-heading-ink, var(--ffg-ink));
+    border: 0;
+    border-bottom: 1px solid var(--ffg-heading-line, var(--ffg-line));
+    border-radius: 4px;
+    clip-path: none;
+    text-shadow: none;
+  }
+
+  & :is(.characteristic-label, .block-title) {
+    padding: .2rem .3rem;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  & :is(.talents-header, .items-header, .attributes-header, .block-title) :is(a, i) {
+    color: inherit;
+  }
+
+  & :is(.items-list .item, .attributes-list .attribute, .sheet-body table tbody td) {
+    background: var(--ffg-panel);
+    color: var(--ffg-ink);
+    border-bottom: 1px solid var(--ffg-line);
+  }
+
+  & :is(.items-list .item, .attributes-list .attribute):hover,
+  & .sheet-body table tbody tr:hover > td {
+    background: var(--ffg-accent-surface);
+  }
+
+  & :is(.editor-content, .popout-editor) p {
+    text-align: justify;
+  }
+
+  & :is(.item-name .restricted, .adjustedvalue, .adjustedvalues-left),
+  & .characteristic-value.restricted::after {
+    color: #f5b9b9;
+  }
+
+  & .characteristic .adjustedvalues-left {
+    background: var(--ffg-input);
+    border-color: currentColor;
+    border-radius: 4px;
+  }
+
+  & .characteristic .adjustedvalues-left.positive {
+    background: var(--ffg-input);
+    color: #a4d8bd;
+  }
+}
+
+:is(body.theme-dark .application.starwarsffg.sheet.item:not(.theme-light), .application.starwarsffg.sheet.item.theme-dark):has(
+  :is(.item-sheet-gear, .item-sheet-weapon, .item-sheet-armor, .item-sheet-vehicle-weapon, .item-sheet-itemattachment,
+    .item-sheet-modifiers, .item-sheet-vehicle-attachment, .item-sheet-homesteadupgrade)
+) {
+  & .header-fields .profile-img {
+    object-fit: contain;
+  }
+
+  & .characteristic-item {
+    min-width: 0;
+  }
+
+  & .characteristic-item .characteristic {
+    width: min(100%, 3rem);
+    height: auto;
+    aspect-ratio: 1;
+    background: var(--ffg-input);
+    border: 1px solid var(--ffg-line);
+    border-radius: 50%;
+  }
+
+  & .characteristic-value > input {
+    min-width: 0;
+    padding: 0;
+    background: transparent;
+    color: var(--ffg-ink);
+    text-align: center;
+    font-size: clamp(16px, 4vw, 22px);
+    font-variant-numeric: tabular-nums;
+  }
+
+  & .block-value input[data-dtype=Number] {
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+:is(body.theme-dark .application.starwarsffg:not(.theme-light), .application.starwarsffg.theme-dark):is(.ffg-equipment-picker, .ffg-kit-workshop) {
+  & :is(.ffg-equipment-picker-tools, .ffg-equipment-picker-results) {
+    background: var(--ffg-panel);
+    border: 1px solid var(--ffg-line);
+    border-radius: 5px;
+  }
+
+  & .ffg-equipment-picker-tools {
+    padding: .5rem;
+  }
+
+  & :is(.ffg-equipment-picker-row, .ffg-equipment-picker-content > footer) {
+    border-color: var(--ffg-line);
+  }
+
+  & .ffg-equipment-picker-row:nth-child(even) {
+    background: var(--ffg-muted-panel);
+  }
+
+  & :is(.ffg-equipment-picker-note, .ffg-equipment-picker-name small, .ffg-kit-entry small) {
+    color: var(--ffg-muted-ink);
+    opacity: 1;
+  }
+
+  & .ffg-equipment-picker-feedback.is-error {
+    color: #f5b9b9;
+  }
+}

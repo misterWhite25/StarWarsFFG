@@ -52,23 +52,13 @@ export default class EmbeddedItemHelpers {
     // Remove those markers while rebuilding the current data so they are never persisted again.
 
     // find any deleted attributes
-    const deleted_keys = EmbeddedItemHelpers.findKeysIncludingStringRecursively(
-        data,
-        '-=attr',
-    );
-    // remove matching attributes from the existing object
-    deleted_keys.forEach(function (initialCur_key) {
-      let cur_key = initialCur_key;
-      cur_key = cur_key.substring(2);
-      EmbeddedItemHelpers.removeKeyFromObject(
-          temporaryItem.system,
-          cur_key,
-      );
-      EmbeddedItemHelpers.removeKeyFromObject(
-          realItem?.system,
-          cur_key,
-      );
-    });
+    const deletedKeys = EmbeddedItemHelpers.findKeysIncludingStringRecursively(data, '-=attr');
+    if (deletedKeys.length) {
+      const names = new Set(deletedKeys.map(key => key.substring(2)));
+      const matches = key => names.has(key);
+      EmbeddedItemHelpers.removeMatchingKeys(temporaryItem.system, matches);
+      EmbeddedItemHelpers.removeMatchingKeys(realItem?.system, matches);
+    }
     // End legacy data cleanup.
 
     if (!realItem) {
@@ -290,32 +280,19 @@ export default class EmbeddedItemHelpers {
     return tempItem;
   }
 
-  // totally not ripped from phind telling me how to do this
-  static removeKeyFromObject(obj, keyToRemove) {
+  static removeMatchingKeys(obj, matches) {
+    if (obj === null || typeof obj !== 'object') return;
     for (const key of Object.keys(obj)) {
-      if (Object.hasOwn(obj, key)) {
-        if (key === keyToRemove) {
-          delete obj[key];
-        } else if (typeof obj[key] === 'object') {
-          EmbeddedItemHelpers.removeKeyFromObject(obj[key], keyToRemove);
-        }
-      }
+      if (matches(key)) delete obj[key];
+      else if (typeof obj[key] === 'object') EmbeddedItemHelpers.removeMatchingKeys(obj[key], matches);
     }
   }
 
-  // totally not ripped from phind telling me how to do this
-  static findKeysIncludingStringRecursively(obj, str) {
-    if (obj === null || typeof obj !== "object") return [];
-    let keys = [];
+  static findKeysIncludingStringRecursively(obj, str, keys = []) {
+    if (obj === null || typeof obj !== 'object') return keys;
     for (const key of Object.keys(obj)) {
-      if (Object.hasOwn(obj, key)) {
-        if (key.includes(str)) {
-          keys.push(key);
-        }
-        if (typeof obj[key] === 'object') {
-          keys = keys.concat(EmbeddedItemHelpers.findKeysIncludingStringRecursively(obj[key], str));
-        }
-      }
+      if (key.includes(str)) keys.push(key);
+      if (typeof obj[key] === 'object') EmbeddedItemHelpers.findKeysIncludingStringRecursively(obj[key], str, keys);
     }
     return keys;
   }

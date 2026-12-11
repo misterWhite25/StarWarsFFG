@@ -1,5 +1,5 @@
+import {formatQuantity} from './system-localization.mjs';
 const scope='starwarsffg',ledger='pilotagePayments',windows=new Map();
-const format={format:value=>Number(value).toLocaleString(game.i18n.lang,{maximumFractionDigits:2})};
 let queue=Promise.resolve();
 function guard(){if(!game.user.isGM)throw Error(game.i18n.localize("SWFFG.UI.Pilotage.GMOnlyPayments"));}
 function cents(value){
@@ -8,7 +8,7 @@ function cents(value){
  return Number.isFinite(n)&&n>=0&&Number.isSafeInteger(result)&&Math.abs(n*100-result)<0.00001?result:null;
 }
 const carried=actor=>cents(actor?.system.stats?.credits?.value);
-const money=value=>value===null?game.i18n.localize("SWFFG.UI.Pilotage.NotSpecified"):format.format(value/100)+' cr';
+const money=value=>value===null?game.i18n.localize("SWFFG.UI.Pilotage.NotSpecified"):formatQuantity(value/100)+' cr';
 function element(tag,css,text){const node=document.createElement(tag);if(css)node.className=css;if(text!==undefined)node.textContent=text;return node;}
 const receiptFor=(actor,id)=>actor.getFlag(scope,ledger)?.find(entry=>entry.id===id);
 

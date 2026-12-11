@@ -9,5 +9,20 @@ test('Assassin: frozen canonical title, exact eight career and four bonus skills
 test('English labels and skill localization use the actual configuration',async()=>{const h=await load(),fr=h.bookTreeContext(assassin,registry,{skills:{Melee:{label:'skillMelee'}},localize:k=>k==='skillMelee'?'Corps à corps':k}),en=(await load('en')).bookTreeContext(assassin,registry,{lang:'en'});assert.ok(fr.bonusSkills.includes('Corps à corps'));assert.equal(en.career,'Bounty Hunter');assert.equal(en.careerSkillsLabel,'Career Skills');assert.equal(en.bonusSkillsLabel,'Bonus Career Skills');assert.equal(en.presentationLabel,'Overview');});
 test('Activation is derived from the stored rule, unknown is not silently called active',async()=>{const h=await load();for(const activation of ['Passive','Passif',{value:'Passive'}])assert.equal(h.bookActivation({activation}).kind,'passive');for(const activation of ['Active (Incidental, Out of Turn)','Active (Maneuver)','Actif (Action)'])assert.equal(h.bookActivation({activation}).kind,'active');assert.equal(h.bookActivation({}).kind,'unknown');assert.equal((await load('en')).bookActivation({activation:'Passive'},'en').label,'Passive');});
 test('Imported actor copy resolves by source ID; unrelated and universal trees do not inherit actor career',async()=>{const h=await load();assert.equal(h.resolveBookTree({...assassin,name:'custom',flags:{},_stats:{compendiumSource:'Compendium.swffg-compendium-bilingual.en-talents.Item.4cd56bfd9b539bf2'}},registry).key,'specialization.assas');const unknown=h.bookTreeContext({name:'Custom',system:{careerSkills:{}},flags:{}},registry);assert.equal(unknown.name,'Custom');assert.equal(unknown.career,'Spécialisation');assert.equal(unknown.hasIllustration,false);});
-test('Template keeps all purchase and connection data, individual costs, fixed heading and illustrated separate overview',()=>{const s=fs.readFileSync(root+'templates/items/ffg-specialization-sheet.html','utf8');assert.match(s,/ffg-book-title/);assert.match(s,/ffg-book-cost[\s\S]*calculateSpecializationTalentCost key/);assert.match(s,/data-link-top="{{talent.links-top-1}}"/);assert.match(s,/name="data.talents.{{key}}.islearned"/);assert.match(s,/data-buy-action="specialization-upgrade"/);assert.match(s,/data-tab="overview"/);assert.match(s,/bookTree.illustration/);const header=s.slice(s.indexOf('<header'),s.indexOf('</header>'));assert.doesNotMatch(header,/enrichedDescription|popout-editor|<input/);});
+test('The sheet keeps the shared talent tree and a separate illustrated overview', () => {
+  const sheet = fs.readFileSync(root + 'templates/items/ffg-specialization-sheet.html', 'utf8');
+  const tree = fs.readFileSync(root + 'templates/parts/shared/ffg-specialization-tree.html', 'utf8');
+  assert.match(sheet, /ffg-specialization-tree.html/);
+  assert.doesNotMatch(sheet, /specialization-grid/);
+  assert.match(tree, /^<div class="talent-grid specialization-grid /);
+  assert.match(sheet, /ffg-book-title/);
+  assert.match(sheet, /data-tab="overview"/);
+  assert.match(sheet, /bookTree.illustration/);
+  assert.match(tree, /ffg-book-cost[\s\S]*calculateSpecializationTalentCost key/);
+  assert.match(tree, /data-link-top="{{talent.links-top-1}}"/);
+  assert.match(tree, /data-buy-talent/);
+  assert.match(tree, /data-manual-talent/);
+  const header = sheet.slice(sheet.indexOf('<header'), sheet.indexOf('</header>'));
+  assert.doesNotMatch(header, /enrichedDescription|popout-editor|<input/);
+});
 test('All 115 specializations have unique canonical IDs, Assassin references correct career and no document mutation is needed',()=>{assert.equal(registry.specializations.length,115);assert.equal(new Set(registry.specializations.map(r=>r.key)).size,115);const row=registry.specializations.find(r=>r.key==='specialization.assas');assert.equal(row.careers[0].key,'career.bounty-hunter');assert.deepEqual(row.bonusSkills.filter(x=>x!=='(none)'),['Melee','Stealth','Ranged: Heavy','Skulduggery']);});

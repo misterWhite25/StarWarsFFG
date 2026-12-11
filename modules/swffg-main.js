@@ -2,6 +2,8 @@ import {updateWizardPreview} from "./helpers/wizard-preview.mjs";
 import "./helpers/trombinoscope.mjs";
 import "./helpers/skill-hotbar.mjs";
 import './helpers/roll-requests.mjs';
+import {registerKitStockRequests} from './helpers/kit-workshop-stock.mjs';
+Hooks.once('ready', registerKitStockRequests);
 import {lazyApplication} from './helpers/lazy-application.mjs';
 import {registerVehicleMinionTokens} from './helpers/vehicle-minion-tokens.mjs';
 import {registerVehicleTokenArtwork} from './helpers/vehicle-token-artwork.mjs';
@@ -28,6 +30,8 @@ import "./helpers/vehicle-deck-icons.mjs";
 import "./helpers/vehicle-map-indicator.mjs";
 import "./helpers/system-controls.mjs";
 import "./helpers/sidebar-tab-layout.mjs";
+import {registerAdversaryEquipmentArtwork, syncAdversaryEquipmentArtwork} from './helpers/adversary-equipment-art.mjs';
+Hooks.once('init', registerAdversaryEquipmentArtwork);
 import { registerVehicleDirectory } from "./helpers/vehicle-directory.js";
 Hooks.once("init", registerVehicleDirectory);
 import { annotateNpcDirectory } from "./helpers/npc-directory-labels.js";
@@ -87,6 +91,7 @@ import {register_crew} from "./helpers/crew.js";
 // Import Dice Types
 import { createFFGMacro, updateMacro } from "./helpers/macros.js";
 import CompendiumBrowser from "./compendium/compendium-browser.js";
+Hooks.on('renderCompendium', CompendiumBrowser.addEquipmentGalleryControl);
 import FlagMigrationHelpers from "./helpers/flag-migration-helpers.js";
 import RollBuilderFFG from "./dice/roll-builder.js";
 import {migrateCrewRoleDefinitions} from './helpers/crew-role-migration.mjs';
@@ -236,6 +241,12 @@ Hooks.once("init", async function () {
   $("head").append('<link href="systems/starwarsffg/styles/v14-sheets.css" rel="stylesheet" type="text/css" media="all">');
   $("head").append('<link href="systems/starwarsffg/styles/space-chat.css" rel="stylesheet" type="text/css" media="all">');
   $("head").append('<link href="systems/starwarsffg/styles/character-creator.css" rel="stylesheet" type="text/css" media="all">');
+  for (const style of ["theme-dark", "equipment-dark", "market-dark"]) {
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = new URL("../styles/" + style + ".css", import.meta.url).href;
+    document.head.append(link);
+  }
 
   /**
    * Register default XP spend notification
@@ -1016,16 +1027,15 @@ Hooks.on("renderActorDirectory", (app, html) => {
 const openDataImporter=lazyApplication(()=>import('./importer/data-importer.js'));
 const openSWAImporter=lazyApplication(()=>import('./importer/swa-importer.js'));
 Hooks.on("renderCompendiumDirectory", (app, html, _data) => {
-  if (game.user.isGM) {
-    let div;
-    // Native DOM
-    div = document.createElement("div");
+  const footer = html.querySelector(".directory-footer");
+  if (!footer) return;
+  if (game.user.isGM && !footer.querySelector(".og-character-import")) {
+    const div = document.createElement("div");
     div.className = "og-character-import";
     div.innerHTML = `<hr><h4>${game.i18n.localize("SWFFG.UI.Root.Importers")}</h4>
     <button class="og-character" style="width:100%;margin-bottom:4px;">${game.i18n.localize("SWFFG.UI.Root.OggDudeImporter")}</button>
     <button class="swa-character" style="width:100%;margin-bottom:4px;">${game.i18n.localize("SWFFG.UI.Root.AdversariesImporter")}</button>`;
-    html.querySelector(".directory-footer")?.appendChild(div);
-    // add event handlers with addEventListener()
+    footer.append(div);
     div.querySelector(".og-character")?.addEventListener("click", (event) => {
       event.preventDefault();
       void openDataImporter(event);
@@ -1036,16 +1046,70 @@ Hooks.on("renderCompendiumDirectory", (app, html, _data) => {
     });
   }
 
-  const browserBtn = document.createElement("button");
-  browserBtn.type = "button";
-  browserBtn.className = "swffg-open-browser";
-  browserBtn.style.width = "100%";
-  browserBtn.innerHTML = `<i class="fas fa-book-open-reader"></i> ${game.i18n.localize("SWFFG.CompendiumBrowser.Open")}`;
-  browserBtn.addEventListener("click", (event) => {
-    event.preventDefault();
-    new CompendiumBrowser().render(true);
-  });
-  html.querySelector(".directory-footer")?.prepend(browserBtn);
+  let browserBtn = footer.querySelector(".swffg-open-browser");
+  if (!browserBtn) {
+    browserBtn = document.createElement("button");
+    browserBtn.type = "button";
+    browserBtn.className = "swffg-open-browser";
+    browserBtn.style.width = "100%";
+    browserBtn.innerHTML = `<i class="fas fa-book-open-reader"></i> ${game.i18n.localize("SWFFG.CompendiumBrowser.Open")}`;
+    browserBtn.addEventListener("click", (event) => {
+      event.preventDefault();
+      new CompendiumBrowser().render(true);
+    });
+    footer.prepend(browserBtn);
+  }
+
+  if (game.user.isGM && !footer.querySelector(".swffg-open-artwork-review")) {
+    const artworkButton = document.createElement("button");
+    artworkButton.type = "button";
+    artworkButton.className = "swffg-open-artwork-review";
+    artworkButton.style.width = "100%";
+    const icon = document.createElement("i");
+    icon.className = "fa-solid fa-images";
+    icon.setAttribute("aria-hidden", "true");
+    artworkButton.append(icon, " ", game.i18n.localize("SWFFG.UI.ArtworkReview.Title"));
+    artworkButton.addEventListener("click", async () => {
+      try {
+        const {openArtworkReview} = await import("./helpers/world-artwork-review.mjs");
+        await openArtworkReview();
+      } catch (error) {
+        ui.notifications.error(error.message);
+      }
+    });
+    browserBtn.after(artworkButton);
+
+    const syncButton = document.createElement('button');
+    syncButton.type = 'button';
+    syncButton.className = 'swffg-sync-adversary-artwork';
+    syncButton.style.width = '100%';
+    const syncLabel = 'SWFFG.UI.AdversaryArtworkSync.';
+    const syncIcon = document.createElement('i');
+    syncIcon.className = 'fa-solid fa-arrows-rotate';
+    syncIcon.setAttribute('aria-hidden', 'true');
+    syncButton.append(syncIcon, ' ', game.i18n.localize(syncLabel + 'Title'));
+    syncButton.addEventListener('click', async () => {
+      const cursorState = document.documentElement.classList;
+      const waiting = 'swffg-adversary-artwork-syncing';
+      if (cursorState.contains(waiting)) return;
+      cursorState.add(waiting);
+      syncButton.disabled = true;
+      syncButton.setAttribute('aria-busy', 'true');
+      try {
+        const result = await syncAdversaryEquipmentArtwork();
+        if (result) ui.notifications.info(game.i18n.format(syncLabel + 'Result', result));
+        else ui.notifications.warn(game.i18n.localize(syncLabel + 'Missing'));
+      } catch (error) {
+        console.error(error);
+        ui.notifications.error(game.i18n.localize(syncLabel + 'Failed'));
+      } finally {
+        cursorState.remove(waiting);
+        syncButton.removeAttribute('aria-busy');
+        syncButton.disabled = false;
+      }
+    });
+    artworkButton.after(syncButton);
+  }
 });
 
 // Update chat messages with dice images
@@ -1128,6 +1192,14 @@ async function migrateV14ActorSheets() {
     CONFIG.logger.log(`Migrated ${updates.length} Actor sheet override(s) to ApplicationV2`);
   }
 }
+
+// The Equipment module's market rules open an unclassified Foundry dialog.
+Hooks.on("renderDialogV2", dialog => {
+  if (dialog.title !== "Trouver des objets") return;
+  const table = dialog.element?.querySelector(".dialog-content > section > table");
+  if (table?.tBodies[0]?.rows[0]?.cells[0]?.textContent.trim() !== "0-1") return;
+  dialog.element.classList.add("ffg-dialog", "ffg-market-rules-dialog");
+});
 
 // Handle migration duties
 Hooks.once("ready", async () => {
@@ -1471,13 +1543,12 @@ Hooks.once("ready", async () => {
   // Display Destiny Pool
 
   // future functionality to allow multiple menu items to be passed to destiny pool
+  let groupManager;
   const defaultDestinyMenu = [
     {
       name: game.i18n.localize("SWFFG.GroupManager"),
       icon: '<i class="fas fa-users"></i>',
-      callback: () => {
-        new GroupManager().render(true);
-      },
+      callback: () => (groupManager ??= new GroupManager()).render({force: true}),
       minimumRole: CONST.USER_ROLES.GAMEMASTER,
     },
     {

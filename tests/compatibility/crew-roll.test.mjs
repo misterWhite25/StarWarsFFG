@@ -80,6 +80,19 @@ test('removing a crew member while an assignment is pending preserves both edits
   assert.deepEqual(roster.map(entry => entry.actor_id), ['g']);
 });
 
+async function loadCrewActorSheet(context, dice) {
+  const unused = {default: class {}};
+  return loadSystemModule('actors/actor-sheet-ffg.js', context, {
+    'data-models/system-data-models.js':{getSystemDataDefaults:()=>({})},
+    'applications/legacy-dialog-v2.js':{LegacyDialogV2:class{}}, 'popout-editor.js':unused,
+    'helpers/dice-helpers.js':dice,
+    'dice/pool.js':{DicePoolFFG:class{constructor(data){Object.assign(this,data);}}},
+    'actors/actor-ffg-options.js':unused, 'importer/import-helpers.js':unused, 'helpers/modifiers.js':unused,
+    'helpers/actor-helpers.js':{...unused,xpLogEarn(){},xpLogSpend(){}}, 'helpers/embeddeditem-helpers.js':unused,
+    'helpers/effects.js':{default:{transformEffects: effect => effect}}, 'helpers/item-pill-hover.js':{itemPillHover(){}}
+  });
+}
+
 test('the crew sheet rolls the assigned weapon with its malfunction setback and current gunner', async () => {
   const member = {actor_id:'a',role:'Gunner'};
   const gun = {type:'shipweapon',id:'laser',flags:{starwarsffg:{weaponCrew:{gunner:true}}}};
@@ -93,16 +106,9 @@ test('the crew sheet rolls the assigned weapon with its malfunction setback and 
   const context = vm.createContext({structuredClone, Hooks:{on(){},off(){},once(){}}, game:{actors,user:{isGM:true},
     settings:{get:()=>[]},i18n:{localize:key=>key}},foundry:{appv1:{sheets:{ActorSheet:class{}}},applications:{api:{ApplicationV2:class{},HandlebarsApplicationMixin:Base=>Base}}},
     ui:{notifications:{warn:key=>warnings.push(key)}}});
-  const unused = {default: class {}};
-  const mod = await loadSystemModule('actors/actor-sheet-ffg.js', context, {
-    'data-models/system-data-models.js':{getSystemDataDefaults:()=>({})},
-    'applications/legacy-dialog-v2.js':{LegacyDialogV2:class{}}, 'popout-editor.js':unused,
-    'helpers/dice-helpers.js':{default:{getModifiers:async p=>p,displayRollDialog:(...args)=>calls.push(args)},
-      get_dice_pool:(actor,_skill,p)=>{poolActors.push(actor);return p;}},
-    'dice/pool.js':{DicePoolFFG:class{constructor(data){Object.assign(this,data);}}},
-    'actors/actor-ffg-options.js':unused, 'importer/import-helpers.js':unused, 'helpers/modifiers.js':unused,
-    'helpers/actor-helpers.js':{...unused,xpLogEarn(){},xpLogSpend(){}}, 'helpers/embeddeditem-helpers.js':unused,
-    'helpers/effects.js':unused, 'helpers/item-pill-hover.js':{itemPillHover(){}}
+  const mod = await loadCrewActorSheet(context, {
+    default:{getModifiers:async p=>p,displayRollDialog:(...args)=>calls.push(args)},
+    get_dice_pool:(actor,_skill,p)=>{poolActors.push(actor);return p;},
   });
   const roll = mod.namespace.ActorSheetFFG.prototype.vehicleCrewGunneryRoll.bind({actor:ship},gun,'Gunnery',member);
   await roll();
@@ -144,4 +150,24 @@ test('the crew sheet rolls the assigned weapon with its malfunction setback and 
   await roll();
   assert.equal(calls.length,2);
   assert.equal(warnings.at(-1),'SWFFG.WeaponCrew.NoCrew');
+});
+
+test('viewing a ship retains crew whose token cannot be resolved by this client', async () => {
+  const crew = [{actor_id:'guest', actor_name:'Pilot', role:'Pilot', tokenUuid:'Scene.other.Token.guest'}];
+  let writes = 0;
+  const actor = {type:'vehicle', items:[], getRollData(){}, system:{attributes:{}, effects:[]},
+    getFlag:(_scope,key) => key === 'crew' ? crew : undefined,
+    setFlag(){writes++;}, unsetFlag(){writes++;}};
+  const context = vm.createContext({structuredClone, Hooks:{on(){}, off(){}, once(){}}, CONFIG:{FFG:{sheets:{defaultWidth:{}, defaultHeight:{}}}},
+    game:{settings:{get:()=>false}, i18n:{localize:key=>key}},
+    foundry:{utils:{deepClone:structuredClone}, appv1:{sheets:{ActorSheet:class{}}},
+      applications:{api:{ApplicationV2:class{}, HandlebarsApplicationMixin:Base=>Base}}}});
+  const mod = await loadCrewActorSheet(context, {default:{}, get_dice_pool:assert.fail});
+  const sheet = Object.create(mod.namespace.ActorSheetFFG.prototype);
+  Object.assign(sheet, {actor, object:actor, position:{}});
+  const data = await sheet.getData({});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(writes, 0);
+  assert.equal(data.crew[0].name, 'Pilot');
+  assert.equal(data.crew[0].roll, 'N/A');
 });

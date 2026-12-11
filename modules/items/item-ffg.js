@@ -4,6 +4,7 @@ import EffectHelpers from "../helpers/effects.js";
 import ItemBaseFFG from "./itembase-ffg.js";
 import PopoutEditor from "../popout-editor.js";
 import ModifierHelpers from "../helpers/modifiers.js";
+import {summarizeItemQualities} from '../helpers/item-view-data.mjs';
 import ItemHelpers from "../helpers/item-helpers.js";
 
 /**
@@ -77,7 +78,7 @@ export class ItemFFG extends ItemBaseFFG {
       const existingEffects = this.getEmbeddedCollection("ActiveEffect");
       // items are "created" when they are pulled from Compendiums, so don't duplicate Active Effects
       const inherentEffect = existingEffects.find(i => i.name === `(inherent)`);
-      if (!inherentEffect) {
+      if (!inherentEffect || options.strictMigration) {
         
         const effects = {
           name: `(inherent)`,
@@ -181,7 +182,11 @@ export class ItemFFG extends ItemBaseFFG {
 
         
         
-        await this.createEmbeddedDocuments("ActiveEffect", [effects]);
+        if (inherentEffect) {
+          await ModifierHelpers.restoreInherentChanges(inherentEffect, effects.changes, this.type);
+        } else {
+          await ModifierHelpers.createItemEffects(this, [effects], options.strictMigration);
+        }
       }
     }
   }
@@ -276,8 +281,7 @@ export class ItemFFG extends ItemBaseFFG {
           starwarsffg: {
             isCompendium: !!this.compendium,
             ffgUuid: this.parent?.system ? this.uuid : null,
-            ffgIsOwned: this.isEmbedded,
-            loaded: false
+            ffgIsOwned: this.isEmbedded
           }
         }
       });
@@ -528,11 +532,11 @@ export class ItemFFG extends ItemBaseFFG {
 
       if (data?.itemattachment?.length) {
         data.itemattachment.forEach((attachment) => {
-          totalHPUsed += attachment.system?.hardpoints?.value || 0;
+          totalHPUsed += Number(attachment.system?.hardpoints?.value) || 0;
         });
       }
 
-      data.hardpoints.current = data.hardpoints.value - totalHPUsed;
+      data.hardpoints.current = data.hardpoints.adjusted - totalHPUsed;
     }
 
     if (this.type === "forcepower") {
@@ -682,7 +686,7 @@ export class ItemFFG extends ItemBaseFFG {
     data.prettyDesc = await PopoutEditor.renderDiceImages(data.description, this.actor);
 
     if (["weapon", "armor", "armour", "shipweapon"].includes(this.type)) {
-      data.doNotSubmit = (await this.sheet.getData()).data.doNotSubmit;
+      data.doNotSubmit = {qualities: summarizeItemQualities(data)};
     }
 
     if (["talent"].includes(this.type) && data.longDesc) {

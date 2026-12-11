@@ -1,0 +1,15 @@
+<div class="characteristic-item flex-group-center">
+  <div class="characteristic ffg-equipment-stat" data-tooltip="{{hint}}">
+    <div class="characteristic-value">
+      <span class="ffg-equipment-stat-result" aria-label="{{hint}}">{{current}}</span>
+      {{#if editable}}
+        <input type="text" inputmode="numeric" name="{{name}}" value="{{base}}" data-dtype="Number"
+          aria-label="{{localize 'SWFFG.ItemStat.EditBase' stat=(localize label) base=base}}">
+      {{/if}}
+    </div>
+    {{#if showBadge}}
+      <span class="ffg-equipment-stat-badge" aria-hidden="true">{{badge}}</span>
+    {{/if}}
+  </div>
+  <div class="characteristic-label">{{localize label}}</div>
+</div>

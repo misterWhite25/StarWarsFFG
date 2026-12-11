@@ -131,7 +131,7 @@ export default class SignatureAbilities {
                 });
               }
             } catch {
-              CONFIG.logger.error(`Error importing record : `, data.name);
+              ImportHelpers.reportImportError(`Error importing record : `, data.name);
             }
           });
 
@@ -170,7 +170,11 @@ export default class SignatureAbilities {
                 },
               }
               
-              await careerItem.update(updateData);
+              if (ImportHelpers.replacement) {
+                ImportHelpers.replacement.updateCareer(careerItem._id, sigAbility._id, updateData.system.signatureabilities[sigAbility._id]);
+              } else {
+                await careerItem.update(updateData);
+              }
             }
           }
 
@@ -178,7 +182,7 @@ export default class SignatureAbilities {
             .width(`${Math.trunc((currentCount / totalCount) * 100)}%`)
             .html(`<span>${Math.trunc((currentCount / totalCount) * 100)}%</span>`);
         } catch (err) {
-          CONFIG.logger.error(`Error importing record : `, err);
+          ImportHelpers.reportImportError(`Error importing record : `, err);
         }
       });
 

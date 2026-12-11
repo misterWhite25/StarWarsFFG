@@ -1,8 +1,15 @@
 {{!-- Upgrades --}}
-<ul class="items">
+<ul class="items ffg-homestead-inventory ffg-homestead-upgrades">
   <li class="items-header flexrow">
     <div class="header-name">{{localize "SWFFG.HomesteadTabUpgrades"}}</div>
-    <div class="item-add homesteadupgrade"><i class="far fa-plus-square"></i></div>
+    <div class="item-controls">
+      {{#if editable}}
+      <button type="button" class="item-add homesteadupgrade"
+        title="{{localize 'SWFFG.Homestead.AddUpgrade'}}" aria-label="{{localize 'SWFFG.Homestead.AddUpgrade'}}">
+        <i class="fas fa-plus" aria-hidden="true"></i>
+      </button>
+      {{/if}}
+    </div>
   </li>
 
   <ul class="items-list">

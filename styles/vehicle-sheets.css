@@ -7,14 +7,6 @@
   border-color:var(--ffg-sheet-rule);
 }
 .application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet :is(.popout-editor,.vehicle-malfunction-description) {text-align:justify;}
-.application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet .header-fields .charname {
-  height:auto;margin:8px 0;padding:0;
-}
-.application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet .header-fields .charname input {
-  height:42px;margin:0;padding:0 0 6px;border:0;border-bottom:1px solid var(--ffg-sheet-rule);
-  background:transparent;color:var(--ffg-ink);font-family:var(--font-body,Arial,sans-serif);font-size:32px;font-weight:700;
-  text-align:left;line-height:36px;
-}
 .application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet .header-fields :is(.vehicle-img,.defense-group) {
   border:1px solid var(--ffg-stat-border);border-radius:8px;clip-path:none;
   background:var(--ffg-stat-surface);
@@ -88,6 +80,14 @@
 .application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet .ffg-vehicle-stat .ffg-vehicle-stat-values>label>input:not([type=hidden]) {
   width:calc(100% - 16px);margin:4px 8px 6px;
 }
+.application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet .ffg-vehicle-stat.fuel-card .ffg-vehicle-stat-values>label>input[type=number] {
+  width:calc(100% - 8px);margin-inline:4px;
+  font-size:17px;appearance:textfield;
+}
+.application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet .fuel-card input[type=number]::-webkit-inner-spin-button,
+.application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet .fuel-card input[type=number]::-webkit-outer-spin-button {
+  appearance:none;margin:0;
+}
 .application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet .ffg-vehicle-stat-values>label>span {
   margin:0;padding:3px 4px;border-top:1px solid var(--ffg-stat-border);
   background:var(--ffg-stat-footer);color:var(--ffg-stat-muted);font:400 10px/14px Roboto,sans-serif;text-align:center;
@@ -116,6 +116,7 @@
   border:2px solid var(--ffg-char-ring);border-top-color:var(--ffg-char-ring-accent);border-radius:50%;
   background:var(--ffg-char-circle);box-shadow:inset 0 0 0 3px var(--ffg-stat-surface);
 }
+.application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet .ffg-vehicle-hardpoints>label {position:relative;}
 .application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet .ffg-vehicle-stat:is(.simple,.single-value)>label>input[type=text] {
   width:50px;height:50px;margin:0;padding:0;border:0;border-radius:50%;
   background:transparent;color:var(--ffg-char-ink);font-size:26px;font-weight:600;line-height:50px;
@@ -140,8 +141,15 @@
 :is(body.theme-dark .application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet:not(.theme-light),.application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet.theme-dark) .sheet-body {background:#252f37;}
 :is(body.theme-dark .application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet:not(.theme-light),.application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet.theme-dark) .vehicle-img .profile-img[src*="/defaults/actors/"] {filter:brightness(.9);}
 
+:is(body.theme-dark .application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet:not(.theme-light),.application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet.theme-dark) .vehicle-owners-empty {color:var(--ffg-muted-ink);}
+:is(body.theme-dark .application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet:not(.theme-light),.application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet.theme-dark) .ffg-vehicle-stat input::placeholder {color:var(--ffg-stat-muted);opacity:1;}
+:is(body.theme-dark .application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet:not(.theme-light),.application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet.theme-dark) .ffg-vehicle-hardpoints .ffg-equipment-stat-badge {border-color:var(--ffg-char-ring);}
+:is(body.theme-dark .application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet:not(.theme-light),.application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet.theme-dark) .defense-img[src$="/shipdefence.png"] {
+  filter:contrast(0) brightness(1.75);
+  opacity:.9;
+}
+
 @container vehicle-sheet (max-width:640px) {
-  .application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet .header-fields .charname input {font-size:26px;height:34px;line-height:28px;}
   .application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet .vehicle-img .profile-img {height:80px;max-height:80px;}
   .application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet .ffg-vehicle-stat:is(.simple,.single-value) {padding-top:7px;}
   .application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet .ffg-vehicle-stat:is(.simple,.single-value)>label {width:42px;height:42px;margin-bottom:6px;}
@@ -168,3 +176,150 @@
 /* Built-in white silhouettes remain legible on both defense dial themes. */
 .application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet .defense-img[data-ffg-defense-icon]{filter:brightness(.28);opacity:.9}
 :is(body.theme-dark .application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet:not(.theme-light),.application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet.theme-dark) .defense-img[data-ffg-defense-icon]{filter:none}
+
+/* Full vehicle sheet: keep the component tables distinct within the same tab. */
+.application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet .tab.components.active {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  padding: 8px;
+}
+.application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet .tab.components > .ffg-vehicle-maintenance {
+  margin: 0;
+}
+.application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet .tab.components > :is(ul.items,[data-vehicle-passengers-sheet]:not(:empty)) {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--ffg-stat-border);
+  border-radius: 6px;
+  background: var(--ffg-stat-surface);
+}
+.application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet .tab.components > [data-vehicle-passengers-sheet]:empty {
+  display: none;
+}
+.application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet .tab.components > ul.items > .items-header {
+  align-items: center;
+  min-height: 34px;
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: 5px 5px 0 0;
+  line-height: 1.25;
+}
+.application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet .tab.components > ul.items > .items-header:only-child,
+.application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet .tab.components > ul.items:not(:has(.items-list > li)) > .items-header {
+  border-radius: 5px;
+  border-bottom: 0;
+}
+.application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet .tab.components :is(
+  ul.items > .items-header > div,
+  [data-vehicle-passengers-sheet] .ffg-deck-passengers-table thead th
+) {
+  font: 500 12px/1.4 Roboto, sans-serif;
+  text-shadow: none;
+}
+.application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet .tab.components :is(
+  ul.items > .items-header > .header-name,
+  [data-vehicle-passengers-sheet] .ffg-deck-passengers-table thead th:first-child
+) {
+  font-size: 14px;
+  font-weight: 700;
+}
+.application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet .tab.components > ul.items > .items-list {
+  margin: 0;
+  padding: 0;
+}
+.application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet .tab.components > ul.items .items-list > .item {
+  align-items: center;
+  min-height: 38px;
+  padding: 6px 10px;
+}
+.application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet .tab.components > ul.items .items-list > .item:last-child {
+  border-bottom: 0;
+}
+.application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet .tab.components .vehicle-crew-empty {
+  color: var(--ffg-stat-muted);
+}
+.application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet .tab.components .ffg-vehicle-table-add {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  min-width: 24px;
+  height: 24px;
+  min-height: 24px;
+  margin: 0 0 0 auto;
+  padding: 0;
+  line-height: 1;
+}
+.application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet .tab.components .ffg-vehicle-table-add i {
+  margin: 0;
+  font-size: 11px;
+}
+.application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet .tab.components > [data-vehicle-passengers-sheet] .ffg-deck-passengers-table {
+  margin: 0;
+  border: 0;
+}
+.application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet .tab.components > [data-vehicle-passengers-sheet] .ffg-deck-passengers-table th {
+  padding: 7px 10px;
+}
+.application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet .tab.components > [data-vehicle-passengers-sheet] .ffg-deck-passengers-table .ffg-deck-passengers-empty {
+  padding: 10px;
+  color: var(--ffg-stat-muted);
+}
+.application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet .tab.components > [data-vehicle-passengers-sheet] > .ffg-deck-drop {
+  margin: 8px;
+}
+
+.application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet .tab.components > ul.ffg-vehicle-kits-table :is(.items-header, .items-list > .item) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(6rem, 18%, 9rem) 80px;
+  align-items: center;
+  column-gap: 8px;
+  min-height: 32px;
+  padding-block: 3px;
+}
+.application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet .ffg-vehicle-kits-table .item-name {
+  display: block;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+.application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet .ffg-vehicle-kits-table .ffg-kit-slot-count {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet :is(.ffg-vehicle-kits-table, .ffg-vehicle-weapons-table) .items-list .item-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+  gap: 4px;
+  min-width: 0;
+  width: auto;
+  margin: 0;
+}
+.application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet :is(.ffg-vehicle-kits-table, .ffg-vehicle-weapons-table) .items-list .item-controls button {
+  width: auto;
+  min-height: 24px;
+  height: auto;
+  margin: 0;
+  padding: 2px 6px;
+  font-size: 11px;
+  line-height: 1.2;
+}
+.application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet :is(.ffg-vehicle-kits-table, .ffg-vehicle-weapons-table) .items-list .item-controls :is(.item-edit, .ffg-vehicle-component-modify, .ffg-vehicle-component-delete) {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+}
+.application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet :is(.ffg-vehicle-kits-table, .ffg-vehicle-weapons-table) .item-controls i { margin: 0; }
+.application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet .ffg-vehicle-weapons-table
+:is(.items-header > :last-child, .items-list .item-controls) {
+  min-width: 52px;
+}
+.application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet .ffg-vehicle-weapons-table .item-name {
+  line-height: 1.35;
+}

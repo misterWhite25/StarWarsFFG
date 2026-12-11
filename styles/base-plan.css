@@ -58,3 +58,227 @@
 .base-gallery-preview span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .base-gallery-tools { display: flex; gap: .4rem; justify-content: end; }
 .base-gallery-tools > :is(a, button) { display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; margin: 0; }
+
+/* Match the character and vehicle sheets when a base inherits the dark theme. */
+:is(body.theme-dark .application.starwarsffg.sheet.actor.v2.homestead:not(.theme-light), .application.starwarsffg.sheet.actor.v2.homestead.theme-dark) {
+  color: var(--ffg-ink);
+  scrollbar-color: var(--ffg-line) var(--ffg-window-background);
+
+  & > .window-header {
+    background: var(--ffg-panel);
+    border-bottom: 1px solid var(--ffg-sheet-rule);
+    color: var(--ffg-ink);
+  }
+
+  & .sheet-header .header-fields {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 1rem;
+    padding: .8rem 1rem;
+  }
+
+  & .sheet-header .homestead-img {
+    display: block;
+    width: clamp(68px, 12vmin, 104px);
+    height: clamp(68px, 12vmin, 104px);
+    padding: .4rem;
+    object-fit: contain;
+    background: var(--ffg-panel);
+    border: 1px solid var(--ffg-sheet-rule);
+    border-radius: 6px;
+  }
+
+  & .sheet-header .charname {
+    width: 100%;
+    margin: 0;
+  }
+
+  & .sheet-header .charname input {
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    margin: 0;
+    padding: .35rem .5rem;
+    color: var(--ffg-ink);
+    font: 700 clamp(21px, 4vw, 32px)/1.2 var(--font-body, sans-serif);
+    text-shadow: none;
+  }
+
+  & .sheet-header .charname input:disabled {
+    opacity: 1;
+    background: transparent;
+    border-color: transparent;
+  }
+
+  & .sheet-tabs a.item {
+    background: var(--ffg-sheet-blue);
+    color: var(--ffg-ink);
+  }
+
+  & .sheet-tabs a.item.active {
+    background: var(--ffg-sheet-burgundy);
+    color: var(--ffg-ink);
+  }
+
+  & .sheet-body.homestead {
+    min-height: 0;
+    padding: 0 .65rem .65rem;
+    border: 0;
+    background: transparent;
+    color: var(--ffg-ink);
+  }
+
+  & .sheet-body.homestead > .tab:not(.ffg-base-plan,.ffg-base-gallery) {
+    padding: 0;
+    min-height: 0;
+    height: auto;
+    background: transparent;
+    border: 0;
+  }
+
+  & .ffg-homestead-resources {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  }
+
+  & .ffg-homestead-card,
+  & .ffg-homestead-inventory,
+  & .ffg-basic-biography .biography-editor {
+    background: var(--ffg-panel);
+    border: 1px solid var(--ffg-sheet-rule);
+    border-radius: 5px;
+  }
+
+  & .ffg-homestead-card h3,
+  & .ffg-basic-biography > h3,
+  & .ffg-homestead-inventory > .items-header {
+    margin: 0;
+    padding: .45rem .65rem;
+    color: var(--ffg-table-heading-ink);
+    background: var(--ffg-table-heading);
+    border: 0;
+    border-bottom: 1px solid var(--ffg-table-heading-rule);
+    border-radius: 5px 5px 0 0;
+    text-shadow: none;
+  }
+
+  & .ffg-homestead-inventory {
+    padding: 0;
+    margin: 0;
+  }
+
+  & .ffg-homestead-inventory > .items-list {
+    padding: 0;
+    margin: 0;
+  }
+
+  & .ffg-homestead-inventory .items-list > .item {
+    padding: .25rem .65rem;
+    border-bottom-color: var(--ffg-sheet-rule);
+  }
+
+  & .ffg-homestead-inventory :is(.items-header,.items-list > .item) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(4.5rem, 18%) 4.5rem;
+    gap: .45rem;
+    align-items: center;
+  }
+
+  & .ffg-homestead-upgrades :is(.items-header,.items-list > .item) {
+    grid-template-columns: minmax(0, 1fr) 4.5rem;
+  }
+
+  & .ffg-homestead-inventory :is(.item-quantity,.items-header > div:nth-child(2):not(.item-controls)) {
+    text-align: center;
+    justify-content: center;
+  }
+
+  & .ffg-homestead-inventory .item-controls {
+    display: flex;
+    min-width: 0;
+    justify-content: end;
+    gap: .3rem;
+  }
+
+  & .ffg-homestead-inventory .item-add {
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    min-height: 24px;
+    height: 24px;
+    padding: 0;
+    margin: 0;
+  }
+
+  & :is(.ffg-homestead-inventory .item-add, .ffg-basic-biography [data-popout-editor]) {
+    background: var(--ffg-input);
+    border: 1px solid var(--ffg-line);
+    color: var(--ffg-ink);
+  }
+
+  & :is(.ffg-homestead-inventory .item-add, .ffg-basic-biography [data-popout-editor]):is(:hover, :focus-visible) {
+    background: var(--ffg-accent-surface);
+    border-color: var(--ffg-link);
+  }
+
+  & .ffg-basic-biography .biography-editor {
+    border-top: 0;
+    border-radius: 0 0 5px 5px;
+  }
+
+  & .ffg-homestead-card input:disabled {
+    opacity: 1;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Shared plan and gallery panels also appear on vehicle sheets. */
+:is(body.theme-dark .application.starwarsffg:not(.theme-light), .application.starwarsffg.theme-dark) :is(.sheet-body > .ffg-base-plan, .sheet-body > .ffg-base-gallery) {
+  color: var(--ffg-ink);
+  background: var(--ffg-panel);
+  border: 1px solid var(--ffg-line);
+  border-radius: 5px;
+
+  & .plan-actions {
+    padding-bottom: .65rem;
+    border-bottom: 1px solid var(--ffg-line);
+  }
+
+  & .base-gallery-grid {
+    margin: .65rem 0 0;
+  }
+
+  & .base-gallery-grid > li {
+    padding: .45rem;
+    background: var(--ffg-input);
+    border-color: var(--ffg-line);
+  }
+
+  & .base-gallery-preview {
+    color: var(--ffg-link);
+  }
+
+  & .base-gallery-preview img,
+  & figure > img {
+    border-radius: 3px;
+  }
+
+  & :is(.plan-actions > a, .plan-actions > button, .base-gallery-tools > a, .base-gallery-tools > button, [data-gallery="upload"]) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .35rem;
+    color: var(--ffg-ink);
+    background: var(--ffg-input);
+    border: 1px solid var(--ffg-line);
+    border-radius: 4px;
+    font-family: var(--font-body, sans-serif);
+    text-decoration: none;
+  }
+
+  & :is(.plan-actions > a, .plan-actions > button, .base-gallery-tools > a, .base-gallery-tools > button, [data-gallery="upload"]):is(:hover, :focus-visible, [aria-pressed="true"]) {
+    color: var(--ffg-ink);
+    background: var(--ffg-accent-surface);
+    border-color: var(--ffg-link);
+  }
+}

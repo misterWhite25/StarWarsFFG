@@ -1,4 +1,6 @@
-import {prepareLegacySheetContext, revealSheetFrame} from '../applications/legacy-sheet-layout.js';
+import {openKitWorkshop} from '../helpers/kit-workshop-catalogue.js';
+import {isCompendiumDocument, prepareLegacySheetContext, revealSheetFrame} from '../applications/legacy-sheet-layout.js';
+import {installBookTreeConnections} from '../helpers/book-tree-presentation.js';
 import { activateSheetPortrait, activateEquipmentImagePreview } from "../helpers/sheet-portrait.js";
 import { ItemSheetFFG } from "./item-sheet-ffg.js";
 
@@ -10,6 +12,10 @@ export class ItemSheetFFGV2 extends HandlebarsApplicationMixin(ItemSheetV2) {
   static DEFAULT_OPTIONS = {
     classes: ["starwarsffg", "sheet", "item", "v2", "themed"],
     editable: true,
+    actions: {
+      ffgKitCatalogue: ItemSheetFFGV2.kitCatalogueAction,
+      ffgEditWeaponDescription: ItemSheetFFGV2.editWeaponDescription,
+    },
     position: { width: 550, height: 650 },
     window: { resizable: true },
     form: {
@@ -47,7 +53,7 @@ export class ItemSheetFFGV2 extends HandlebarsApplicationMixin(ItemSheetV2) {
   }
 
   get isEditable() {
-    return super.isEditable && !this.item.flags.readonly && this.options.editable !== false;
+    return !isCompendiumDocument(this.item) && super.isEditable && !this.item.flags.readonly && this.options.editable !== false;
   }
 
   *_headerControlButtons() {
@@ -67,6 +73,9 @@ export class ItemSheetFFGV2 extends HandlebarsApplicationMixin(ItemSheetV2) {
 
   _getHeaderControls() {
     const controls = super._getHeaderControls();
+    if (isCompendiumDocument(this.document)) {
+      return controls.filter(({action}) => !["configureSheet", "configureOwnership"].includes(action));
+    }
     controls.unshift({
       action: "ffgSheetOptions",
       icon: "fas fa-wrench",
@@ -75,6 +84,40 @@ export class ItemSheetFFGV2 extends HandlebarsApplicationMixin(ItemSheetV2) {
       onClick: () => this.sheetoptions?.handler(),
     });
     return controls;
+  }
+
+  _getFrameButtons(options) {
+    const buttons = super._getFrameButtons(options);
+    if (this.isEditable && this.item.isOwner && ["weapon", "shipweapon", "armour"].includes(this.item.type)) {
+      buttons.push({action: "ffgKitCatalogue", icon: "fa-solid fa-toolbox", label: "SWFFG.KitWorkshop.FindKits"});
+    }
+    return buttons;
+  }
+
+  static async editWeaponDescription() {
+    if (!this.isEditable || !this.item.isOwner || !["weapon", "shipweapon"].includes(this.item.type)) return;
+    try {
+      const {default: PopoutEditor} = await import('../popout-editor.js');
+      await new PopoutEditor(this.item, {
+        name: "system.description",
+        title: game.i18n.format("SWFFG.Editor.ForField", {
+          name: this.item.name,
+          label: game.i18n.localize("SWFFG.TabDescription"),
+        }),
+        width: 540,
+        height: 420,
+      }).render(true);
+    } catch (error) {
+      ui.notifications.error(error.message);
+    }
+  }
+
+  static async kitCatalogueAction() {
+    try {
+      await openKitWorkshop(this);
+    } catch (error) {
+      ui.notifications.error(error.message);
+    }
   }
 
   _configureRenderParts(options) {
@@ -87,9 +130,38 @@ export class ItemSheetFFGV2 extends HandlebarsApplicationMixin(ItemSheetV2) {
     return prepareLegacySheetContext(this, options, ItemSheetFFG.prototype.getData);
   }
 
+  _preSyncPartState(partId, newElement, priorElement, state) {
+    super._preSyncPartState(partId, newElement, priorElement, state);
+    if (partId !== 'sheet' || this.item.type !== 'specialization') return;
+    state.ffgActiveTab = this._sheetTab ?? priorElement.querySelector('.sheet-body > .tab.active[data-tab]')?.dataset.tab
+      ?? newElement.querySelector('.sheet-tabs [data-tab]')?.dataset.tab;
+    state.scrollPositions.unshift(['', priorElement.scrollTop, priorElement.scrollLeft]);
+
+    const focus = priorElement.querySelector(':focus');
+    const control = ['data-manual-talent', 'data-link-existing-talent', 'data-buy-talent'].find(attribute => focus?.hasAttribute(attribute));
+    const key = focus?.closest('.specialization-talent')?.id;
+    if (control && key) state.focus = `#${CSS.escape(key)} [${control}]`;
+  }
+
+  _syncPartState(partId, newElement, priorElement, state) {
+    // Foundry restores scroll before the legacy tab controller binds.
+    if (partId === 'sheet' && state.ffgActiveTab) {
+      for (const tab of newElement.querySelectorAll('.sheet-body > .tab[data-tab], .sheet-tabs [data-tab]')) {
+        tab.classList.toggle('active', tab.dataset.tab === state.ffgActiveTab);
+      }
+    }
+    super._syncPartState(partId, newElement, priorElement, state);
+  }
+
+  _replaceHTML(result, content, options) {
+    super._replaceHTML(result, content, options);
+    if (result.sheet && this.item.type === 'specialization') installBookTreeConnections(this);
+  }
+
   async _renderFrame(options) {
     const frame=await super._renderFrame(options);
     frame.classList.add('ffg-sheet-pending');
+    frame.classList.toggle('ffg-compendium-preview', isCompendiumDocument(this.item));
     frame.classList.toggle('ffg-specialization-tree',this.item.type==='specialization');
     return frame;
   }
@@ -105,13 +177,15 @@ export class ItemSheetFFGV2 extends HandlebarsApplicationMixin(ItemSheetV2) {
     await super._onRender(context, options);
     activateSheetPortrait(this);
     activateEquipmentImagePreview(this);
-    if(['talent','specialization'].includes(this.item.type)){const {annotateTalentMechanisms}=await import('../helpers/talent-summary.js');annotateTalentMechanisms(this);}
+    if (this.item.type === 'talent' || (this.item.type === 'specialization' && this.item.actor?.isOwner)) {
+      const {annotateTalentMechanisms} = await import('../helpers/talent-summary.js');
+      annotateTalentMechanisms(this);
+    }
     this.element?.classList?.toggle('ffg-specialization-tree', this.item.type === 'specialization');
     this.element?.classList?.toggle('ffg-book-editing', this.item.type === 'specialization' && this.isEditable && context.data?.isEditing === true);
     const html = $(this.element);
     ItemSheetFFG.prototype._activateFFGListeners.call(this, html);
     this._activateLegacyTabs(html);
-    if(this.item.type==='specialization'){const {installBookTreeConnections}=await import('../helpers/book-tree-presentation.js');installBookTreeConnections(this);}
   }
 
   _activateLegacyTabs(html) {

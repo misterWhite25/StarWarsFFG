@@ -1,4 +1,34 @@
 import {isInventoryEquipment,isPossession,possessionUpdate,possessionData} from './inventory-location.js';
+import {applyDocumentBatch} from './document-batch.mjs';
+
+const transfersInProgress = new Set();
+
+export async function transferInventoryEquipment(sheet, drag) {
+  const destination = sheet.actor;
+  const scene = drag.sceneId ? game.scenes.get(drag.sceneId) : game.scenes.current;
+  const source = drag.tokenId ? scene?.tokens.get(drag.tokenId)?.actor : game.actors.get(drag.actorId);
+  if (!sheet.isEditable || !destination.isOwner || destination.pack || !source?.isOwner || source.pack) return false;
+  if (source.uuid === destination.uuid) return false;
+
+  const item = source.items.get(drag.data?._id);
+  if (!isInventoryEquipment(item)) throw Error(game.i18n.localize('SWFFG.UI.Equipment.ItemMissing'));
+  if (transfersInProgress.has(item.uuid)) return false;
+  transfersInProgress.add(item.uuid);
+  try {
+    const data = item.toObject();
+    data._id = foundry.utils.randomID();
+    const rejected = () => game.i18n.localize('SWFFG.UI.Equipment.TransferNotSaved');
+    await applyDocumentBatch([
+      {action: 'create', documentName: 'Item', parent: destination, data: [data], keepId: true, keepEmbeddedIds: true},
+      {action: 'delete', documentName: 'Item', parent: source, ids: [item.id]},
+    ], rejected);
+    if (!destination.items.has(data._id) || source.items.has(item.id)) throw Error(rejected());
+    return true;
+  } finally {
+    transfersInProgress.delete(item.uuid);
+  }
+}
+
 const allowed=sheet=>sheet.isEditable&&sheet.actor.isOwner&&sheet.actor.verifyEditModeIsNotEnabled();
 export async function moveInventoryEquipment(sheet,itemId,stored){
  if(!allowed(sheet))return false;

@@ -39,6 +39,17 @@ export function changeDestinyPool(lightDelta, darkDelta, roll) {
   });
 }
 
+export function setDestinyPoolSide(side, value) {
+  return serial(async () => {
+    if (!game.user.isGM) throw Error(game.i18n.localize("SWFFG.UI.Talent.DestinyGMRequired"));
+    if (!["light", "dark"].includes(side) || !Number.isSafeInteger(value) || value < 0) {
+      throw Error(game.i18n.localize("SWFFG.GroupOverview.InvalidDestiny"));
+    }
+    const before = readPool();
+    await writePool(before, {...before, [side]: value});
+  });
+}
+
 export async function reserveTalentDestiny(pool) {
   if (!["light", "dark"].includes(pool)) throw Error(game.i18n.localize("SWFFG.UI.Talent.DestinyChoosePool"));
   const light = pool === "light" ? -1 : 1;

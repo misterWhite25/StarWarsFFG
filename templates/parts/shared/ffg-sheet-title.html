@@ -1,0 +1,7 @@
+<div class="ffg-sheet-title{{#if plain}} ffg-sheet-title-plain{{/if}}">
+  <h1 class="ffg-sheet-title-text">{{documentName}}</h1>
+  {{#if editable}}
+    <input class="ffg-sheet-title-input" type="text" name="name" value="{{documentName}}"
+      aria-label="{{localize labelKey}}" placeholder="{{localize labelKey}}">
+  {{/if}}
+</div>

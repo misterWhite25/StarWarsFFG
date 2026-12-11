@@ -7,3 +7,20 @@ test('linked identical tokens retain separate effects instead of summing them',(
 test('explicit token sheet only displays that token effects',()=>{const a=actor([{id:'a',subjectUuid:'Token.a',state:'pending',boost:1},{id:'b',subjectUuid:'Token.b',state:'pending',boost:2}]);const tokens=['a','b'].map(id=>({uuid:'Token.'+id,name:'PNJ',actor:a}));assert.deepEqual(collectSkillModifiers(a,{tokens,subjectUuid:'Token.b'}).pending.map(e=>e.id),['b']);});
 test('other actors are excluded and reasons and skill restrictions are preserved',()=>{const a=actor([{id:'a',subjectUuid:'Token.a',state:'pending',boost:1,skill:'Medicine',reason:'Aide'}]);const tokens=[{uuid:'Token.a',name:'A',actor:a},{uuid:'Token.b',name:'B',actor:{uuid:'Actor.b',getFlag:()=>[{id:'wrong',subjectUuid:'Token.b',state:'pending',boost:9}]}}];const result=collectSkillModifiers(a,{tokens});assert.equal(result.pending.length,1);assert.equal(result.pending[0].reason,'Aide');assert.equal(result.pending[0].skill,'Medicine');});
 test('consumed or removed effects disappear on the next collection',()=>{let entries=[{id:'a',subjectUuid:'Token.a',state:'pending',setback:2}];const a=actor(entries),tokens=[{uuid:'Token.a',name:'A',actor:a}];assert.equal(collectSkillModifiers(a,{tokens}).pending.length,1);entries[0].state='used';assert.equal(collectSkillModifiers(a,{tokens}).pending.length,0);});
+
+test('a scene with linked and synthetic tokens resolves only matching actors and reads shared flags once', () => {
+  let reads = 0;
+  const a = {id:'a', uuid:'Actor.a', getFlag(){reads++;return [
+    {id:'first', subjectUuid:'Token.a', state:'pending', boost:1},
+    {id:'second', subjectUuid:'Token.a', state:'pending', boost:2},
+  ];}};
+  const tokens = [
+    {uuid:'Token.a', name:'Guard', actorId:'a', actor:a},
+    {uuid:'Token.b', name:'Guard', actorId:'a', actor:a},
+    {uuid:'Token.other', actorId:'b', get actor(){assert.fail('Unrelated actor was resolved');}},
+    {uuid:'Token.clone', name:'Guard', actorId:'a', actor:{uuid:'Scene.s.Token.clone.Actor.a'}},
+  ];
+  const pending = collectSkillModifiers(a, {tokens}).pending;
+  assert.equal(reads, 1);
+  assert.deepEqual(pending.map(entry => [entry.id, entry.tokenLabel]), [['first','Guard · 1'],['second','Guard · 1']]);
+});

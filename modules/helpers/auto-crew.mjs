@@ -47,7 +47,7 @@ export async function completeAutoCrew(vehicle,options={}){
         const actor=await Actor.create({name:vehicle.name+' - '+label,type,folder:folder.id,
           img:station.kind==='astromech'?'icons/svg/cog.svg':'systems/starwarsffg/images/defaults/actors/'+type+'.png',system,
           ownership:{default:0},prototypeToken:{actorLink:false,disposition},
-          flags:{[scope]:{loaded:true,campOverride:disposition,automaticStats:{enabled:false},autoCrew:{version:AUTO_CREW_VERSION,vehicleUuid:vehicle.uuid,station:station.key,kind:station.kind,quality:options.quality??'standard'}}}
+          flags:{[scope]:{campOverride:disposition,automaticStats:{enabled:false},autoCrew:{version:AUTO_CREW_VERSION,vehicleUuid:vehicle.uuid,station:station.key,kind:station.kind,quality:options.quality??'standard'}}}
         });
         if(!actor)throw Error(tr('CreationFailed'));created.push(actor);
         const role=['engineer','operator'].includes(station.kind)?tr('Role.'+station.kind):station.role;

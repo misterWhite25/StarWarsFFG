@@ -1,3 +1,4 @@
+import {loadSystemModule} from '../load-system-module.mjs';
 import {systemI18n} from '../system-i18n.mjs';
 const frI18n=await systemI18n('fr');
 import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import {readFile} from 'node:fs/promises';
@@ -12,7 +13,8 @@ async function fixture({ids=['a','b','c'],before=()=>{},during=()=>{},afterMessa
  const helper=new vm.SourceTextModule(await readFile(new URL('../../modules/helpers/initiative-participants.js',import.meta.url),'utf8'),{context});await helper.link(()=>{});await helper.evaluate();
  const crewRoles=new vm.SourceTextModule(await readFile(new URL('../../modules/helpers/crew-role-definitions.mjs',import.meta.url),'utf8'),{context});await crewRoles.link(()=>{});await crewRoles.evaluate();
  const module=new vm.SourceTextModule(await readFile(new URL('../../modules/combat-ffg.js',import.meta.url),'utf8'),{context});
- await module.link(spec=>{if(spec.includes('crew-role-definitions'))return crewRoles;if(spec.includes('initiative-participants'))return helper;let values=spec.includes('integrated-crew')?{resolveCrewActor:member=>collection.get(typeof member==='string'?member:member?.actor_id)?.actor??null}:spec.includes('legacy-dialog')?{LegacyDialogV2:class{constructor(opts){config=opts}render(){open()}}}:spec.includes('chat')?{getMessageMode:()=> 'public'}:{DicePoolFFG:pool,RollFFG:roll};return new vm.SyntheticModule(Object.keys(values),function(){for(const [k,v]of Object.entries(values))this.setExport(k,v)},{context});});await module.evaluate();
+ const journal=await loadSystemModule('helpers/journal.js',context);
+ await module.link(spec=>{if(spec.endsWith('/journal.js'))return journal;if(spec.includes('crew-role-definitions'))return crewRoles;if(spec.includes('initiative-participants'))return helper;let values=spec.includes('integrated-crew')?{resolveCrewActor:member=>collection.get(typeof member==='string'?member:member?.actor_id)?.actor??null}:spec.includes('legacy-dialog')?{LegacyDialogV2:class{constructor(opts){config=opts}render(){open()}}}:spec.includes('chat')?{getMessageMode:()=> 'public'}:{DicePoolFFG:pool,RollFFG:roll};return new vm.SyntheticModule(Object.keys(values),function(){for(const [k,v]of Object.entries(values))this.setExport(k,v)},{context});});await module.evaluate();
  const combat=new module.namespace.CombatFFG();Object.assign(combat,{combatants:collection,combatant:collection.get('a'),turns:[...collection.values()],_getInitiativeFormula:()=> 'Vigilance',updateEmbeddedDocuments:async(_type,updates)=>writes.push(...updates),update:async change=>turns.push(change.turn)});
  const pending=combat.rollInitiative(ids);
  if(prepareInitiativeParticipants(combat,ids).selected.length){await opened;await before(collection);await config.buttons[cancel?'two':'one'].callback();}

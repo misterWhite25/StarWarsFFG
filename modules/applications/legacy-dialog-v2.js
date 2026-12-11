@@ -18,7 +18,7 @@ export class LegacyDialogV2 extends DialogV2 {
 
     super({
       ...options,
-      classes: [...new Set([...(options.classes ?? []).filter(c => !["theme-dark", "theme-light"].includes(c)), "themed"])],
+      classes: [...new Set([...(options.classes ?? []).filter(c => !["theme-dark", "theme-light"].includes(c)), "ffg-dialog", "themed"])],
       window: {
         ...(options.window ?? {}),
         title: config.title ?? options.title ?? "",

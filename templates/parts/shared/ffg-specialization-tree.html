@@ -23,7 +23,15 @@
                   {{#if (or talent.islearned talent.automatic)}}checked{{/if}}
                   {{#unless (or talent.canPurchase talent.islearned)}}disabled{{/unless}} {{#if talent.automatic}}disabled{{/if}}>
               {{else}}
-              <input type="checkbox" class="{{#if talent.isConflictTalent}}conflict{{/if}}" name="data.talents.{{key}}.islearned" data-dtype="Boolean" {{#if (or talent.islearned talent.automatic)}}checked{{/if}} {{#if (and ../isOwned (not ../canEditOwnedTree))}}disabled{{/if}}>
+                {{#if ../ownedTalentTree}}
+                  {{#if (and ../manualTalentEdit talent.name (not talent.automatic))}}
+                    <input type="checkbox" data-manual-talent aria-label="{{talent.name}}" {{checked talent.islearned}}>
+                  {{else if (or talent.islearned talent.automatic)}}
+                    <i class="fa-solid fa-check" title="{{localize 'SWFFG.Advancement.TalentLearned'}}" aria-label="{{localize 'SWFFG.Advancement.TalentLearned'}}"></i>
+                  {{/if}}
+                {{else}}
+                  <input type="checkbox" class="{{#if talent.isConflictTalent}}conflict{{/if}}" name="data.talents.{{key}}.islearned" data-dtype="Boolean" {{checked talent.islearned}}>
+                {{/if}}
               {{/if}}
               {{#if talent.isConflictTalent}}
                 <div class="conflict"></div>
@@ -31,14 +39,14 @@
             </div>
             <div class="talent-name {{#if (ne talent.name '')}}talent-modifiers{{/if}}" data-name="{{talent.name}}">
               {{talent.displayName}}{{#if talent.textVerified}} <i class="fa-solid fa-circle-check ffg-text-verified-icon" data-tooltip="{{localize 'SWFFG.Talent.TextVerifiedHint'}}" aria-label="{{localize 'SWFFG.Talent.TextVerified'}}"></i>{{/if}}
-              {{#unless ../wizardTree}}
-              <a class="talent-action" data-itemid="{{key}}">
-                {{#if talent.canBuy}}
-                <i class="fa-regular fa-circle-up ffg-purchase" data-buy-action="specialization-upgrade" data-cost="{{calculateSpecializationTalentCost key}}" data-base-item-name="{{../item.name}}" data-upgrade-name="{{ talent.name }}" data-upgrade-id="{{ key }}"></i>
-                {{/if}}
-              </a>
-              {{/unless}}
             </div>
+            {{#if talent.canLinkExisting}}
+              <button type="button" class="ffg-existing-talent-link" data-link-existing-talent
+                title="{{localize 'SWFFG.Advancement.TalentLinkTitle' name=talent.name}}"
+                aria-label="{{localize 'SWFFG.Advancement.TalentLinkTitle' name=talent.name}}">
+                <i class="fa-solid fa-link" aria-hidden="true"></i>
+              </button>
+            {{/if}}
           </div>
           <div class="talent-body">
             <div class="popout-editor" data-target="data.talents.{{key}}.description" data-label="{{talent.name}}">
@@ -59,7 +67,17 @@
             {{/unless}}
           </div>
         </div>
-        <span class="ffg-book-cost talent-{{talent.bookActivation.kind}}">{{localize 'SWFFG.Cost'}} {{calculateSpecializationTalentCost key}} {{localize 'SWFFG.DescriptionXP'}}</span>
+        <div class="ffg-talent-node-cost">
+          {{#if talent.canBuy}}
+            <button type="button" class="ffg-book-cost talent-{{talent.bookActivation.kind}}" data-buy-talent
+              aria-label="{{localize 'SWFFG.Advancement.TalentBuy' cost=(calculateSpecializationTalentCost key)}}"
+              {{#if talent.purchaseBlocked}}disabled title="{{localize 'SWFFG.Advancement.TalentPrerequisite'}}"{{/if}}>
+              {{localize 'SWFFG.Advancement.TalentCost' cost=(calculateSpecializationTalentCost key)}}
+            </button>
+          {{else}}
+            <span class="ffg-book-cost talent-{{talent.bookActivation.kind}}">{{localize 'SWFFG.Advancement.TalentCost' cost=(calculateSpecializationTalentCost key)}}</span>
+          {{/if}}
+        </div>
         {{#unless ../wizardTree}}
         <div class="talent-connections">
           <div class="talent-connection-point-top">

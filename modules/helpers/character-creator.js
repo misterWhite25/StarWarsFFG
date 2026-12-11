@@ -1,3 +1,4 @@
+import {compendiumIndexLoader} from './compendium-index-loader.mjs';
 import { LegacyDialogV2 } from "../applications/legacy-dialog-v2.js";
 import { ItemSheetFFGV2 } from "../items/item-sheet-ffg-v2.js";
 import { observeBookTree, observeForceTree, prepareBookForceUpgrades, prepareBookTalents } from './wizard-book-trees.mjs';
@@ -77,6 +78,23 @@ const CORE_MOTIVATION_CATALOGUE = {
   Faith: {page: 107, entries: ['NaturalWorld', 'GoodnessOfPeople', 'FriendsAndFamily', 'CosmicForce', 'ScienceAndReason', 'JediCode', 'ImperialRule', 'Rebellion', 'ReligiousCode', 'Nothing']},
 };
 
+// Suggestions only need a name, description and stable selection key for the list.
+function suggestedItem(type, name, system) {
+  const source = {_id: foundry.utils.randomID(), name, type, img: 'icons/svg/book.svg', system};
+  return {uuid: 'Item.' + source._id, name, system, suggestedSource: source};
+}
+
+function selectCreationItem(option, copy = false) {
+  if (option?.suggestedSource) return new Item(foundry.utils.deepClone(option.suggestedSource), {temporary: true});
+  return copy ? new Item(option.toObject(), {temporary: true}) : option;
+}
+
+function countStartingRanks(choices, skills = {}) {
+  const ranks = Object.fromEntries(Object.keys(skills).map(skill => [skill, 0]));
+  for (const skill of choices) ranks[skill] = (Object.hasOwn(ranks, skill) ? ranks[skill] : 0) + 1;
+  return ranks;
+}
+
 function speciesPortrait(species) {
   const src = species?.img?.trim();
   if (!src || /(?:^|\/)icons\/svg\/(?:mystery-man|item-bag)\.svg(?:[?#].*)?$/i.test(src)) return null;
@@ -123,7 +141,40 @@ const gearTypeLabels = {
   all: 'SWFFG.ModTypeAll',
   mount: 'SWFFG.CharacterCreator.tables.labels.Mount',
 };
+const GEAR_CELL_TEMPLATE = 'systems/starwarsffg/templates/wizards/char_creator/gear-cell.html';
 const gearNumberFields = ['price', 'damage', 'crit', 'rarity', 'encumbrance', 'hardpoints', 'defence', 'soak'];
+const gearSummaryFields = [...gearNumberFields, 'skill', 'range', 'type', 'itemmodifier'];
+const gearIndexFields = ['type', 'img', ...gearSummaryFields.map(field => 'system.' + field)];
+
+async function wizardGearEntries(pack) {
+  const index = await compendiumIndexLoader.index(pack, gearIndexFields);
+  const entries = Array.from(index);
+  const requiredByType = new Map();
+  const translated = game.babele?.translatedCompendiumFor?.(pack.collection);
+  const needsDocument = entries.filter(entry => {
+    const schema = CONFIG.Item.dataModels[entry.type]?.schema.fields;
+    if (!schema || !entry.system) return true;
+    // A translated index can retain original nested quality names and descriptions.
+    if (translated && Object.values(entry.system.itemmodifier ?? {}).some(mod => mod?.name)) return true;
+    if (!requiredByType.has(entry.type)) {
+      requiredByType.set(entry.type, gearSummaryFields.filter(field => schema[field]?.required));
+    }
+    // Older packs can depend on document defaults or numeric normalization.
+    if (requiredByType.get(entry.type).some(field => entry.system[field] == null
+      || (gearNumberFields.includes(field) && !Object.hasOwn(entry.system[field], 'value')))) return true;
+    return gearNumberFields.some(field => {
+      const value = entry.system[field]?.value;
+      return value != null && !Number.isSafeInteger(value);
+    });
+  });
+  const prepared = new Map(needsDocument.map(entry => [entry._id, null]));
+  if (prepared.size) {
+    const items = await pack.getDocuments({_id__in: [...prepared.keys()]});
+    for (const item of items) prepared.set(item.id, item);
+  }
+  return entries.map(entry => prepared.has(entry._id) ? prepared.get(entry._id) : {...entry, pack: pack.collection}).filter(Boolean);
+}
+
 const gearModifierLabels = {
   'add boost mod': 'SWFFG.ModTypeAddBoost',
   'add setback mod': 'SWFFG.ModTypeAddSetback',
@@ -133,7 +184,11 @@ const gearModifierLabels = {
 function gearIdentity(item) {
   const img = item.img?.trim();
   const genericImage = /(?:\/defaults\/(?:items\/)?(?:weapon|armor|armour|gear|attachment|itemmodifier)(?:-steelers)?\.[\w]+|\bicons\/svg\/(?:mystery-man|item-bag|sword)\.svg)(?:[?#].*)?$/i;
-  return {portrait: img && !genericImage.test(img) ? img : null, icon: gearIcons[item.type] ?? gearIcons.gear};
+  return {
+    portrait: img && !genericImage.test(img) ? img : null,
+    icon: gearIcons[item.type] ?? gearIcons.gear,
+    linkIcon: CONFIG.Item.typeIcons?.[item.type] ?? CONFIG.Item.sidebarIcon,
+  };
 }
 
 function gearNumber(value, format) {
@@ -160,6 +215,49 @@ function gearTableRow(item, format) {
       return {name, description: quality.system?.description};
     }),
   };
+}
+
+// Sorting and searching use data for the whole catalogue. Only visible rows need the rich cells.
+function wizardGearColumns(availableCredits, gearCell) {
+  const renderCell = data => gearCell(data, {allowProtoPropertiesByDefault: true});
+  const numberColumn = (field, className = '') => ({
+    data: 'numbers.' + field, className: ('wizard-gear-number ' + className).trim(), type: 'num',
+    render: (value, purpose) => {
+      if (purpose === 'sort' || purpose === 'type') return value.order;
+      if (purpose === 'display' && field === 'damage' && value.order === '') {
+        return `<span class="wizard-gear-missing" title="${foundry.utils.escapeHTML(game.i18n.localize('SWFFG.UI.Actor.CreationNotSpecified'))}">-</span>`;
+      }
+      return value.label;
+    },
+  });
+  const textColumn = (data, className) => ({
+    data, className, type: 'string',
+    render: (value, purpose) => purpose === 'display' ? foundry.utils.escapeHTML(value) : value,
+  });
+  return [
+    {data: 'item.type', visible: false, type: 'string'},
+    {
+      data: null, orderable: false, searchable: false, type: 'string', className: 'wizard-gear-controls',
+      render: (_value, purpose, {item}) => purpose === 'display'
+        ? renderCell({purchaseControl: true, item, affordable: creationGearCost(item) <= availableCredits})
+        : '',
+    },
+    {
+      data: 'item.name', type: 'string',
+      render: (name, purpose, row) => purpose === 'display' ? renderCell(row) : name,
+    },
+    numberColumn('price', 'wizard-gear-price'), numberColumn('damage'), numberColumn('crit'),
+    numberColumn('rarity'), numberColumn('encumbrance'), numberColumn('hardpoints'),
+    textColumn('skill', 'wizard-gear-skill'), textColumn('range', 'wizard-gear-range'),
+    {
+      data: 'qualities', type: 'string',
+      render: (qualities, purpose) => {
+        if (purpose === 'display') return qualities.length ? renderCell({qualityList: qualities}) : '';
+        return qualities.map(quality => quality.name).join(' ');
+      },
+    },
+    numberColumn('defence'), numberColumn('soak'), textColumn('type', 'wizard-gear-type'),
+  ];
 }
 
 export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) {
@@ -189,7 +287,8 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
       template: 'systems/starwarsffg/templates/wizards/char_creator/tabs/motivation.html'
     },
     gear: {
-      template: 'systems/starwarsffg/templates/wizards/char_creator/tabs/gear.html'
+      template: 'systems/starwarsffg/templates/wizards/char_creator/tabs/gear.html',
+      templates: [GEAR_CELL_TEMPLATE],
     },
     review: {
       template: 'systems/starwarsffg/templates/wizards/char_creator/tabs/review.html'
@@ -470,7 +569,7 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
         ]) {
           this.createStepSelect(section, selectId, background[key]?.uuid, ({value}) => {
             const item = items.find(option => option.uuid === value) ?? null;
-            background[key] = item;
+            background[key] = selectCreationItem(item);
             section.querySelector(descriptionId).textContent = item?.system.description ?? '';
           });
         }
@@ -489,7 +588,7 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
           const item = choices.find(option => option.uuid === select.value);
           if (!item || add.disabled) return;
           add.disabled = true;
-          this.data.selected.obligations.push(new Item(item.toObject(), {temporary: true}));
+          this.data.selected.obligations.push(selectCreationItem(item, true));
           await this.render({force: true});
         });
         on('change', '.wizard-starting-trait-edit', event => {
@@ -526,7 +625,7 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
         on('click', '.motivation-refund', this.handleMotivationRefund);
         break;
       case 'gear':
-        this.createGearTable(section);
+        this.createGearTable(section, context, await foundry.applications.handlebars.getTemplate(GEAR_CELL_TEMPLATE));
         on('click', '.credit-spend', this.handleCreditPurchase);
         on('click', '.credit-refund', this.handleCreditRefund);
         break;
@@ -551,8 +650,8 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
     on('click', '[data-action="skill-control"]', this.handleSkillModify);
     const skillRows = section.querySelectorAll('.skill');
     if (skillRows.length && this.tempActor) {
-      const data = foundry.utils.deepClone(this.tempActor.system);
-      for (const row of skillRows) await DiceHelpers.addSkillDicePool({data}, row);
+      const skillData = {data: this.tempActor.system};
+      for (const row of skillRows) await DiceHelpers.addSkillDicePool(skillData, row);
     }
   }
 
@@ -578,8 +677,7 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
     }
   }
 
-  createGearTable(section) {
-    const applyDefaultFilter = !this.stepTableStates.has('buy_gear');
+  createGearTable(section, {gearCatalogue, availableCredits}, gearCell) {
     const categories = [
       {label: 'SWFFG.ItemsWeapons', type: 'weapon', className: 'weapon', columns: [3, 4, 5, 6, 7, 8, 9, 10, 11]},
       {label: 'SWFFG.ItemsArmor', type: 'armour', className: 'armor', columns: [3, 6, 7, 8, 11, 12, 13]},
@@ -591,9 +689,15 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
       table.buttons('.wizard-gear-category').active(false).nodes().attr('aria-pressed', 'false');
       table.button(selector).active(true).node().attr('aria-pressed', 'true');
     };
+    const defaultCategory = categories[0];
+    const columns = wizardGearColumns(availableCredits, gearCell);
+    for (let i = 3; i < columns.length; i++) columns[i].visible = defaultCategory.columns.includes(i);
     const table = this.createStepTable(section, 'buy_gear', {
+      data: gearCatalogue,
+      columns,
+      deferRender: true,
       autoWidth: false,
-      columnDefs: [{visible: false, targets: 0}],
+      searchCols: [{search: defaultCategory.type}],
       layout: {topStart: {buttons: categories.map(({label, type, icon = gearIcons[type], className, columns}) => ({
         text: `<i class="fa-solid ${icon}" aria-hidden="true"></i> ${foundry.utils.escapeHTML(game.i18n.localize(label))}`,
         className: `wizard-gear-category ${className}`,
@@ -606,11 +710,8 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
         },
       }))}},
     });
-    if (applyDefaultFilter) table.buttons('.weapon').trigger();
-    else {
-      const selected = categories.find(category => category.type === table.column(0).search());
-      if (selected) activateCategory(table, '.' + selected.className);
-    }
+    const selected = categories.find(category => category.type === table.column(0).search());
+    if (selected) activateCategory(table, '.' + selected.className);
   }
 
   async loadStepCatalogue(step) {
@@ -643,41 +744,45 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
     const step = this.tabGroups.primary;
     await this.loadStepCatalogue(step);
 
-    context.availableBackgrounds = this.compendiumData['availableBackgrounds'];
-    context.reviewBackgrounds = Object.values(this.data.selected.background).filter(Boolean);
-    context.startingBonusesRadio = this.startingBonusForHTML();
-    context.creationRules = CONFIG.FFG.characterCreator?.rules;
-    context.startingTraitGroups = this.compendiumData.startingTraitGroups;
     if (step === 'background') {
+      context.availableBackgrounds = this.compendiumData.availableBackgrounds;
+      context.startingBonusesRadio = this.startingBonusForHTML();
+      context.creationRules = CONFIG.FFG.characterCreator?.rules;
+      context.startingTraitGroups = this.compendiumData.startingTraitGroups;
       context.startingTraits = this.data.selected.obligations.map(item => {
         const group = STARTING_TRAIT_GROUPS.find(({type, subtype}) =>
           item.system.type === type && (!subtype || item.system.subtype === subtype));
         return {item, label: group?.label ?? 'SWFFG.DescriptionMorality'};
       });
     }
-    context.availableSpecies = this.compendiumData.availableSpecies ?? [];
-    context.speciesPortraits = Object.fromEntries(
-      context.availableSpecies.map(species => [species.uuid, speciesPortrait(species)]),
-    );
-    context.availableCareers = this.compendiumData.availableCareers ?? [];
-    context.filteredSpecializations = this.data.available.specializations;
-    if (step === 'specialization') {
-      context.specializationTalents = Object.fromEntries(context.filteredSpecializations.map(item => [
-        item.uuid, specializationTalentList(item, game.i18n.lang),
-      ]));
+    if (step === 'species') {
+      context.availableSpecies = this.compendiumData.availableSpecies ?? [];
+      context.speciesPortraits = Object.fromEntries(
+        context.availableSpecies.map(species => [species.uuid, speciesPortrait(species)]),
+      );
     }
-    context.careerSkillLabels = Object.fromEntries(
-      [...context.availableCareers, ...context.filteredSpecializations].map(item => {
-        const skills = Object.values(item.system.careerSkills ?? {})
-          .filter(skill => typeof skill === 'string')
-          .map(skill => skill.trim())
-          .filter(skill => skill && skill.toLowerCase() !== '(none)')
-          .map(skill => game.i18n.localize(CONFIG.FFG.skills[skill]?.label ?? skill));
-        return [item.uuid, skills.join(', ')];
-      }),
-    );
-    context.availableMotivations = this.compendiumData['availableMotivations'];
+    if (step === 'career' || step === 'specialization') {
+      context.availableCareers = this.compendiumData.availableCareers ?? [];
+      context.filteredSpecializations = this.data.available.specializations;
+      if (step === 'specialization') {
+        context.specializationTalents = Object.fromEntries(context.filteredSpecializations.map(item => [
+          item.uuid, specializationTalentList(item, game.i18n.lang),
+        ]));
+      }
+      const catalogue = step === 'career' ? context.availableCareers : context.filteredSpecializations;
+      context.careerSkillLabels = Object.fromEntries(
+        catalogue.map(item => {
+          const skills = Object.values(item.system.careerSkills ?? {})
+            .filter(skill => typeof skill === 'string')
+            .map(skill => skill.trim())
+            .filter(skill => skill && skill.toLowerCase() !== '(none)')
+            .map(skill => game.i18n.localize(CONFIG.FFG.skills[skill]?.label ?? skill));
+          return [item.uuid, skills.join(', ')];
+        }),
+      );
+    }
     if (step === 'motivation') {
+      context.availableMotivations = this.compendiumData.availableMotivations;
       const types = new Set(context.availableMotivations.map(item => item.system.type));
       const configuredTypes = Object.values(CONFIG.FFG.characterCreator.motivationTypes);
       context.motivationTypes = Object.fromEntries([...types].map(type => {
@@ -687,21 +792,19 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
       context.selectedMotivationUuids = Object.fromEntries(this.data.selected.motivations.map(({item}) => [item.uuid, true]));
     }
     context.tempActor = this.tempActor;
-    const characteristicPurchases = this.data.purchases.xp.characteristics;
-    context.characteristicRows = Object.entries(this.tempActor?.system.characteristics ?? {}).map(([id, stat]) => ({
-      id,
-      label: game.i18n.localize(CONFIG.FFG.characteristics[id]?.label ?? id),
-      value: stat.value,
-      canIncrease: stat.value < CREATION_CHARACTERISTIC_MAX,
-      canDecrease: characteristicPurchases.some(purchase => purchase.key === id && purchase.value === stat.value),
-    }));
+    if (step === 'xp_spend') {
+      const characteristicPurchases = this.data.purchases.xp.characteristics;
+      context.characteristicRows = Object.entries(this.tempActor?.system.characteristics ?? {}).map(([id, stat]) => ({
+        id,
+        label: game.i18n.localize(CONFIG.FFG.characteristics[id]?.label ?? id),
+        value: stat.value,
+        canIncrease: stat.value < CREATION_CHARACTERISTIC_MAX,
+        canDecrease: characteristicPurchases.some(purchase => purchase.key === id && purchase.value === stat.value),
+      }));
+    }
     if (this.tempActor && ['career', 'specialization', 'xp_spend'].includes(step)) {
-      const skillData = foundry.utils.deepClone(
-        this.tempActor.system
-      );
-      context.skillsList = this.tempActor.sheet._createSkillColumns({data: skillData});
+      context.skillsList = this.tempActor.sheet._createSkillColumns({data: this.tempActor.system});
       context.actor = this.tempActor;
-
     }
     const xp = this.calcXp();
     context.totalXp = xp.total;
@@ -710,10 +813,7 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
     const credits = this.calcCredits();
     if (step === 'gear') {
       const format = new Intl.NumberFormat(game.i18n.lang);
-      context.gearCatalogue = (this.compendiumData.items ?? []).map(item => ({
-        ...gearTableRow(item, format),
-        affordable: creationGearCost(item) <= credits.available,
-      }));
+      context.gearCatalogue = (this.compendiumData.items ?? []).map(item => gearTableRow(item, format));
       context.purchasedGear = this.data.purchases.credits.map(purchase => ({
         item: purchase.item,
         ...gearIdentity(purchase.item),
@@ -732,55 +832,22 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
     const obligationLabels = {morality:"SWFFG.DescriptionMorality",duty:"SWFFG.DescriptionDuty",obligation:"SWFFG.DescriptionObligation"};
     context.obligationLabel = obligationLabels[obligation.key] ? game.i18n.localize(obligationLabels[obligation.key]) : obligation.key;
 
-    // include career / specialization career ranks
-    let combinedPurchases = {};
-    if (this.tempActor) {
-      combinedPurchases = Object.fromEntries(
-        Object.keys(this.tempActor.system.skills).map(key => [key, 0])
-      ); // default to 0 as 0 is not > undefined (for use in the template)
+    if (step === 'career' || step === 'specialization') {
+      context[step + 'Keys'] = Object.values(this.data.selected[step]?.system.careerSkills ?? {});
+      context[step + 'SkillPurchases'] = countStartingRanks(this.data.selected[step + 'CareerSkillRanks']);
+      context.startingRanks = this.getStartingRanks();
     }
-    const careerPurchases = {};
-    const specializationPurchases = {};
-    for (const skillName of this.data.selected.careerCareerSkillRanks) {
-      // add to career purchases
-      if (!Object.keys(careerPurchases).includes(skillName)) {
-        careerPurchases[skillName] = 0;
-      }
-      careerPurchases[skillName]++;
-      combinedPurchases[skillName] = (combinedPurchases[skillName] ?? 0) + 1;
-    }
-    for (const skillName of this.data.selected.specializationCareerSkillRanks) {
-      // add to career purchases
-      if (!Object.keys(specializationPurchases).includes(skillName)) {
-        specializationPurchases[skillName] = 0;
-      }
-      specializationPurchases[skillName]++;
-      combinedPurchases[skillName] = (combinedPurchases[skillName] ?? 0) + 1;
-    }
-    context.careerSkillPurchases = careerPurchases;
-    context.specializationSkillPurchases = specializationPurchases;
-    context.combinedPurchases = combinedPurchases;
-    context.reviewStartingRanks = Object.entries(combinedPurchases).filter(([, ranks]) => ranks > 0).map(([skill, ranks]) => ({
-      name: game.i18n.localize(CONFIG.FFG.skills[skill]?.label ?? skill),
-      ranks,
-    }));
-
-    const careerKeys = [];
-    const specializationKeys = [];
-    if (this.data.selected.career?.system?.careerSkills) {
-      for (const skillName of Object.values(this.data.selected.career.system.careerSkills)) {
-        careerKeys.push(skillName);
-      }
-    }
-    if (this.data.selected.specialization?.system?.careerSkills) {
-      for (const skillName of Object.values(this.data.selected.specialization.system.careerSkills)) {
-        specializationKeys.push(skillName);
-      }
-    }
-    context.careerKeys = careerKeys;
-    context.specializationKeys = specializationKeys;
-    context.startingRanks = this.getStartingRanks();
     if (step !== 'xp_spend' && step !== 'review') return context;
+    const selected = this.data.selected;
+    const ranks = countStartingRanks([...selected.careerCareerSkillRanks, ...selected.specializationCareerSkillRanks], this.tempActor?.system.skills);
+    if (step === 'review') {
+      context.reviewBackgrounds = Object.values(selected.background).filter(Boolean);
+      context.reviewStartingRanks = Object.entries(ranks).filter(([, value]) => value > 0).map(([skill, ranks]) => ({
+        name: game.i18n.localize(CONFIG.FFG.skills[skill]?.label ?? skill), ranks,
+      }));
+    } else {
+      context.combinedPurchases = ranks;
+    }
     const specializations = this.ownedSpecializations();
     const draftSpecializations = specializations.map(item => this.prepareDraftTree(item));
     if (step === 'xp_spend') {
@@ -857,27 +924,13 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
       ...this.getSources('item').map(source => source.trim()).filter(Boolean),
       'swffg-compendium-bilingual-steelers-equipment.en-items',
     ]);
-    const preparedItems = [];
     const maxRarity = game.settings.get("starwarsffg", "maxRarity");
     const allowRestricted = game.settings.get("starwarsffg", "allowRestricted");
-
-    for (const source of sources) {
-      const pack = game.packs.get(source);
-      if (!pack) {
-        continue;
-      }
-      const items = await pack.getDocuments();
-      for (const item of items) {
-        if (item.system?.rarity?.value > maxRarity || (!allowRestricted && item.system?.rarity?.isrestricted)) {
-          // do not include items disallowed by the GM
-          continue;
-        }
-        item.pill = await foundry.applications.ux.TextEditor.enrichHTML(item?.link);
-        preparedItems.push(item);
-      }
-    }
-
-    return preparedItems;
+    const packs = Array.from(sources, source => game.packs.get(source))
+      .filter(pack => pack?.visible && pack.documentName === 'Item');
+    const indexes = await Promise.all(packs.map(wizardGearEntries));
+    return indexes.flat().filter(item => !(item.system.rarity?.value > maxRarity)
+      && (allowRestricted || !item.system.rarity?.isrestricted));
   }
 
   async getConfiguredCreationItems(type) {
@@ -906,17 +959,11 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
         const label = `SWFFG.CharacterCreator.background.Suggestion.${key}`;
         const name = game.i18n.localize(`${label}.Name`);
         if (selected?.name === name) return selected;
-        return new Item({
-          _id: foundry.utils.randomID(),
-          name,
-          type: 'background',
-          img: 'icons/svg/book.svg',
-          system: {
-            type: types[0],
-            description: game.i18n.localize(`${label}.Description`),
-            metadata: {sources: [game.i18n.format('SWFFG.CharacterCreator.background.Suggestion.Source', {page})]},
-          },
-        }, {temporary: true});
+        return suggestedItem('background', name, {
+          type: types[0],
+          description: game.i18n.localize(`${label}.Description`),
+          metadata: {sources: [game.i18n.format('SWFFG.CharacterCreator.background.Suggestion.Source', {page})]},
+        });
       });
       return [group, suggestions];
     }));
@@ -928,16 +975,10 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
     const groups = STARTING_TRAIT_GROUPS.map(({key, type, subtype, label}) => {
       const matches = items.filter(item => item.system.type === type && (!subtype || item.system.subtype === subtype));
       const prefix = `SWFFG.CharacterCreator.StartingTraits.${key}`;
-      const catalogue = matches.length ? matches : game.i18n.localize(`${prefix}.Options`).split('|').map(name => new Item({
-        _id: foundry.utils.randomID(),
-        name,
-        type: 'obligation',
-        img: 'icons/svg/book.svg',
-        system: {
-          type, subtype: subtype ?? '', magnitude: 0,
-          metadata: {sources: [game.i18n.localize(`${prefix}.Source`)]},
-        },
-      }, {temporary: true}));
+      const catalogue = matches.length ? matches : game.i18n.localize(`${prefix}.Options`).split('|').map(name => suggestedItem('obligation', name, {
+        type, subtype: subtype ?? '', magnitude: 0,
+        metadata: {sources: [game.i18n.localize(`${prefix}.Source`)]},
+      }));
       return {label, items: catalogue};
     });
     const morality = items.filter(item => item.system.type === 'morality' &&
@@ -958,19 +999,19 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
     ])];
     const species = [];
     const seen = new Set();
-    const addSpecies = async item => {
+    const addSpecies = item => {
       if (item.type !== "species" || (item.uuid && seen.has(item.uuid))) return;
       if (item.uuid) seen.add(item.uuid);
-      item.pill = await foundry.applications.ux.TextEditor.enrichHTML(item?.link);
+      item.pill = item.toAnchor().outerHTML;
       species.push(item);
     };
 
     for (const source of sources) {
       const pack = game.packs.get(source);
       if (!pack) continue;
-      for (const item of await pack.getDocuments()) await addSpecies(item);
+      for (const item of await pack.getDocuments({type: 'species'})) addSpecies(item);
     }
-    for (const item of game.items.filter(i => i.type === "species")) await addSpecies(item);
+    for (const item of game.items.filter(i => i.type === "species")) addSpecies(item);
     return species;
   }
 
@@ -980,7 +1021,7 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
    */
   async getAvailableCareers() {
     const careers = await advancementCatalogue('career', 'careerCompendiums');
-    for (const item of careers) item.pill = await foundry.applications.ux.TextEditor.enrichHTML(item.link);
+    for (const item of careers) item.pill = item.toAnchor().outerHTML;
     return careers;
   }
 
@@ -991,9 +1032,7 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
   async getAvailableMotivations() {
     const items = await this.getConfiguredCreationItems('motivation');
     if (items.length || this.data.selected.rules !== 'fad') {
-      await Promise.all(items.map(async item => {
-        item.pill = await foundry.applications.ux.TextEditor.enrichHTML(item.link);
-      }));
+      for (const item of items) item.pill = item.toAnchor().outerHTML;
       return items;
     }
 
@@ -1003,17 +1042,11 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
         const name = game.i18n.localize(`${label}.Name`);
         const selected = this.data.selected.motivations.find(({item}) => item.system.type === type && item.name === name);
         if (selected) return selected.item;
-        return new Item({
-          _id: foundry.utils.randomID(),
-          name,
-          type: 'motivation',
-          img: 'icons/svg/book.svg',
-          system: {
-            type,
-            description: game.i18n.localize(`${label}.Description`),
-            metadata: {sources: [game.i18n.format('SWFFG.CharacterCreator.Motivation.Core.Source', {page})]},
-          },
-        }, {temporary: true});
+        return suggestedItem('motivation', name, {
+          type,
+          description: game.i18n.localize(`${label}.Description`),
+          metadata: {sources: [game.i18n.format('SWFFG.CharacterCreator.Motivation.Core.Source', {page})]},
+        });
       }));
   }
 
@@ -1171,7 +1204,7 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
     for (const specData of careerSpecializations(selectedCareer)) {
       const specItem = specData.source ? await fromUuid(specData.source) : game.items.get(specData.id);
       if (specItem) {
-        specItem.pill = await foundry.applications.ux.TextEditor.enrichHTML(specItem?.link);
+        specItem.pill = specItem.toAnchor().outerHTML;
         this.data.available.specializations.push(specItem);
       }
     }
@@ -1861,7 +1894,7 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
     const item = this.compendiumData.availableMotivations.find(option => option.uuid === uuid);
     if (!item) return ui.notifications.warn(game.i18n.localize('SWFFG.UI.Actor.WizardMotivationNotFound'));
     if (this.data.selected.motivations.some(choice => choice.item.uuid === uuid)) return;
-    this.data.selected.motivations.push({item});
+    this.data.selected.motivations.push({item: selectCreationItem(item)});
     await this.showCharacterStatusShim();
   }
 
@@ -2056,6 +2089,10 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
       }
     }
 
+    await newActor.setFlag('starwarsffg', 'startingSkillRanks', {
+      career: this.data.selected.careerCareerSkillRanks,
+      specialization: this.data.selected.specializationCareerSkillRanks,
+    });
     const speciesResult = await this._syncWizardSpecies(newActor);
     if (["blocked", "choices-required"].includes(speciesResult?.status)) {
       // Leave the wizard open; never present this partially built actor as complete.

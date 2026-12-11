@@ -3,6 +3,7 @@
   <header class="sheet-header">
     <div id="actor-id" data-actor="{{actor._id}}" style="display: none;"></div>
     <div class="header-fields">
+      {{> "systems/starwarsffg/templates/parts/shared/ffg-sheet-title.html" documentName=actor.name labelKey="SWFFG.VehicleName" editable=editable}}
       <div class="grid grid-2col">
         <div class="block-background vehicle-img" style="min-height: 200px; min-width: 280px;">
           <div class="profile-block">
@@ -38,18 +39,19 @@
           {{/if}}
         </div>
       </div>
-
-      <div class="container">
-        <div class="container flex-group-center item-name">
-          <h1 class="charname"><input name="name" type="text" value="{{actor.name}}" placeholder="{{localize 'SWFFG.VehicleName'}}" /></h1>
-        </div>
-      </div>
       {{#if limited}}{{else}}
 <section class="ffg-vehicle-stats ffg-vehicle-technical ffg-vehicle-dashboard-row dashboard-row-1"><div class="ffg-vehicle-stat-grid">
 <article class="ffg-vehicle-stat simple"><h3>{{localize "SWFFG.VehicleArmor"}}</h3><label><input type="text" name="data.stats.armour.value" value="{{data.stats.armour.value}}" data-dtype="Number" aria-label="{{localize "SWFFG.VehicleArmor"}}" {{#if disabled}}disabled{{/if}}/></label></article>
 <article class="ffg-vehicle-stat simple"><h3>{{localize "SWFFG.VehicleSilhouette"}}</h3><label><input type="text" name="data.stats.silhouette.value" value="{{data.stats.silhouette.value}}" data-dtype="Number" aria-label="{{localize "SWFFG.VehicleSilhouette"}}" {{#if disabled}}disabled{{/if}}/></label></article>
 <article class="ffg-vehicle-stat simple"><h3>{{localize "SWFFG.VehicleHandling"}}</h3><label><input type="text" name="data.stats.handling.value" value="{{data.stats.handling.value}}" data-dtype="Number" aria-label="{{localize "SWFFG.VehicleHandling"}}" {{#if disabled}}disabled{{/if}}/></label></article>
-<article class="ffg-vehicle-stat technical-card single-value"><h3>{{localize "SWFFG.VehicleHardPoints"}}</h3><label><input type="text" name="data.stats.customizationHardPoints.value" value="{{data.stats.customizationHardPoints.value}}" data-dtype="Number" aria-label="{{localize "SWFFG.VehicleHardPoints"}}" {{#if disabled}}disabled{{/if}}/></label></article>
+<article class="ffg-vehicle-stat technical-card single-value ffg-vehicle-hardpoints">
+  <h3>{{localize "SWFFG.VehicleHardPoints"}}</h3>
+  <label {{#if disabled}}data-tooltip="{{vehicleHardpoints.hint}}"{{/if}}>
+    <input type="text" name="data.stats.customizationHardPoints.value" value="{{data.stats.customizationHardPoints.value}}" data-dtype="Number"
+      {{#if disabled}}aria-label="{{vehicleHardpoints.hint}}" disabled{{else}}aria-label="{{localize "SWFFG.VehicleHardPoints"}}"{{/if}}/>
+    <small class="ffg-equipment-stat-badge" aria-hidden="true">{{vehicleHardpoints.total}}</small>
+  </label>
+</article>
 <article class="ffg-vehicle-stat technical-card single-value"><h3>{{localize "SWFFG.VehiclePassengerCapacity"}}</h3><label><input type="text" name="data.stats.passengerCapacity.value" value="{{data.stats.passengerCapacity.value}}" data-dtype="Number" aria-label="{{localize "SWFFG.VehiclePassengerCapacity"}}" {{#if disabled}}disabled{{/if}}/></label></article>
 </div></section>
 <section class="ffg-vehicle-stats ffg-vehicle-technical ffg-vehicle-dashboard-row dashboard-row-2"><div class="ffg-vehicle-stat-grid">
@@ -95,7 +97,7 @@
 </article>
 <article class="ffg-vehicle-stat technical-card fuel-card"><h3>{{localize 'SWFFG.UI.Actor.Fuel'}}</h3><div class="ffg-vehicle-stat-values">
 <label><span>{{localize 'SWFFG.Threshold'}}</span><input type="number" min="0" step="any" name="flags.starwarsffg.fuelCapacity" value="{{vehicleFuel.max}}" aria-label="{{localize 'SWFFG.UI.Actor.FuelCapacity'}}" {{#if disabled}}disabled{{/if}}/></label>
-<label><span>{{localize 'SWFFG.Current'}}</span><input type="number" min="0" max="{{vehicleFuel.max}}" step="any" name="vehicleFuelCurrent" value="{{vehicleFuel.current}}" aria-label="{{localize 'SWFFG.UI.Actor.FuelCurrent'}}" placeholder="0" {{#unless canEditConsumableStock}}disabled{{/unless}}/></label>
+<label><span>{{localize 'SWFFG.Current'}}</span><input type="number" min="0" max="{{vehicleFuel.max}}" step="any" name="vehicleFuelCurrent" value="{{vehicleFuel.currentInput}}" aria-label="{{localize 'SWFFG.UI.Actor.FuelCurrent'}}" placeholder="0" {{#unless canEditConsumableStock}}disabled{{/unless}}/></label>
 </div><input type="hidden" name="vehicleFuelRevision" value="{{vehicleFuel.revision}}"/></article>
 {{#if (or (eq actor.flags.starwarsffg.config.enableSensors undefined) (eq actor.flags.starwarsffg.config.enableSensors true))}}
 <article class="ffg-vehicle-stat technical-card sensor-card"><h3>{{localize "SWFFG.VehicleSensorRange"}}</h3><label><select name="data.stats.sensorRange.value" {{#if disabled}}disabled{{/if}} aria-label="{{localize "SWFFG.VehicleSensorRange"}}">{{#selectFfg data.stats.sensorRange.value}}{{#each FFG.sensor_ranges}}<option value="{{#if (eq value undefined)}}{{_id}}{{else}}{{value}}{{/if}}">{{localize label}}{{name}}</option>{{/each}}{{/selectFfg}}</select></label></article>
@@ -118,7 +120,7 @@
       (object tab="damage" label="SWFFG.VehicleCriticalDamageAndMalfunctions" icon="fas fa-exclamation-triangle" cls=classType)
       (object tab="logbook" label="SWFFG.VehicleLogbook.Title" icon="fas fa-book" cls=classType)
       (object tab="factions" label="SWFFG.VehicleFactions.Title" icon="fa-solid fa-flag" cls=classType isHidden=hideVehicleFactions isHiddenV2=hideVehicleFactions)
-      (object tab="tags" label="SWFFG.TabTags" icon="fa-sharp fa-regular fa-tags" cls=classType)
+      (object tab="sources" label="SWFFG.TabReferences" icon="fa-solid fa-book-open" cls=classType)
   )}}
   {{!-- Sheet Body --}}
   <section class="sheet-body vehicle">
@@ -177,93 +179,39 @@
       </section>
       <section class="ffg-basic-biography">
         <h3>{{localize "SWFFG.VehicleTabDescription"}}</h3>
-        <div class="biography-editor popout-editor" data-target="system.biography" data-label="{{localize 'SWFFG.VehicleTabDescription'}}">
+        <div class="biography-editor ffg-biography-panel popout-editor" data-target="system.biography" data-label="{{localize 'SWFFG.VehicleTabDescription'}}">
           {{#if editable}}<button type="button" class="popout-editor-button" aria-label="{{localize 'SWFFG.VehicleTabDescription'}}"><i class="fas fa-edit"></i></button>{{/if}}
-          {{{data.enrichedBio}}}
+          <div class="ffg-biography-prose">{{{data.enrichedBio}}}</div>
         </div>
       </section>
       {{#if data.hasLongDesc}}
       <section class="ffg-basic-biography">
         <h3>{{localize "SWFFG.LongDescription"}}</h3>
-        <div class="biography-editor popout-editor" data-target="system.longDesc" data-label="{{localize 'SWFFG.LongDescription'}}">
+        <div class="biography-editor ffg-biography-panel popout-editor" data-target="system.longDesc" data-label="{{localize 'SWFFG.LongDescription'}}">
           {{#if editable}}<button type="button" class="popout-editor-button" aria-label="{{localize 'SWFFG.LongDescription'}}"><i class="fas fa-edit"></i></button>{{/if}}
-          {{{data.enrichedLongDesc}}}
+          <div class="ffg-biography-prose">{{{data.enrichedLongDesc}}}</div>
         </div>
       </section>
       {{/if}}
-      <section class="ffg-basic-table-block">
-        <table class="ffg-basic-table">
-          <thead><tr>
-            <th scope="col">{{localize "SWFFG.Sources"}}</th>
-            <th scope="col" class="ffg-basic-table-controls"><a class="source-control" data-action="add" aria-label="{{localize 'SWFFG.Sources'}}"><i class="fa-light fa-square-plus"></i></a></th>
-          </tr></thead>
-          <tbody>
-            {{#each data.metadata.sources}}
-            <tr><td>{{this}}</td><td class="ffg-basic-table-controls"><a class="source-control" data-action="remove" data-index="{{@index}}" title="{{localize 'SWFFG.UI.Item.RemoveSource'}}"><i class="fas fa-trash"></i></a></td></tr>
-            {{/each}}
-          </tbody>
-        </table>
-      </section>
     </div>
 
     {{!-- Critical Damage Tab --}}
     <div class="tab damage" data-group="primary" data-tab="damage">
       {{> "systems/starwarsffg/templates/parts/actor/ffg-criticalinjury.html" type="criticaldamage"}}
       <section class="ffg-basic-table-block ffg-vehicle-malfunctions" aria-label="{{localize 'SWFFG.VehicleMalfunctions.Title'}}">
-        <table class="ffg-basic-table">
-          <thead>
-            <tr><th colspan="4">{{localize "SWFFG.VehicleMalfunctions.Title"}}</th><th class="ffg-basic-table-controls">{{#if canEditVehicle}}<a role="button" data-action="vehicleMalfunction" data-malfunction-action="roll" title="{{localize 'SWFFG.VehicleMalfunctions.RollCheck'}}" aria-label="{{localize 'SWFFG.VehicleMalfunctions.RollCheck'}}"><i class="fas fa-dice-d20"></i></a> <a role="button" data-action="vehicleMalfunction" data-malfunction-action="add" title="{{localize 'SWFFG.VehicleMalfunctions.Add'}}" aria-label="{{localize 'SWFFG.VehicleMalfunctions.Add'}}"><i class="fas fa-plus"></i></a>{{/if}}</th></tr>
-            <tr class="vehicle-malfunction-columns"><th>{{localize "SWFFG.VehicleMalfunctions.Result"}}</th><th>{{localize "SWFFG.VehicleMalfunctions.Roll"}}</th><th>{{localize "SWFFG.VehicleMalfunctions.Effect"}}</th><th>{{localize "SWFFG.VehicleMalfunctions.RepairCost"}}</th><th></th></tr>
-          </thead>
-          <tbody>
-            {{#each vehicleMalfunctions}}
-            <tr data-malfunction-id="{{id}}"><td><strong>{{title}}</strong></td><td class="vehicle-malfunction-roll">{{totalLabel}}</td><td class="vehicle-malfunction-description">{{{descriptionHTML}}}</td><td class="vehicle-malfunction-repair">{{repairLabel}}</td><td class="ffg-basic-table-controls">{{#if ../canEditVehicle}}<a role="button" data-action="vehicleMalfunction" data-malfunction-action="remove" title="{{localize 'SWFFG.VehicleMalfunctions.Remove'}}" aria-label="{{localize 'SWFFG.VehicleMalfunctions.Remove'}} - {{title}}"><i class="fas fa-trash"></i></a>{{/if}}</td></tr>
-            {{else}}
-            <tr><td colspan="5" class="vehicle-malfunction-empty">{{localize "SWFFG.VehicleMalfunctions.Empty"}}</td></tr>
-            {{/each}}
-          </tbody>
-        </table>
+        {{{vehicleMalfunctionsHtml}}}
       </section>
     </div>
 
     {{!-- Tags Tab --}}
     <div class="tab logbook" data-group="primary" data-tab="logbook">
       <section class="ffg-basic-table-block ffg-vehicle-logbook" aria-label="{{localize 'SWFFG.VehicleLogbook.Title'}}">
-        <div class="vehicle-logbook-scroll">
-        <table class="ffg-basic-table vehicle-journeys-table">
-          <thead>
-            <tr><th colspan="6">{{localize "SWFFG.VehicleLogbook.Journeys"}}</th><th class="ffg-basic-table-controls">{{#if canEditVehicle}}<a role="button" data-logbook-action="add" aria-label="{{localize 'SWFFG.VehicleLogbook.Add'}}" title="{{localize 'SWFFG.VehicleLogbook.Add'}}"><i class="fas fa-plus"></i></a>{{/if}}</th></tr>
-            <tr class="vehicle-logbook-columns"><th>{{localize "SWFFG.VehicleLogbook.Date"}}</th><th>{{localize "SWFFG.VehicleLogbook.From"}}</th><th>{{localize "SWFFG.VehicleLogbook.To"}}</th><th>{{localize "SWFFG.VehicleLogbook.Navigator"}}</th><th>{{localize "SWFFG.VehicleLogbook.Duration"}}</th><th>{{localize "SWFFG.VehicleLogbook.Status"}}</th><th></th></tr>
-          </thead>
-          <tbody>
-          {{#each vehicleJourneys}}
-            <tr data-journey-id="{{id}}">
-              <td>{{dateLabel}}</td><td>{{from}}</td><td>{{to}}</td><td>{{navigator}}</td><td class="journey-duration">{{hoursLabel}}</td><td>{{statusLabel}}{{#unless automatic}}<small>{{localize "SWFFG.VehicleLogbook.Manual"}}</small>{{/unless}}</td>
-              <td class="vehicle-logbook-actions"><a role="button" data-logbook-action="view" title="{{localize 'SWFFG.VehicleLogbook.View'}}" aria-label="{{localize 'SWFFG.VehicleLogbook.View'}} : {{from}} - {{to}}"><i class="fas fa-eye"></i></a>{{#if canEdit}}<a role="button" data-logbook-action="edit" title="{{localize 'SWFFG.VehicleLogbook.Edit'}}" aria-label="{{localize 'SWFFG.VehicleLogbook.Edit'}} : {{from}} - {{to}}"><i class="fas fa-edit"></i></a>{{/if}}{{#if canDelete}}<a role="button" data-logbook-action="delete" title="{{localize 'SWFFG.VehicleLogbook.Delete'}}" aria-label="{{localize 'SWFFG.VehicleLogbook.Delete'}} : {{from}} - {{to}}"><i class="fas fa-trash"></i></a>{{/if}}</td>
-            </tr>
-          {{else}}
-            <tr><td colspan="7" class="vehicle-logbook-empty">{{localize "SWFFG.VehicleLogbook.Empty"}}</td></tr>
-          {{/each}}
-          </tbody>
-        </table>
-        </div>
+        {{{vehicleLogbookHtml}}}
       </section>
     </div>
 
-    <div class="tab tags" data-group="primary" data-tab="tags">
-      <section class="ffg-basic-table-block">
-        <table class="ffg-basic-table">
-          <thead><tr>
-            <th scope="col">{{localize "SWFFG.TabTags"}} <span data-tooltip="{{localize 'SWFFG.Meta.Tags.AddTag.Helper'}}" data-tooltip-direction="DOWN"><i class="fa-regular fa-circle-question"></i></span></th>
-            <th scope="col" class="ffg-basic-table-controls"><a class="tag-control" data-action="add" aria-label="{{localize 'SWFFG.TabTags'}}"><i class="fa-light fa-square-plus"></i></a></th>
-          </tr></thead>
-          <tbody>
-            {{#each data.metadata.tags}}
-            <tr><td>{{this}}</td><td class="ffg-basic-table-controls"><a class="tag-control" data-action="remove" data-index="{{@index}}" title="{{localize 'SWFFG.UI.Item.RemoveTag'}}"><i class="fas fa-trash"></i></a></td></tr>
-            {{/each}}
-          </tbody>
-        </table>
-      </section>
+    <div class="tab sources" data-group="primary" data-tab="sources">
+      {{> "systems/starwarsffg/templates/parts/shared/ffg-sheet-metadata.html" data=data}}
     </div>
   </section>
   {{/if}}

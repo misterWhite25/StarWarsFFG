@@ -1,28 +1,38 @@
 <section class="cb-results">
+  {{#if galleryAvailable}}
+    <div class="cb-gallery-controls">
+      <button type="button" data-action="toggleGallery" aria-pressed="{{galleryActive}}">
+        {{#if galleryActive}}{{localize 'SWFFG.CompendiumBrowser.Gallery.List'}}{{else}}{{localize 'SWFFG.CompendiumBrowser.Gallery.Show'}}{{/if}}
+      </button>
+    </div>
+  {{/if}}
   {{#if empty}}
     <p class="cb-empty-note">{{localize 'SWFFG.CompendiumBrowser.NoResults'}}</p>
+  {{else if galleryActive}}
+    {{#if galleryEntry}}
+      <figure class="cb-gallery" data-uuid="{{galleryEntry.uuid}}">
+        <img src="{{galleryEntry.img}}" alt="{{galleryEntry.name}}">
+        <figcaption class="cb-gallery-caption" aria-live="polite">
+          <strong>{{galleryEntry.name}}</strong>
+          <span>{{galleryEntry.packLabel}}</span>
+        </figcaption>
+        <div class="cb-gallery-controls">
+          <button type="button" data-action="stepGallery" data-step="-1" {{#if (eq galleryCount 1)}}disabled{{/if}}>
+            {{localize 'SWFFG.CompendiumBrowser.Gallery.Previous'}}
+          </button>
+          <span aria-live="polite">{{galleryPosition}} / {{galleryCount}}</span>
+          <button type="button" data-action="stepGallery" data-step="1" {{#if (eq galleryCount 1)}}disabled{{/if}}>
+            {{localize 'SWFFG.CompendiumBrowser.Gallery.Next'}}
+          </button>
+          <button type="button" data-action="openEntry">{{localize 'SWFFG.CompendiumBrowser.Gallery.Open'}}</button>
+        </div>
+      </figure>
+    {{else}}
+      {{#unless loading}}<p class="cb-empty-note">{{localize 'SWFFG.CompendiumBrowser.Gallery.Empty'}}</p>{{/unless}}
+    {{/if}}
   {{else}}
   <ol class="cb-list">
-    {{#each results}}
-    <li class="cb-entry" data-uuid="{{uuid}}">
-      <div class="cb-entry-row" data-action="openEntry" draggable="true">
-        {{#if img}}
-        <img class="cb-entry-img" loading="lazy" src="{{img}}" alt="{{name}}" draggable="false" />
-        {{/if}}
-        <div class="cb-entry-name">
-          <span class="cb-entry-title">{{name}}</span>
-          <span class="cb-entry-subtitle">{{packLabel}}</span>
-        </div>
-        {{#if tags.length}}
-        <div class="cb-entry-tags">
-          {{#each tags}}
-            <span class="cb-entry-tag">{{this}}</span>
-          {{/each}}
-        </div>
-        {{/if}}
-      </div>
-    </li>
-    {{/each}}
+    {{> "systems/starwarsffg/templates/compendium/browser-entries.html"}}
   </ol>
   {{#if hasMore}}
   <div class="cb-load-more"><i class="fas fa-spinner fa-spin-pulse"></i></div>

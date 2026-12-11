@@ -10,7 +10,12 @@ class NativeSync {
  _preSyncPartState(_id,_next,_prior,state){state.scrollPositions=[];}
  _syncPartState(_id,next,_prior,state){for(const [selector,top,left] of state.scrollPositions){const el=selector?next.querySelector(selector):next;if(el){el.scrollTop=top;el.scrollLeft=left;}}}
 }
-const Sheet=vm.runInNewContext(`(class extends NativeSync {${methods}})`,{game:{i18n:await systemI18n('fr')},NativeSync,prepareVehiclePlanButton(){},renderCharacterCredits(){},prepareCombatSheet(){},prepareGroundMovement(){},activateInventoryImagePreview(){},activateInventoryPossessions(){},renderReviewedTalentControls(){},renderActorCampField(){},DiceHelpers:{addSkillDicePool(){}},CSS:{escape:s=>s},hasSummaryTalents:()=>false,showTalentSummary(){},document:{createElement:tag=>({tag,dataset:{},setAttribute(){},append(){},addEventListener(){}})}});
+class TabObserver {
+  constructor(callback) { this.callback = callback; }
+  observe(tab) { this.tab = tab; tab.changed = this.callback; }
+  disconnect() { this.tab.changed = null; }
+}
+const Sheet=vm.runInNewContext(`(class extends NativeSync {${methods}})`,{game:{i18n:await systemI18n('fr')},NativeSync,prepareVehiclePlanButton(){},renderCharacterCredits(){},prepareCombatSheet(){},prepareGroundMovement(){},MutationObserver:TabObserver,activateInventoryImagePreview(sheet,root){return sheet.preview?.(root);},activateInventoryPossessions(sheet,root){sheet.possessions?.(root);},renderReviewedTalentControls(){},renderActorCampField(){},DiceHelpers:{addSkillDicePool(){}},CSS:{escape:s=>s},hasSummaryTalents:()=>false,showTalentSummary(){},document:{createElement:tag=>({tag,dataset:{},setAttribute(){},append(){},addEventListener(){}})}});
 function view(){
  const tabs=['characteristics','items','talents'].map(tab=>({dataset:{tab},active:tab==='items',scrollTop:tab==='items'?446:0,scrollLeft:0}));
  for(const node of tabs){let top=node.scrollTop;Object.defineProperty(node,'scrollTop',{get:()=>top,set:value=>{top=node.active?value:0;}});node.classList={toggle(_name,on){node.active=on;}};}
@@ -43,4 +48,41 @@ test('the talent shortcuts and the selected tab are ready before rendered HTML i
  assert.equal(await sheet._renderHTML({},{}),sheet.result);
  assert.equal(buttons.length,2);
  assert(!tabs[0].classList.active);assert(tabs[1].classList.active);
+});
+
+test('a hidden inventory waits for its tab; restored inventory and combat controls are ready on opening', async () => {
+  const sheet = new Sheet();
+  const context = {inventoryPossessionsEnabled: true};
+  let active = false;
+  const tab = {classList: {contains: () => active}};
+  const root = {querySelector: () => tab};
+  const calls = [];
+  let release;
+  sheet.preview = target => {
+    calls.push(['preview', target]);
+    return new Promise(resolve => { release = resolve; });
+  };
+  sheet.possessions = target => calls.push(['possessions', target]);
+
+  await sheet._prepareInventoryControls(root, context);
+  assert.equal(calls.length, 0);
+  await tab.changed();
+  assert.equal(calls.length, 0);
+  active = true;
+  const loading = tab.changed();
+  assert.equal(tab.changed, null);
+  assert.deepEqual(calls, [['preview', tab]]);
+  release();
+  await loading;
+  assert.deepEqual(calls, [['preview', tab], ['possessions', tab]]);
+
+  for (const [combat, target] of [[false, tab], [true, root]]) {
+    calls.length = 0;
+    sheet._ffgCombatMode = combat;
+    const opening = sheet._prepareInventoryControls(root, context);
+    assert.deepEqual(calls, [['preview', target]]);
+    release();
+    await opening;
+    assert.deepEqual(calls, [['preview', target], ['possessions', target]]);
+  }
 });

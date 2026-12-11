@@ -61,6 +61,9 @@
                   <div class="drag-note">{{localize "SWFFG.DragNotes"}}</div>
                   {{/each_when}}
                   </div>
+                  {{#if canChooseStartingRanks}}
+                    <button class="ffg-starting-ranks-button" type="button" data-choose-starting-ranks>{{localize "SWFFG.Advancement.StartingRanks.Title"}}</button>
+                  {{/if}}
                 </td>
               </tr>
               </tbody>
@@ -281,7 +284,9 @@
             </button>
           {{/if}}
         </header>
-        <div class="biography-editor">{{{data.enrichedBio}}}</div>
+        <div class="biography-editor ffg-biography-panel">
+          <div class="ffg-biography-prose">{{{data.enrichedBio}}}</div>
+        </div>
       </section>
     </div>
 

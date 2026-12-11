@@ -42,3 +42,14 @@ test('an indeterminate standalone talent cost does not incorrectly require a car
  assert.match(api.acquisitionNotice(actor,{type:'talent',name:'Talent'},10),/Achat : 10 XP/);
  assert.match(api.acquisitionNotice(actor,{type:'talent',name:'<img onerror=alert(1)>'},-1),/&lt;img/);
 });
+
+test('market modules can prepare a roll through DiceHelpers without reading the actor sheet', async () => {
+ const actor = {id: 'buyer', uuid: 'Actor.buyer', system: {skills: {Negotiation: {rank: 2}}},
+  get sheet() { throw Error('Unnecessary sheet preparation'); }};
+ const api = await helpers(actor, []);
+ const data = api.rollContext(actor);
+ assert.equal(data.document, actor);
+ assert.equal(data.documentUuid, actor.uuid);
+ assert.equal(data.data.skills.Negotiation.rank, 2);
+ assert.notEqual(data.data.skills, actor.system.skills);
+});

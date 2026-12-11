@@ -40,10 +40,12 @@ export async function equipmentEntries(){
   ]);
   const names=new Map((bilingual??[]).filter(row=>row.uuid?.startsWith('Compendium.'+packId+'.Item.')).map(row=>[row.uuid.split('.').at(-1),row.names]));
   if(bilingual===null)catalogues.invalidate(pack);
+  const collator = new Intl.Collator(language, {numeric: true, sensitivity: 'base'});
+  const typeLabels = new Map(Array.from(types, type => [type, label(type)]));
   return Array.from(index).filter(row=>types.has(row.type)).map(row=>{
    const translations=names.get(row._id),name=translations?.[language==='fr'?'fr':'en']||row.name;
-   return {id:row._id,type:row.type,img:row.img,name,search:normalize([row.name,translations?.fr,translations?.en,label(row.type)].filter(Boolean).join(' '))};
-  }).sort((a,b)=>a.name.localeCompare(b.name,language,{numeric:true,sensitivity:'base'}));
+   return {id:row._id,type:row.type,img:row.img,name,search:normalize([row.name,translations?.fr,translations?.en,typeLabels.get(row.type)].filter(Boolean).join(' '))};
+  }).sort((a,b)=>collator.compare(a.name, b.name));
  });
 }
 export function addEquipmentFromPack(sheet,id,{type='all',stored=false,quantity=1}={}){
@@ -86,8 +88,8 @@ class EquipmentPicker extends foundry.applications.api.ApplicationV2{
   this.search.addEventListener('input',()=>{this.query=this.search.value;this.page=0;this.refresh();});
   this.counter=el('p','ffg-equipment-picker-note',game.i18n.localize("SWFFG.UI.Equipment.LoadingCompendium"));this.counter.setAttribute('aria-live','polite');
   this.results=el('div','ffg-equipment-picker-results');this.results.setAttribute('aria-label',game.i18n.localize("SWFFG.UI.Equipment.CompendiumEquipment"));
-  const pagination=el('div','ffg-equipment-picker-pagination');this.previous=el('button','',game.i18n.localize("SWFFG.UI.Equipment.Previous"));this.next=el('button','',game.i18n.localize("SWFFG.UI.Equipment.Next"));this.position=el('span');
-  for(const [button,delta]of [[this.previous,-1],[this.next,1]]){button.type='button';button.addEventListener('click',()=>{this.page+=delta;this.refresh();this.results.scrollTop=0;});}pagination.append(this.previous,this.position,this.next);
+  const pagination=el('div','ffg-equipment-picker-pagination');this.previous=el('button','',game.i18n.localize("SWFFG.UI.Equipment.Previous"));this.next=el('button','',game.i18n.localize("SWFFG.UI.Equipment.Next"));this.pageLabel=el('span');
+  for(const [button,delta]of [[this.previous,-1],[this.next,1]]){button.type='button';button.addEventListener('click',()=>{this.page+=delta;this.refresh();this.results.scrollTop=0;});}pagination.append(this.previous,this.pageLabel,this.next);
   this.message=el('p','ffg-equipment-picker-feedback');this.message.setAttribute('role','status');this.message.hidden=true;
   const footer=el('footer');this.blank=el('button','',game.i18n.localize("SWFFG.UI.Equipment.CreateBlankEquipment"));this.blank.type='button';this.blank.addEventListener('click',()=>{void this.newItem();});const close=el('button','',game.i18n.localize("SWFFG.UI.Equipment.Close"));close.type='button';close.addEventListener('click',()=>{void this.close();});footer.append(this.blank,close);
   this.root.append(tools,this.counter,this.results,pagination,this.message,footer);
@@ -106,7 +108,7 @@ class EquipmentPicker extends foundry.applications.api.ApplicationV2{
   if(!this.entries)return;
   const tokens=normalize(this.query).trim().split(/\s+/).filter(Boolean),filter=this.stored?this.category.value:this.type;
   const rows=this.entries.filter(row=>matchesType(row.type,filter,this.stored)&&tokens.every(token=>row.search.includes(token))),pages=Math.max(1,Math.ceil(rows.length/40));this.page=Math.max(0,Math.min(pages-1,this.page));
-  this.counter.textContent=game.i18n.format(rows.length===1?"SWFFG.UI.Equipment.EquipmentResultOne":"SWFFG.UI.Equipment.EquipmentResultMany",{count:rows.length});this.position.textContent=(this.page+1)+' / '+pages;this.previous.disabled=this.busy||this.page===0;this.next.disabled=this.busy||this.page>=pages-1;
+  this.counter.textContent=game.i18n.format(rows.length===1?"SWFFG.UI.Equipment.EquipmentResultOne":"SWFFG.UI.Equipment.EquipmentResultMany",{count:rows.length});this.pageLabel.textContent=(this.page+1)+' / '+pages;this.previous.disabled=this.busy||this.page===0;this.next.disabled=this.busy||this.page>=pages-1;
   this.results.replaceChildren();
   if(!rows.length)this.results.append(el('p','ffg-equipment-picker-note',game.i18n.localize("SWFFG.UI.Equipment.NoEquipmentMatch")));
   for(const entry of rows.slice(this.page*40,(this.page+1)*40)){

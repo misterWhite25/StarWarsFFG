@@ -1,319 +1,78 @@
-/**
- * Registers enrichers for the Journal pages - automatically runs the regex and replaces it with the return value of the function
- */
+const rollTokens = {advantage: "[AD]", success: "[SU]", threat: "[TH]", failure: "[FA]", upgrade: "[PR]",
+  triumph: "[TR]", despair: "[DE]", light: "[LI]", dark: "[DA]"};
+const initiativeTokens = {advantage: "[AD]", success: "[SU]", threat: "[TH]", failure: "[FA]", upgrade: "[PR]", force: "[FO]"};
+const symbolHTML = new Map();
+let symbolLanguage;
+
+// Enrich only the symbols used by this dialog. Concurrent windows share the same pending reads.
+export async function dialogDiceSymbols({initiative = false} = {}) {
+  if (symbolLanguage !== game.i18n.lang) {
+    symbolHTML.clear();
+    symbolLanguage = game.i18n.lang;
+  }
+  const tokens = initiative ? initiativeTokens : rollTokens;
+  const entries = await Promise.all(Object.entries(tokens).map(async ([name, token]) => {
+    let html = symbolHTML.get(token);
+    if (!html) {
+      html = foundry.applications.ux.TextEditor.enrichHTML(token).catch(error => {
+        if (symbolHTML.get(token) === html) symbolHTML.delete(token);
+        throw error;
+      });
+      symbolHTML.set(token, html);
+    }
+    return [name, await html];
+  }));
+  return Object.fromEntries(entries);
+}
+
+// Colon tags and bracket tags come from different source formats. Keep their aliases distinct.
 export function register_dice_enricher() {
-  const dicetheme = game.settings.get("starwarsffg", "dicetheme");
-  // ability die
+  symbolHTML.clear();
+  const theme = game.settings.get("starwarsffg", "dicetheme");
+  const glyphs = new Map();
+  function define(css, glyph, colon, bracket = [], font = theme) {
+    for (const tag of colon) glyphs.set(":" + tag + ":", {css, glyph, font});
+    for (const tag of bracket) glyphs.set("[" + tag + "]", {css, glyph, font});
+  }
+
+  define("ability", "d", ["ability"], ["ab", "ability"], "starwars");
+  define("boost", "b", ["boost"], ["bo", "boost"], "starwars");
+  define("challenge", "c", ["challenge"], ["ch", "challenge"], "starwars");
+  define("difficulty", "d", ["difficulty"], ["di", "difficulty"], "starwars");
+  define("proficiency", "c", ["proficiency"], ["pr", "proficiency"], "starwars");
+  define("setback", "b", ["setback"], ["se", "setback"], "starwars");
+  define("advantage", "a", ["advantage"], ["ad", "advantage"]);
+  define("dark", "z", ["darkside"], ["da", "dark"]);
+  define("despair", theme === "starwars" ? "y" : "d", ["despair"], ["de", "despair"]);
+  define("failure", "f", ["failure"], ["fa", "failure"]);
+  define("force", "C", ["force"], ["fo", "force"]);
+  define("forcepoint", "Y", ["forcepip"], ["fp", "forcepoint"]);
+  define("light", "Z", ["lightside"], ["li", "light"]);
+  define("success", "s", ["success"], ["su", "success"]);
+  define("threat", theme === "starwars" ? "t" : "h", ["threat"], ["th", "threat"]);
+  define("triumph", theme === "starwars" ? "x" : "t", ["triumph"], ["tr", "triumph"]);
+  define("difficulty", "d", ["easy"]);
+  define("difficulty", "di", ["average"]);
+  define("difficulty", "ddd", ["hard"]);
+  define("difficulty", "dddd", ["daunting"]);
+  define("difficulty", "ddddd", ["formidable"]);
+  define("challenge", "c", ["easy-1"]);
+  define("remsetback", "z", [], ["re", "restricted"]);
+  define("adddifficulty", "d", [], ["dd", "adddifficulty"]);
+  define("updifficulty", "d", [], ["ud", "updifficulty"]);
+  define("cancelthreat", "t", [], ["ct", "cancelthreat"]);
+
+  // Foundry traverses the text nodes for each registered pattern.
+  const tokens = [...glyphs.keys()].map(tag => tag.replace(/[[\]]/g, "\\$&"));
   CONFIG.TextEditor.enrichers.push({
-    pattern: /:(ability):|\[(AB)(ILITY)?\]/gim,
-    enricher: async () => {
-        let element = document.createElement("span");
-        element.classList.add("dietype");
-        element.classList.add("starwars");
-        element.classList.add("ability");
-        element.append("d");
-        return element;
-      }
-  });
-    // advantage die
-  CONFIG.TextEditor.enrichers.push({
-    pattern: /:(advantage):|\[(AD)(VANTAGE)?\]/gim,
-    enricher: async () => {
-        let element = document.createElement("span");
-        element.classList.add("dietype");
-        element.classList.add(dicetheme);
-        element.classList.add("advantage");
-        element.append("a");
-        return element;
-      }
-  });
-  // difficulty die
-  CONFIG.TextEditor.enrichers.push({
-    pattern: /:(average):/gim,
-    enricher: async () => {
-        let element = document.createElement("span");
-        element.classList.add("dietype");
-        element.classList.add(dicetheme);
-        element.classList.add("difficulty");
-        element.append("di");
-        return element;
-      }
-  });
-  // boost die
-  CONFIG.TextEditor.enrichers.push({
-    pattern: /:(boost):|\[(BO)(OST)?\]/gim,
-    enricher: async () => {
-        let element = document.createElement("span");
-        element.classList.add("dietype");
-        element.classList.add("starwars");
-        element.classList.add("boost");
-        element.append("b");
-        return element;
-      }
-  });
-  // challenge die
-  CONFIG.TextEditor.enrichers.push({
-    pattern: /:(challenge):|\[(CH)(ALLENGE)?\]/gim,
-    enricher: async () => {
-        let element = document.createElement("span");
-        element.classList.add("dietype");
-        element.classList.add("starwars");
-        element.classList.add("challenge");
-        element.append("c");
-        return element;
-      }
-  });
-  // dark die
-  CONFIG.TextEditor.enrichers.push({
-    pattern: /:(darkside):|\[(DA)(RK)?\]/gim,
-    enricher: async () => {
-        let element = document.createElement("span");
-        element.classList.add("dietype");
-        element.classList.add(dicetheme);
-        element.classList.add("dark");
-        element.append("z");
-        return element;
-      }
-  });
-  // difficulty die
-  CONFIG.TextEditor.enrichers.push({
-    pattern: /:(daunting):/gim,
-    enricher: async () => {
-        let element = document.createElement("span");
-        element.classList.add("dietype");
-        element.classList.add(dicetheme);
-        element.classList.add("difficulty");
-        element.append("dddd");
-        return element;
-      }
-  });
-  // despair die
-  CONFIG.TextEditor.enrichers.push({
-    pattern: /:(despair):|\[(DE)(SPAIR)?\]/gim,
-    enricher: async () => {
-        let element = document.createElement("span");
-        element.classList.add("dietype");
-        element.classList.add(dicetheme);
-        element.classList.add("despair");
-        element.append(dicetheme === "starwars" ? "y" : "d",);
-        return element;
-      }
-  });
-  // difficulty die
-  CONFIG.TextEditor.enrichers.push({
-    pattern: /:(difficulty):|\[(DI)(FFICULTY)?\]/gim,
-    enricher: async () => {
-        let element = document.createElement("span");
-        element.classList.add("dietype");
-        element.classList.add("starwars");
-        element.classList.add("difficulty");
-        element.append("d");
-        return element;
-      }
-  });
-  // difficulty die
-  CONFIG.TextEditor.enrichers.push({
-    pattern: /:(easy):/gim,
-    enricher: async () => {
-        let element = document.createElement("span");
-        element.classList.add("dietype");
-        element.classList.add(dicetheme);
-        element.classList.add("difficulty");
-        element.append("d");
-        return element;
-      }
-  });
-  // challenge die
-  CONFIG.TextEditor.enrichers.push({
-    pattern: /:(easy-1):/gim,
-    enricher: async () => {
-        let element = document.createElement("span");
-        element.classList.add("dietype");
-        element.classList.add(dicetheme);
-        element.classList.add("challenge");
-        element.append("c");
-        return element;
-      }
-  });
-  // forcepoint die
-  CONFIG.TextEditor.enrichers.push({
-    pattern: /:(forcepip):|\[(FP|FORCEPOINT)\]/gim,
-    enricher: async () => {
-        let element = document.createElement("span");
-        element.classList.add("dietype");
-        element.classList.add(dicetheme);
-        element.classList.add("forcepoint");
-        element.append("Y");
-        return element;
-      }
-  });
-  // difficulty die
-  CONFIG.TextEditor.enrichers.push({
-    pattern: /:(formidable):/gim,
-    enricher: async () => {
-        let element = document.createElement("span");
-        element.classList.add("dietype");
-        element.classList.add(dicetheme);
-        element.classList.add("difficulty");
-        element.append("ddddd");
-        return element;
-      }
-  });
-  // failure die
-  CONFIG.TextEditor.enrichers.push({
-    pattern: /:(failure):|\[(FA)(ILURE)?\]/gim,
-    enricher: async () => {
-        let element = document.createElement("span");
-        element.classList.add("dietype");
-        element.classList.add(dicetheme);
-        element.classList.add("failure");
-        element.append("f");
-        return element;
-      }
-  });
-  // force die
-  CONFIG.TextEditor.enrichers.push({
-    pattern: /:(force):|\[(FO)(RCE)?\]/gim,
-    enricher: async () => {
-        let element = document.createElement("span");
-        element.classList.add("dietype");
-        element.classList.add(dicetheme);
-        element.classList.add("force");
-        element.append("C");
-        return element;
-      }
-  });
-  // difficulty die
-  CONFIG.TextEditor.enrichers.push({
-    pattern: /:(hard):/gim,
-    enricher: async () => {
-        let element = document.createElement("span");
-        element.classList.add("dietype");
-        element.classList.add(dicetheme);
-        element.classList.add("difficulty");
-        element.append("ddd");
-        return element;
-      }
-  });
-  // light die
-  CONFIG.TextEditor.enrichers.push({
-    pattern: /:(lightside):|\[(LI)(GHT)?\]/gim,
-    enricher: async () => {
-        let element = document.createElement("span");
-        element.classList.add("dietype");
-        element.classList.add(dicetheme);
-        element.classList.add("light");
-        element.append("Z");
-        return element;
-      }
-  });
-  // proficiency die
-  CONFIG.TextEditor.enrichers.push({
-    pattern: /:(proficiency):|\[(PR)(OFICIENCY)?\]/gim,
-    enricher: async () => {
-        let element = document.createElement("span");
-        element.classList.add("dietype");
-        element.classList.add("starwars");
-        element.classList.add("proficiency");
-        element.append("c");
-        return element;
-      }
-  });
-  // remsetback die
-  CONFIG.TextEditor.enrichers.push({
-    pattern: /\[(RE)(STRICTED)?\]/gim,
-    enricher: async () => {
-        let element = document.createElement("span");
-        element.classList.add("dietype");
-        element.classList.add(dicetheme);
-        element.classList.add("remsetback");
-        element.append("z");
-        return element;
-      }
-  });
-  // setback die
-  CONFIG.TextEditor.enrichers.push({
-    pattern: /:(setback):|\[(SE)(TBACK)?\]/gim,
-    enricher: async () => {
-        let element = document.createElement("span");
-        element.classList.add("dietype");
-        element.classList.add("starwars");
-        element.classList.add("setback");
-        element.append("b");
-        return element;
-      }
-  });
-  // success die
-  CONFIG.TextEditor.enrichers.push({
-    pattern: /:(success):|\[(SU)(CCESS)?\]/gim,
-    enricher: async () => {
-        let element = document.createElement("span");
-        element.classList.add("dietype");
-        element.classList.add(dicetheme);
-        element.classList.add("success");
-        element.append("s");
-        return element;
-      }
-  });
-  // threat die
-  CONFIG.TextEditor.enrichers.push({
-    pattern: /:(threat):|\[(TH)(REAT)?\]/gim,
-    enricher: async () => {
-        let element = document.createElement("span");
-        element.classList.add("dietype");
-        element.classList.add(dicetheme);
-        element.classList.add("threat");
-        element.append(dicetheme === "starwars" ? "t" : "h");
-        return element;
-      }
-  });
-  // triumph die
-  CONFIG.TextEditor.enrichers.push({
-    pattern: /:(triumph):|\[(TR)(IUMPH)?\]/gim,
-    enricher: async () => {
-        let element = document.createElement("span");
-        element.classList.add("dietype");
-        element.classList.add(dicetheme);
-        element.classList.add("triumph");
-        element.append(dicetheme === "starwars" ? "x" : "t",);
-        return element;
-      }
-  });
-  // adddifficulty die
-  CONFIG.TextEditor.enrichers.push({
-    pattern: /\[(DD|ADDDIFFICULTY)\]/gim,
-    enricher: async () => {
-        let element = document.createElement("span");
-        element.classList.add("dietype");
-        element.classList.add(dicetheme);
-        element.classList.add("adddifficulty");
-        element.append("d");
-        return element;
-      }
-  });
-  // updifficulty die
-  CONFIG.TextEditor.enrichers.push({
-    pattern: /\[(UD|UPDIFFICULTY)\]/gim,
-    enricher: async () => {
-        let element = document.createElement("span");
-        element.classList.add("dietype");
-        element.classList.add(dicetheme);
-        element.classList.add("updifficulty");
-        element.append("d");
-        return element;
-      }
-  });
-  // cancelthreat die
-  CONFIG.TextEditor.enrichers.push({
-    pattern: /\[(CT|CANCELTHREAT)\]/gim,
-    enricher: async () => {
-        let element = document.createElement("span");
-        element.classList.add("dietype");
-        element.classList.add(dicetheme);
-        element.classList.add("cancelthreat");
-        element.append("t");
-        return element;
-      }
+    pattern: new RegExp(tokens.join("|"), "gi"),
+    enricher: ([token]) => {
+      const {css, glyph, font} = glyphs.get(token.toLowerCase());
+      const element = document.createElement("span");
+      element.classList.add("dietype", font, css);
+      element.textContent = glyph;
+      return element;
+    }
   });
 }
 
@@ -335,7 +94,7 @@ export function register_oggdude_tag_enricher() {
       }
   });
   CONFIG.TextEditor.enrichers.push({
-    pattern: /(\[BR\])(.[^[]*)/gm,
+    pattern: /\[BR\]/g,
     enricher: async (_match) => {
         let element = document.createElement("br");
         return element;

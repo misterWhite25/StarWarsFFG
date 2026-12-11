@@ -96,8 +96,7 @@
 .application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet:has(.ffg-combat-layout) .defense-value {position:static;transform:none;display:flex;flex-direction:column;min-width:0;width:100%;margin:0;}
 .application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet:has(.ffg-combat-layout) .defense-value input {width:100%;height:26px;font-size:18px;}
 .application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet:has(.ffg-combat-layout) .defense-value .defense-value-label {position:static;transform:none;inset:auto;}
-.application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet:has(.ffg-combat-layout) .header-fields .charname input {height:32px;font-size:24px;line-height:28px;}
-.application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet:has(.ffg-combat-layout) .dashboard-row-1 .ffg-vehicle-stat-grid {grid-template-columns:repeat(3,minmax(0,1fr));}
+.application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet:has(.ffg-combat-layout) .dashboard-row-1 .ffg-vehicle-stat-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%, 96px),1fr));}
 .application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet:has(.ffg-combat-layout) .ffg-vehicle-stat:is(.simple,.single-value) {min-height:0;padding-top:6px;}
 .application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet:has(.ffg-combat-layout) .ffg-vehicle-stat.simple>label {width:44px;height:44px;margin-bottom:5px;}
 .application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet:has(.ffg-combat-layout) .ffg-vehicle-stat.simple>label>input[type=text] {width:36px;height:36px;font-size:20px;line-height:36px;}
@@ -136,7 +135,7 @@
 .application.starwarsffg.sheet.actor.v2:is(.ffg-character-sheet,.ffg-vehicle-sheet):has(.ffg-combat-layout) .ffg-combat-identity .profile-block {position:static;display:block;width:30px;min-width:30px;max-width:30px;flex:0 0 30px;min-height:0;height:30px;padding:0;margin:0;}
 .application.starwarsffg.sheet.actor.v2:is(.ffg-character-sheet,.ffg-vehicle-sheet):has(.ffg-combat-layout) .ffg-combat-identity .profile-img {position:static;transform:none;inset:auto;width:30px;height:30px;max-height:30px;object-fit:contain;}
 .application.starwarsffg.sheet.actor.v2:has(.ffg-combat-layout) .ffg-combat-name {flex:1;min-width:0;}
-.application.starwarsffg.sheet.actor.v2:has(.ffg-combat-layout) .ffg-combat-name input[name=name] {width:100%;height:28px;margin:0;padding:0;border:0;background:transparent;color:var(--ffg-stat-ink);font:700 20px/26px var(--font-body,Arial,sans-serif);text-align:left;}
+.application.starwarsffg.sheet.actor.v2:has(.ffg-combat-layout) .ffg-combat-name > input[name=name] {width:100%;height:28px;margin:0;padding:0;border:0;background:transparent;color:var(--ffg-stat-ink);font:700 20px/26px var(--font-body,Arial,sans-serif);text-align:left;}
 .application.starwarsffg.sheet.actor.v2:has(.ffg-combat-layout) .ffg-combat-identity .ffg-sheet-mode-switch {flex:none;margin:0;}
 .application.starwarsffg.sheet.actor.v2:has(.ffg-combat-layout) .ffg-sheet-mode-switch .ffg-sheet-mode {min-height:24px;height:24px;font-size:10px;line-height:16px;padding:2px 8px;}
 .application.starwarsffg.sheet.actor.v2:is(.ffg-character-sheet,.ffg-vehicle-sheet):has(.ffg-combat-layout) .sheet-header .header-fields .resource>.attribute {min-height:56px;}
@@ -232,7 +231,7 @@
   .application.starwarsffg.sheet.actor.v2:has(.ffg-combat-layout) .ffg-combat-skills {order:3;}
   .application.starwarsffg.sheet.actor.v2:has(.ffg-combat-layout) .ffg-combat-crew {order:2;}
   .application.starwarsffg.sheet.actor.v2:has(.ffg-combat-layout) .ffg-combat-actions {order:0;}
-  .application.starwarsffg.sheet.actor.v2:has(.ffg-combat-layout) .ffg-combat-name input[name=name] {font-size:17px;}
+  .application.starwarsffg.sheet.actor.v2:has(.ffg-combat-layout) .ffg-combat-name > input[name=name] {font-size:17px;}
 }
 
 /* Narrow combat page: compact native counters and a single reading order. */
@@ -246,7 +245,6 @@
 .application.starwarsffg.sheet.actor.v2:has(.ffg-combat-layout) .ffg-combat-vital input.ffg-combat-limit {color:var(--ffg-stat-burgundy);}
 .application.starwarsffg.sheet.actor.v2:has(.ffg-combat-layout) .ffg-combat-vital-divider {color:var(--ffg-stat-muted);font-size:12px;}
 .application.starwarsffg.sheet.actor.v2:has(.ffg-combat-layout) .ffg-combat-defense-label {color:var(--ffg-stat-muted);font-size:9px;line-height:12px;white-space:nowrap;}
-.application.starwarsffg.sheet.actor.v2:has(.ffg-combat-layout) [data-combat-stat=defence] input {width:22px;}
 .application.starwarsffg.sheet.actor.v2:has(.ffg-combat-layout) .ffg-combat-vital .minion-control {display:inline-flex;align-items:center;justify-content:center;width:auto;min-width:24px;height:23px;padding:0 3px;line-height:21px;font-size:14px;}
 .application.starwarsffg.sheet.actor.v2:has(.ffg-combat-layout) .sheet-body .ffg-combat-characteristics>.grid {grid-template-columns:repeat(3,minmax(0,1fr));gap:1px 0;margin-bottom:5px;}
 .application.starwarsffg.sheet.actor.v2:is(.ffg-character-sheet,.ffg-vehicle-sheet):has(.ffg-combat-layout) .sheet-body .ffg-combat-characteristics .characteristic-item {gap:3px;padding:0 2px;}
@@ -274,11 +272,11 @@
 .application.starwarsffg.sheet.actor.v2.minion:has(.ffg-combat-layout) .ffg-combat-vital-label {font-size:10px;}
 .application.starwarsffg.sheet.actor.v2.minion:has(.ffg-combat-layout) .ffg-combat-vital-values {gap:1px;}
 .application.starwarsffg.sheet.actor.v2.minion:has(.ffg-combat-layout) .ffg-combat-vital input {width:24px;padding-inline:0;}
-.application.starwarsffg.sheet.actor.v2.minion:has(.ffg-combat-layout) [data-combat-stat=defence] .ffg-combat-vital-values {display:grid;grid-template-columns:max-content 20px;gap:0 2px;}
-.application.starwarsffg.sheet.actor.v2.minion:has(.ffg-combat-layout) [data-combat-stat=defence] input {width:20px;height:18px;font-size:16px;line-height:16px;}
+.application.starwarsffg.sheet.actor.v2.minion:has(.ffg-combat-layout) [data-combat-stat=defence] .ffg-combat-vital-values {display:grid;grid-template-columns:max-content 26px;gap:0 2px;}
+.application.starwarsffg.sheet.actor.v2.minion:has(.ffg-combat-layout) [data-combat-stat=defence] input {width:26px;height:18px;font-size:16px;line-height:16px;}
 @container combat-sheet (max-width:480px) {
-  .application.starwarsffg.sheet.actor.v2:has(.ffg-combat-layout) [data-combat-stat=defence] .ffg-combat-vital-values {display:grid;grid-template-columns:max-content 20px;gap:0 2px;}
-  .application.starwarsffg.sheet.actor.v2:has(.ffg-combat-layout) [data-combat-stat=defence] input {width:20px;height:18px;font-size:16px;line-height:16px;}
+  .application.starwarsffg.sheet.actor.v2:has(.ffg-combat-layout) [data-combat-stat=defence] .ffg-combat-vital-values {display:grid;grid-template-columns:max-content 26px;gap:0 2px;}
+  .application.starwarsffg.sheet.actor.v2:has(.ffg-combat-layout) [data-combat-stat=defence] input {width:26px;height:18px;font-size:16px;line-height:16px;}
 }
 
 
@@ -303,6 +301,20 @@
 .application.starwarsffg.sheet.actor.v2 .vehicle-crew-table .item-controls {display:flex;justify-content:flex-end;justify-self:end;align-items:center;gap:4px;min-width:0;width:52px;margin:0;}
 .application.starwarsffg.sheet.actor.v2 .vehicle-crew-table .item-controls>.item-control {display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;flex:0 0 24px;width:24px;min-width:24px;height:24px;min-height:24px;margin:0;padding:0;border:0;line-height:1;}
 .application.starwarsffg.sheet.actor.v2 .vehicle-crew-table .item-controls>.item-control>i {margin:0;}
+@container vehicle-sheet (max-width: 410px) {
+  .application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet:has(.ffg-combat-layout) .ffg-combat-identity {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet:has(.ffg-combat-layout) .ffg-combat-identity > .ffg-combat-name {
+    grid-column: 2;
+  }
+  .application.starwarsffg.sheet.actor.v2.ffg-vehicle-sheet:has(.ffg-combat-layout) .ffg-combat-identity > .ffg-sheet-mode-switch {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+}
+
 @container vehicle-crew (max-width:480px) {
  .application.starwarsffg.sheet.actor.v2 .vehicle-crew-table>.items-header {grid-template-columns:1fr;}
  .application.starwarsffg.sheet.actor.v2 .vehicle-crew-table>.items-header>div:not(:first-child) {display:none;}

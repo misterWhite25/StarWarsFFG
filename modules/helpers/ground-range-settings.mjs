@@ -1,3 +1,4 @@
+import {formatQuantity} from './system-localization.mjs';
 import {DEFAULT_GROUND_RANGES,groundRangeValues,validateGroundRanges} from './ground-range-values.mjs';
 const labels={contact:"SWFFG.UI.Ground.BandContact",short:"SWFFG.UI.Ground.BandShort",medium:"SWFFG.UI.Ground.BandMedium",long:"SWFFG.UI.Ground.BandLong",extreme:"SWFFG.UI.Ground.BandExtreme"};
 const el=(tag,cls,text)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node;};
@@ -24,7 +25,7 @@ class GroundRangeSettings extends foundry.applications.api.ApplicationV2{
   const table=el('table'),head=el('thead'),header=el('tr');for(const text of [game.i18n.localize("SWFFG.UI.Ground.Range"),game.i18n.localize("SWFFG.UI.Ground.Meters"),game.i18n.localize("SWFFG.UI.Ground.Feet")])header.append(el('th','',text));head.append(header);table.append(head);const body=el('tbody');this.inputs={};
   for(const [key,labelKey]of Object.entries(labels)){const label=game.i18n.localize(labelKey);
    const row=el('tr');row.append(el('th','',label));
-   if(this.reference){for(const value of [values[key],values[key]/0.3048]){const cell=el('td','',value.toLocaleString(game.i18n.lang,{maximumFractionDigits:2}));cell.style.textAlign='center';row.append(cell);}}
+   if(this.reference){for(const value of [values[key],values[key]/0.3048]){const cell=el('td','',formatQuantity(value));cell.style.textAlign='center';row.append(cell);}}
    else{
     const m=el('input'),ft=el('input');for(const [input,unit]of [[m,'m'],[ft,'ft']]){input.type='number';input.min='0.001';input.step='any';input.required=true;input.setAttribute('aria-label',label+' ('+unit+')');input.dataset.rangeKey=key;input.dataset.rangeUnit=unit;input.style.textAlign='center';const cell=el('td');cell.append(input);row.append(cell);}
     m.value=String(values[key]);ft.value=String(Math.round(values[key]/0.3048*1e9)/1e9);

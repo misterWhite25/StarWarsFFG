@@ -31,7 +31,7 @@ async function fixture() {
     "dice/pool.js": {DicePoolFFG: class {}}
   });
   const hud = new module.namespace.default();
-  return {hud, values, messages, listeners, html, rolled};
+  return {hud, values, messages, listeners, html, rolled, game};
 }
 
 test("Destiny flips serialize with HUD clicks, preserve pool size and never spend a missing point", async () => {
@@ -59,4 +59,18 @@ test("re-rendering the HUD subscribes once and duplicate reports of a player's s
   await Promise.all([hud._handleDestinyMessage(report,"player"),hud._handleDestinyMessage(report,"player")]);
   assert.equal(values.get("dPoolDark"), 2);
   assert.equal(rolled.has("destinyRollers.player"), true);
+});
+
+test("the Destiny menu button awaits the registered action and checks the MJ role", async () => {
+  const {hud, game} = await fixture();
+  const calls = [];
+  game.user.hasRole = role => role === 4;
+  hud.menu = [{minimumRole: 4, callback: async () => calls.push('open')}];
+  const action = hud.constructor.DEFAULT_OPTIONS.actions.destinyMenu.bind(hud);
+  await action(null, {dataset: {value: '0'}});
+  game.user.isGM = false;
+  await action(null, {dataset: {value: '0'}});
+  game.user.isGM = true;
+  await action(null, {dataset: {value: '1'}});
+  assert.deepEqual(calls, ['open']);
 });

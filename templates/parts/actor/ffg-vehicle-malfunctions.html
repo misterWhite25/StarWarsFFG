@@ -1,0 +1,13 @@
+<table class="ffg-basic-table">
+  <thead>
+    <tr><th colspan="4">{{localize "SWFFG.VehicleMalfunctions.Title"}}</th><th class="ffg-basic-table-controls">{{#if canEditVehicle}}<a role="button" data-action="vehicleMalfunction" data-malfunction-action="roll" title="{{localize 'SWFFG.VehicleMalfunctions.RollCheck'}}" aria-label="{{localize 'SWFFG.VehicleMalfunctions.RollCheck'}}"><i class="fas fa-dice-d20"></i></a> <a role="button" data-action="vehicleMalfunction" data-malfunction-action="add" title="{{localize 'SWFFG.VehicleMalfunctions.Add'}}" aria-label="{{localize 'SWFFG.VehicleMalfunctions.Add'}}"><i class="fas fa-plus"></i></a>{{/if}}</th></tr>
+    <tr class="vehicle-malfunction-columns"><th>{{localize "SWFFG.VehicleMalfunctions.Result"}}</th><th>{{localize "SWFFG.VehicleMalfunctions.Roll"}}</th><th>{{localize "SWFFG.VehicleMalfunctions.Effect"}}</th><th>{{localize "SWFFG.VehicleMalfunctions.RepairCost"}}</th><th></th></tr>
+  </thead>
+  <tbody>
+    {{#each vehicleMalfunctions}}
+    <tr data-malfunction-id="{{id}}"><td><strong>{{title}}</strong></td><td class="vehicle-malfunction-roll">{{totalLabel}}</td><td class="vehicle-malfunction-description">{{{descriptionHTML}}}</td><td class="vehicle-malfunction-repair">{{repairLabel}}</td><td class="ffg-basic-table-controls">{{#if ../canEditVehicle}}<a role="button" data-action="vehicleMalfunction" data-malfunction-action="remove" title="{{localize 'SWFFG.VehicleMalfunctions.Remove'}}" aria-label="{{localize 'SWFFG.VehicleMalfunctions.Remove'}} - {{title}}"><i class="fas fa-trash"></i></a>{{/if}}</td></tr>
+    {{else}}
+    <tr><td colspan="5" class="vehicle-malfunction-empty">{{localize "SWFFG.VehicleMalfunctions.Empty"}}</td></tr>
+    {{/each}}
+  </tbody>
+</table>

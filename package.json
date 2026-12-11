@@ -8,6 +8,7 @@
     "test:syntax": "node --experimental-vm-modules scripts/check-module-syntax.mjs",
     "test:compat": "node --experimental-vm-modules --test tests/compatibility.test.mjs tests/compatibility/*.test.mjs",
     "test:e2e": "node node_modules/@playwright/test/cli.js test",
+    "test:e2e:multiclient": "npm run test:e2e -- e2e/multiclient.spec.js",
     "compile": "gulp css",
     "lint": "npx eslint modules",
     "watch": "gulp"

@@ -45,3 +45,47 @@ test('skill and situational setback removals add together',async()=>{
  const result=mod.namespace.get_dice_pool('actor','Pilot',new pool.namespace.DicePoolFFG({remsetback:2,difficulty:1,challenge:2}));
  assert.equal(result.remsetback,3);assert.equal(result.ability,1);assert.equal(result.proficiency,2);assert.equal(result.challenge,2);
 });
+
+test('skill sources ignore removed skills and disabled effects and preserve imported names and custom skills', async () => {
+  const context = vm.createContext({Actor:class {}});
+  const mod = await loadSystemModule('actors/actor-ffg.js', context, {
+    'helpers/modifiers.js': {default:{getModTypeByModPath:key => key.split('.').at(-1)}},
+  });
+  const actor = new mod.namespace.ActorFFG();
+  const changes = (...keys) => ({changes:keys.map(key => ({key:'system.skills.' + key, value:1}))});
+  actor.system = {skills:{Astrogation:{}, customSkill:{}}};
+  actor.getEmbeddedCollection = () => [
+    {name:'purchased-1', system:changes('astrogation.rank', 'obsolete.rank')},
+    {name:'Inactive', disabled:true, system:changes('Astrogation.rank')},
+  ];
+  actor.items = [
+    {name:'Tool', type:'gear', getEmbeddedCollection:() => [{system:changes('customSkill.boost')}]},
+    {flags:{starwarsffg:{inventoryLocation:'possession'}}, getEmbeddedCollection:assert.fail},
+  ];
+  actor._prepareSources(actor);
+  assert.deepEqual(Array.from(actor.system.skills.Astrogation.ranksource, s => s.type), ['XP Purchase']);
+  assert.deepEqual(Array.from(actor.system.skills.customSkill.boostsource, s => [s.name, s.type]), [['gear','Tool']]);
+});
+
+test('encumbrance is calculated once when either automatic stats or the global setting requires it', async () => {
+  let globalEnabled = false;
+  const context = vm.createContext({Actor:class {}, CONFIG:{FFG:{skills:{}}}, game:{
+    i18n:{localize:key=>key}, settings:{get:()=>globalEnabled},
+  }, foundry:{utils:{mergeObject:(a,b)=>Object.assign(a,b)}}});
+  const mod = await loadSystemModule('actors/actor-ffg.js', context, {
+    'helpers/modifiers.js': {default:class {}}, 'helpers/automatic-stats.js': {default:{apply(){}}},
+  });
+  const actor = new mod.namespace.ActorFFG();
+  Object.assign(actor, {type:'character', items:[], effects:{contents:[]},
+    system:{skills:{}, characteristics:{}, stats:{wounds:{}, strain:{}}}, getEmbeddedCollection:()=>[]});
+  let passes;
+  actor._calculateDerivedValues = () => {passes++;};
+  for (const automatic of [false, true]) {
+    actor.flags = {starwarsffg:{automaticStats:{enabled:automatic}}};
+    for (globalEnabled of [false, true]) {
+      passes = 0;
+      actor.prepareDerivedData();
+      assert.equal(passes, Number(automatic || globalEnabled));
+    }
+  }
+});

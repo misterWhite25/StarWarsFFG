@@ -1,3 +1,4 @@
+import {formatQuantity} from './system-localization.mjs';
 import {collectMalfunctions,malfunctionModifier,repairQuote,buildMalfunction,instantMalfunctionUpdates,vehicleMalfunctionEffects,malfunctionNavigation,ruleFor} from './vehicle-malfunction-engine.js';
 export {malfunctionModifier,vehicleMalfunctionEffects,malfunctionNavigation};
 const scope = 'starwarsffg';
@@ -13,7 +14,6 @@ const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 })[char]);
 
-const formatNumber = value => Number(value).toLocaleString(game.i18n.lang, {maximumFractionDigits: 2});
 const malfunctionModifiers = [
   ['hull', 'SWFFG.VehicleHullTrauma'],
   ['strain', 'SWFFG.UI.Interface.SystemStrain'],
@@ -22,7 +22,7 @@ const malfunctionModifiers = [
   ['additional', 'SWFFG.VehicleMalfunctions.AdditionalModifiers'],
   ['adjustment', 'SWFFG.UI.Vehicle.MalfunctionGMAdjustment']
 ];
-const signedModifier = value => (value < 0 ? '- ' : '+ ') + formatNumber(Math.abs(value));
+const signedModifier = value => (value < 0 ? '- ' : '+ ') + formatQuantity(Math.abs(value));
 
 export function malfunctionRollDetailsHTML(record) {
   if (!record?.roll) return '';
@@ -33,15 +33,15 @@ export function malfunctionRollDetailsHTML(record) {
   const dice = roll.dice;
   const [die] = dice;
   const raw = dice.length === 1 && die.faces === 100 && die.number === 1 ? die.total : null;
-  const rolled = Number.isFinite(raw) ? `d100 (${formatNumber(raw)})` : '';
-  const total = formatNumber(roll.total);
+  const rolled = Number.isFinite(raw) ? `d100 (${formatQuantity(raw)})` : '';
+  const total = formatQuantity(roll.total);
   const modifiers = record.modifiers;
   const modifier = modifiers?.total + (modifiers?.adjustment ?? 0);
   let calculation;
   let detail = '';
   if (rolled && Number.isFinite(modifier)) {
     const subtotal = raw + modifier;
-    const minimum = subtotal < 1 ? ` = ${formatNumber(subtotal)} → ${total} (${localize('MinimumApplied')})` : ` = ${total}`;
+    const minimum = subtotal < 1 ? ` = ${formatQuantity(subtotal)} → ${total} (${localize('MinimumApplied')})` : ` = ${total}`;
     calculation = `${rolled} ${signedModifier(modifier)}${minimum}`;
     detail = malfunctionModifiers
       .filter(([key]) => Number.isFinite(modifiers[key]) && modifiers[key] !== 0)
@@ -56,7 +56,7 @@ export function malfunctionRollDetailsHTML(record) {
 
 function repairLabel(quote) {
   return quote.total === null ? game.i18n.localize("SWFFG.UI.Vehicle.CostToDetermine") :
-    formatNumber(quote.total) + game.i18n.localize("SWFFG.UI.Vehicle.MalfunctionCredits");
+    formatQuantity(quote.total) + game.i18n.localize("SWFFG.UI.Vehicle.MalfunctionCredits");
 }
 
 export function isMalfunctionTable(table) {
@@ -173,6 +173,13 @@ export async function prepareVehicleMalfunctions(actor) {
       secrets: actor.isOwner, relativeTo: actor
     })
   })));
+}
+
+export async function renderVehicleMalfunctions(sheet) {
+  return foundry.applications.handlebars.renderTemplate('systems/starwarsffg/templates/parts/actor/ffg-vehicle-malfunctions.html', {
+    vehicleMalfunctions: await prepareVehicleMalfunctions(sheet.actor),
+    canEditVehicle: sheet.isEditable && sheet.actor.isOwner,
+  });
 }
 
 async function mutate(actor, change, {instant = null} = {}) {

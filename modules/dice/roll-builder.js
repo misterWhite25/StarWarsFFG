@@ -1,3 +1,4 @@
+import {dialogDiceSymbols} from "../helpers/journal.js";
 import {resolveCrewActor,resolveCrewDocument,integratedCrewVehicle,integratedCrewGroupSignature} from '../helpers/integrated-crew.mjs';
 import {requireLivingVehicleGroup} from '../helpers/vehicle-minion-group.mjs';
 import {applyTargetAdversary} from '../helpers/target-adversary.mjs';
@@ -37,6 +38,8 @@ export default class RollBuilderFFG extends FormApplicationV2 {
   async close(options) {
     if(this._postingRoll){ui.notifications.warn(game.i18n.localize("SWFFG.UI.Dice.WaitBeforeClose"));return this;}
     if(this._frenziedBusy){ui.notifications.warn(game.i18n.localize("SWFFG.UI.Dice.FinishFrenziedAttack"));return this;}
+    this._kitWorkshop?.close?.();
+    this._kitWorkshop = null;
     this._reviewedClosed=true;
     this._probabilityPreview?.cancel();
     closeRollTargets(this);
@@ -84,17 +87,7 @@ export default class RollBuilderFFG extends FormApplicationV2 {
       this.dicePool.boost = Number(this.dicePool.boost) + this._aidEntries.length;
     }
     if (this.weaponContext && !this._weaponBaseline) this._weaponBaseline = {...this.dicePool, boost:Number(this.dicePool.boost) - (this._aidEntries?.length ?? 0)};
-    const diceSymbols = {
-      advantage: await foundry.applications.ux.TextEditor.enrichHTML("[AD]"),
-      success: await foundry.applications.ux.TextEditor.enrichHTML("[SU]"),
-      threat: await foundry.applications.ux.TextEditor.enrichHTML("[TH]"),
-      failure: await foundry.applications.ux.TextEditor.enrichHTML("[FA]"),
-      upgrade: await foundry.applications.ux.TextEditor.enrichHTML("[PR]"),
-      triumph: await foundry.applications.ux.TextEditor.enrichHTML("[TR]"),
-      despair: await foundry.applications.ux.TextEditor.enrichHTML("[DE]"),
-      light: await foundry.applications.ux.TextEditor.enrichHTML("[LI]"),
-      dark: await foundry.applications.ux.TextEditor.enrichHTML("[DA]"),
-    };
+    const diceSymbols = await dialogDiceSymbols();
 
     let users = [{ name: game.i18n.localize("SWFFG.UI.Dice.SendToAll"), id: "all" }];
     if (game.user.isGM) {
@@ -157,6 +150,10 @@ export default class RollBuilderFFG extends FormApplicationV2 {
       const talentSkill = this.weaponContext?.skillKey ?? this.roll.skillName;
       try {
       if(this._rollRequest)game.ffg.rollRequests.assert(this);
+      if (this._kitWorkshop && html.find(".user-selection")?.[0]?.value) {
+        throw Error(game.i18n.localize("SWFFG.UI.RollRequests.RollHere"));
+      }
+      await this._kitWorkshop?.validate?.();
       if(this._rollRequest&&html.find(".user-selection")?.[0]?.value)throw Error(game.i18n.localize("SWFFG.UI.RollRequests.RollHere"));
       this._rollTargets?.refreshUI();
       if(this._rollTargets?.error)throw new Error(this._rollTargets.error);
@@ -255,6 +252,12 @@ export default class RollBuilderFFG extends FormApplicationV2 {
         });
         posted = true;
         if(this._rollRequest)this._rollRequestSubmitted=true;
+        if (this._kitWorkshop) {
+          const workshop = this._kitWorkshop;
+          this._kitWorkshop = null;
+          this._closeWorkshopRoll = true;
+          await workshop.resolve(roll);
+        }
         this._frenziedPaid=null;
         if(talentTransaction.selections.length) {
           this._talentSelections = [];
@@ -286,7 +289,7 @@ export default class RollBuilderFFG extends FormApplicationV2 {
       } finally {
         this._postingRoll = false;
         void this._rollTargets?.sync();
-        if(posted&&this._rollRequest)await this.close();
+        if (posted && (this._rollRequest || this._closeWorkshopRoll)) await this.close();
       }
     });
 

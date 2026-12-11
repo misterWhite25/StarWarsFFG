@@ -1,0 +1,21 @@
+<div class="ffg-starting-ranks">
+  <p>{{localize "SWFFG.Advancement.StartingRanks.Hint"}}</p>
+  <label class="form-group">
+    <span>{{localize "SWFFG.Advancement.StartingRanks.Rules"}}</span>
+    <select name="rules">
+      {{selectOptions rules valueAttr="value" labelAttr="label" localize=true}}
+    </select>
+  </label>
+  {{#each groups}}
+    <fieldset>
+      <legend>{{name}}</legend>
+      <p data-count="{{key}}" aria-live="polite"></p>
+      <div class="ffg-starting-rank-options">
+        {{#each skills}}
+          <label><input type="checkbox" name="{{../key}}" value="{{value}}" data-skill
+            {{#if legacy}}data-legacy="true" checked disabled{{/if}}> {{localize label}}</label>
+        {{/each}}
+      </div>
+    </fieldset>
+  {{/each}}
+</div>

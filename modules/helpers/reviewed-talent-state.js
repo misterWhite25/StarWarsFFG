@@ -9,7 +9,7 @@ function itemTalentSources(item, names) {
   const nodes = item.type === 'talent' ? [['_self', {...item.system, name:item.name, islearned:true,
     isRanked:item.system?.ranks?.ranked, rank:item.system?.ranks?.current}]]
     : item.type === 'specialization' ? Object.entries(item.system?.talents ?? {}) : [];
-  return nodes.filter(([, node]) => node.islearned === true && names.includes(normalizeTalent(node.name)))
+  return nodes.filter(([, node]) => node?.islearned === true && (!names || names.includes(normalizeTalent(node.name))))
     .map(([slot, node]) => ({item, slot, node, rank:node.isRanked ? Math.max(0, Number(node.rank ?? 1) || 0) : 1,
       choice:item.flags?.starwarsffg?.reviewedTalentChoices?.[slot]}));
 }
@@ -45,19 +45,22 @@ export function applyReviewedActorData(actor){
     actor._reviewedTalentPaths.push('system.stats.shields.'+zone);
    }
   }
+  // Keep the current preparation isolated: a later edit or rank purchase gets a fresh list.
+  const acquired = ownedTalentSources(actor).map(source => ({...source, name: normalizeTalent(source.node.name)}));
+  const sourcesFor = names => acquired.filter(source => names.includes(source.name));
   const fixedCareers=[{names:['welltraveled','bourlingueur'],skills:['coreworlds','outerrim']},{names:['basiccombattraining','entrainementaucombatdebase'],skills:['brawl','rangedlight']},{names:['tacticalcombattraining','entrainementaucombattactique'],skills:['melee','rangedheavy']},{names:['vehiclecombattraining','entrainementaucombatvehicule'],skills:['gunnery','pilotingplanetary']}];
-  for(const rule of fixedCareers)if(ownedTalentSources(actor,rule.names).length)for(const[key,skill]of Object.entries(actor.system.skills??{}))if(rule.skills.includes(normalizeTalent(skill.value??key).replace(/^knowledge/,''))){skill.careerskill=true;actor._reviewedTalentPaths.push(`system.skills.${key}.careerskill`);}
+  for(const rule of fixedCareers)if(sourcesFor(rule.names).length)for(const[key,skill]of Object.entries(actor.system.skills??{}))if(rule.skills.includes(normalizeTalent(skill.value??key).replace(/^knowledge/,''))){skill.careerskill=true;actor._reviewedTalentPaths.push(`system.skills.${key}.careerskill`);}
   const appliedTimedFamilies=new Set();for(const effect of actor.getFlag?.('starwarsffg','timedTalentModifiers')??[])if(timedTalentModifierActive(effect,game.combat)&&!appliedTimedFamilies.has(effect.family??effect.kind)){appliedTimedFamilies.add(effect.family??effect.kind);for(const[key,skill]of Object.entries(actor.system.skills??{})){const field=effect.kind==='boost'?'boost':'setback';skill[field]=(Number(skill[field])||0)+1;actor._reviewedTalentPaths.push('system.skills.'+key+'.'+field);}}
-  const reflexSources=ownedTalentSources(actor,['superiorreflexes','reflexesaiguises']);
+  const reflexSources=sourcesFor(['superiorreflexes','reflexesaiguises']);
   if(reflexSources.length&&actor.system.stats?.defence){const represented=Array.from(actor.allApplicableEffects?.()??[]).filter(e=>!e.disabled&&e.active!==false&&reflexSources.some(src=>src.item===e.parent||e.origin?.endsWith('.Item.'+src.item.id))).flatMap(e=>e._source?.system?.changes??e.system?.changes??e.changes??[]).filter(c=>c.key==='system.stats.defence.melee'&&(c.type==='add'||c.mode===2)).reduce((n,c)=>n+(Number(c.value)||0),0);const legacy=reflexSources.some(src=>Object.values(src.node.attributes??{}).some(a=>a.modtype==='Stat'&&a.mod==='Defence-Melee'));if(legacy&&!represented)actor._reviewedTalentPending.push({talent:reflexSources[0].node.name,reason:game.i18n.localize("SWFFG.UI.Talent.LegacyBonusCalibration")});else{actor.system.stats.defence.melee=(Number(actor.system.stats.defence.melee)||0)+1-represented;actor._reviewedTalentPaths.push('system.stats.defence.melee');}}
   // Derived only: preserve existing career origins and source statistics.
-  if(ownedTalentSources(actor,['insight','intuition']).length)for(const [key,skill]of Object.entries(actor.system.skills??{}))if(['perception','discipline'].includes(normalizeTalent(skill.value??key))){skill.careerskill=true;actor._reviewedTalentPaths.push(`system.skills.${key}.careerskill`);}
+  if(sourcesFor(['insight','intuition']).length)for(const [key,skill]of Object.entries(actor.system.skills??{}))if(['perception','discipline'].includes(normalizeTalent(skill.value??key))){skill.careerskill=true;actor._reviewedTalentPaths.push(`system.skills.${key}.careerskill`);}
   const armour=Array.from(actor.items??[]).filter(i=>i.type==='armour'&&i.system?.equippable?.equipped&&Number(i.system.quantity?.value??1)>0&&i.flags?.starwarsffg?.inventoryLocation!=='possession');
   for(const [names,fields,wanted]of [
    [['armormaster','maitredesarmures'],['soak.value'],armour.length?1:0],
    [['armormasterimproved','maitredesarmuresameliore'],['defence.melee','defence.ranged'],armour.some(i=>Number(i.system.soak?.adjusted??i.system.soak?.value)>=2)?1:0]
   ]){
-   const sources=ownedTalentSources(actor,names);if(!sources.length)continue;
+   const sources=sourcesFor(names);if(!sources.length)continue;
    for(const path of fields){
     const represented=Array.from(actor.allApplicableEffects?.()??[]).filter(e=>e.active!==false&&!e.disabled&&sources.some(src=>src.item===e.parent||e.origin?.endsWith('.Item.'+src.item.id))).flatMap(e=>e._source?.system?.changes??e.system?.changes??e.changes??[]).filter(c=>c.key==='system.stats.'+path&&(c.type==='add'||c.mode===2)).reduce((n,c)=>n+(Number(c.value)||0),0);
     const legacy=sources.some(src=>Object.values(src.node.attributes??{}).some(a=>a.modtype==='Stat'&&normalizeTalent(a.mod)===normalizeTalent(path==='soak.value'?'Soak':path==='defence.melee'?'Defence-Melee':'Defence-Ranged')));
@@ -84,13 +87,14 @@ export function applyReviewedActorData(actor){
       if (!bonus.expired && bonus.encounterId === game.combat.id) increaseCharacteristic(bonus.characteristic);
     }
   }
-  for (const source of ownedTalentSources(actor, choiceKinds.dedication)) {
+  for (const source of sourcesFor( choiceKinds.dedication)) {
     for (const key of (source.choice?.skills ?? []).slice(0, source.rank)) {
       if (Number(actor.system.characteristics?.[key]?.value) < 6) increaseCharacteristic(key);
     }
   }
-  for(const src of ownedTalentSources(actor,choiceKinds.wellRounded))for(const skill of src.choice?.skills??[])if(actor.system?.skills?.[skill]){actor.system.skills[skill].careerskill=true;actor._reviewedTalentPaths.push(`system.skills.${skill}.careerskill`);}
-  for(const {item,assignment} of activeJuryAssignments(actor)){
+  for(const src of sourcesFor(choiceKinds.wellRounded))for(const skill of src.choice?.skills??[])if(actor.system?.skills?.[skill]){actor.system.skills[skill].careerskill=true;actor._reviewedTalentPaths.push(`system.skills.${skill}.careerskill`);}
+  const capacity = sourcesFor(juryNames).reduce((total, source) => total + source.rank, 0);
+  for(const {item,assignment} of activeJuryAssignments(actor, capacity)){
     if(item.type!=='armour'||Number(item.system?.quantity?.value??1)<=0||item.flags?.starwarsffg?.inventoryLocation==='possession'||!item.system?.equippable?.equipped)continue;
     if(actor.type==='character'&&actor.flags?.starwarsffg?.automaticStats?.enabled)continue;
     const field=assignment.effect==='defence-melee'?'melee':assignment.effect==='defence-ranged'?'ranged':null;
@@ -98,8 +102,7 @@ export function applyReviewedActorData(actor){
   }
 }
 export function juryCapacity(actor){return ownedTalentSources(actor,juryNames).reduce((n,s)=>n+s.rank,0);}
-export function activeJuryAssignments(actor){
-  const capacity=juryCapacity(actor);
+export function activeJuryAssignments(actor, capacity = juryCapacity(actor)){
   if (!capacity) return [];
   return Array.from(actor?.items?.contents??actor?.items??[]).filter(i=>['weapon','armour'].includes(i.type)&&i.flags?.starwarsffg?.juryRigged).sort((a,b)=>String(a.flags.starwarsffg.juryRigged.createdAt??a.id).localeCompare(String(b.flags.starwarsffg.juryRigged.createdAt??b.id))).slice(0,capacity).map(item=>({item,assignment:item.flags.starwarsffg.juryRigged}));
 }

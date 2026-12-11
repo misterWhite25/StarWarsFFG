@@ -1,0 +1,18 @@
+<div class="vehicle-logbook-scroll">
+<table class="ffg-basic-table vehicle-journeys-table">
+  <thead>
+    <tr><th colspan="6">{{localize "SWFFG.VehicleLogbook.Journeys"}}</th><th class="ffg-basic-table-controls">{{#if canEditVehicle}}<a role="button" data-logbook-action="add" aria-label="{{localize 'SWFFG.VehicleLogbook.Add'}}" title="{{localize 'SWFFG.VehicleLogbook.Add'}}"><i class="fas fa-plus"></i></a>{{/if}}</th></tr>
+    <tr class="vehicle-logbook-columns"><th>{{localize "SWFFG.VehicleLogbook.Date"}}</th><th>{{localize "SWFFG.VehicleLogbook.From"}}</th><th>{{localize "SWFFG.VehicleLogbook.To"}}</th><th>{{localize "SWFFG.VehicleLogbook.Navigator"}}</th><th>{{localize "SWFFG.VehicleLogbook.Duration"}}</th><th>{{localize "SWFFG.VehicleLogbook.Status"}}</th><th></th></tr>
+  </thead>
+  <tbody>
+  {{#each vehicleJourneys}}
+    <tr data-journey-id="{{id}}">
+      <td>{{dateLabel}}</td><td>{{from}}</td><td>{{to}}</td><td>{{navigator}}</td><td class="journey-duration">{{hoursLabel}}</td><td>{{statusLabel}}{{#unless automatic}}<small>{{localize "SWFFG.VehicleLogbook.Manual"}}</small>{{/unless}}</td>
+      <td class="vehicle-logbook-actions"><a role="button" data-logbook-action="view" title="{{localize 'SWFFG.VehicleLogbook.View'}}" aria-label="{{localize 'SWFFG.VehicleLogbook.View'}} : {{from}} - {{to}}"><i class="fas fa-eye"></i></a>{{#if @root.canEditVehicle}}{{#if canEdit}}<a role="button" data-logbook-action="edit" title="{{localize 'SWFFG.VehicleLogbook.Edit'}}" aria-label="{{localize 'SWFFG.VehicleLogbook.Edit'}} : {{from}} - {{to}}"><i class="fas fa-edit"></i></a>{{/if}}{{#if canDelete}}<a role="button" data-logbook-action="delete" title="{{localize 'SWFFG.VehicleLogbook.Delete'}}" aria-label="{{localize 'SWFFG.VehicleLogbook.Delete'}} : {{from}} - {{to}}"><i class="fas fa-trash"></i></a>{{/if}}{{/if}}</td>
+    </tr>
+  {{else}}
+    <tr><td colspan="7" class="vehicle-logbook-empty">{{localize "SWFFG.VehicleLogbook.Empty"}}</td></tr>
+  {{/each}}
+  </tbody>
+</table>
+</div>

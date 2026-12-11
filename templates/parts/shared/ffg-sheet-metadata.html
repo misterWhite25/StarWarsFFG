@@ -1,0 +1,28 @@
+<div class="ffg-sheet-metadata">
+  {{#if (and showLongDescription data.hasLongDesc)}}
+    <section class="ffg-sheet-metadata-card ffg-sheet-metadata-description">
+      <h3>{{localize "SWFFG.LongDescription"}}</h3>
+      {{editor data.enrichedLongDesc target="system.longDesc" button=true owner=owner editable=editable engine="prosemirror"}}
+    </section>
+  {{/if}}
+  <section class="ffg-sheet-metadata-card">
+    <h3>{{localize "SWFFG.TabSources"}}</h3>
+    {{#if data.metadata.sources.length}}
+      <ul class="ffg-sheet-source-list">
+        {{#each data.metadata.sources}}<li>{{this}}</li>{{/each}}
+      </ul>
+    {{else}}
+      <p class="ffg-sheet-metadata-empty">{{localize "SWFFG.Meta.NoSources"}}</p>
+    {{/if}}
+  </section>
+  <section class="ffg-sheet-metadata-card">
+    <h3>{{localize "SWFFG.TabTags"}}</h3>
+    {{#if data.metadata.tags.length}}
+      <ul class="ffg-sheet-tag-list" role="list">
+        {{#each data.metadata.tags}}<li>{{this}}</li>{{/each}}
+      </ul>
+    {{else}}
+      <p class="ffg-sheet-metadata-empty">{{localize "SWFFG.Meta.NoTags"}}</p>
+    {{/if}}
+  </section>
+</div>

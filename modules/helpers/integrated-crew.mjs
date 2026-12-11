@@ -120,7 +120,7 @@ export async function completeIntegratedCrew(vehicle,options={}){
     for(const station of stations){
       const id=foundry.utils.randomID(),type=station.kind==='astromech'?'rival':actorType,system=autoCrewProfile(getSystemDataDefaults(type),station,options.quality??'standard',type);
       const name=labelFor(station),role=['engineer','operator'].includes(station.kind)?tr('Role.'+station.kind):station.role;
-      const data={_id:id,name,type,img:station.kind==='astromech'?'icons/svg/cog.svg':'systems/starwarsffg/images/defaults/actors/'+type+'.png',system,items:[],effects:[],ownership:{default:0},flags:{[scope]:{loaded:true,automaticStats:{enabled:false},autoCrew:{version:AUTO_CREW_VERSION,vehicleUuid:vehicle.uuid,station:station.key,kind:station.kind,quality:options.quality??'standard'}}}};
+      const data={_id:id,name,type,img:station.kind==='astromech'?'icons/svg/cog.svg':'systems/starwarsffg/images/defaults/actors/'+type+'.png',system,items:[],effects:[],ownership:{default:0},flags:{[scope]:{automaticStats:{enabled:false},autoCrew:{version:AUTO_CREW_VERSION,vehicleUuid:vehicle.uuid,station:station.key,kind:station.kind,quality:options.quality??'standard'}}}};
       profiles[id]={id,station:station.key,kind:station.kind,quality:options.quality??'standard',data};
       const entry={actor_id:id,actor_name:name,role,link:null,integrated:true,vehicle_id:vehicle.id,...(station.weaponId?{weapon_id:station.weaponId}:{})};
       entries.push(entry);if(station.passenger){const passenger=passengerFromCrew(entry,data);passengers[passenger.key]=passenger;}

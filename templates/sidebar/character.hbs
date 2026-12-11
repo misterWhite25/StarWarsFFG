@@ -4,6 +4,14 @@
     <option value="">{{localize "SWFFG.UI.CharacterSidebar.Add"}}</option>
     {{#each choices}}<option value="{{id}}">{{name}}</option>{{/each}}
   </select>
+  {{else}}
+  <label class="brief-destination" title="{{localize "SWFFG.UI.CharacterSidebar.TokenDestinationHint"}}">
+    <span>{{localize "SWFFG.UI.CharacterSidebar.TokenDestination"}}</span>
+    <select data-ffg-token-destination>
+      <option value="standard" {{#unless openTokenInSidebar}}selected{{/unless}}>{{localize "SWFFG.UI.CharacterSidebar.StandardSheet"}}</option>
+      <option value="sidebar" {{#if openTokenInSidebar}}selected{{/if}}>{{localize "SWFFG.UI.CharacterSidebar.SidebarSheet"}}</option>
+    </select>
+  </label>
   {{/if}}
 
   {{#if character}}

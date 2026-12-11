@@ -9,6 +9,7 @@ import {applyReviewedActorData} from "../helpers/reviewed-talent-state.js";
 import { reviewedPassiveEffects, withoutReviewedChanges } from "../helpers/reviewed-passives.js";
 import CharacteristicIncrease from "../helpers/characteristic-increase.js";
 import AutomaticStats from "../helpers/automatic-stats.js";
+import {workshopEffectAvailable} from '../helpers/kit-workshop.js';
 import { getPreparedActiveEffectChanges } from "../compatibility/active-effects.js";
 import ModifierHelpers from "../helpers/modifiers.js";
 
@@ -210,12 +211,12 @@ export class ActorFFG extends Actor {
     convertVehicleMinionStress(this, changes);
     
     if (["character", "rival", "nemesis"].includes(this.type) && !this.flags?.starwarsffg?.automaticStats?.enabled) {
-      const originalBrawn = this._source.system.characteristics.Brawn.value;
+      const originalBrawn = this._source.system.characteristics?.Brawn?.value ?? 0;
       const updatedBrawn = changes?.system?.characteristics?.Brawn?.value;
       if (originalBrawn != null && updatedBrawn != null && Number.isFinite(Number(updatedBrawn)) && originalBrawn !== updatedBrawn) {
         
         // get the wounds without brawn modifying it, then add the new brawn value in
-        const originalWounds = this._source.system.stats?.wounds.max;
+        const originalWounds = Number(this._source.system.stats?.wounds?.max ?? 0);
         const originalWoundsWithoutBrawn = originalWounds - originalBrawn;
         const updatedWounds = originalWoundsWithoutBrawn + parseInt(updatedBrawn);
         if (!Object.keys(changes.system).includes("stats")) {
@@ -234,7 +235,7 @@ export class ActorFFG extends Actor {
           }
         );
         // repeat the above process, but for soak
-        const originalSoak = this._source.system.stats?.soak.value;
+        const originalSoak = Number(this._source.system.stats?.soak?.value ?? 0);
         const originalSoakWithoutBrawn = originalSoak - originalBrawn;
         const updatedSoak = originalSoakWithoutBrawn + Number(updatedBrawn);
         
@@ -247,7 +248,7 @@ export class ActorFFG extends Actor {
           }
         );
         // repeat the above process, but for encumbrance threshold
-        const originalEncumbrance = this._source.system.stats?.encumbrance.max;
+        const originalEncumbrance = Number(this._source.system.stats?.encumbrance?.max ?? 5);
         const originalEncumbranceWithoutBrawn = originalEncumbrance - originalBrawn;
         const updatedEncumbrance = originalEncumbranceWithoutBrawn + parseInt(updatedBrawn);
         
@@ -260,7 +261,7 @@ export class ActorFFG extends Actor {
           }
         );
       }
-      const originalWillpower = this._source.system.characteristics.Willpower.value;
+      const originalWillpower = this._source.system.characteristics?.Willpower?.value ?? 0;
       const updatedWillpower = changes.system?.characteristics?.Willpower?.value;
       if (originalWillpower != null && updatedWillpower != null && Number.isFinite(Number(updatedWillpower)) && originalWillpower !== updatedWillpower) {
         
@@ -272,7 +273,7 @@ export class ActorFFG extends Actor {
         }
         if (this._source.system.stats?.strain) {
           // get the soak without willpower modifying it, then add the new willpower value in
-          const originalStrain = this._source.system.stats?.strain.max;
+          const originalStrain = Number(this._source.system.stats.strain.max ?? 0);
           const originalStrainWithoutWillpower = originalStrain - originalWillpower;
           const updatedStrain = originalStrainWithoutWillpower + Number(updatedWillpower);
           
@@ -338,7 +339,6 @@ export class ActorFFG extends Actor {
     }
 
     if (this.type === "character" && this.flags?.starwarsffg?.automaticStats?.enabled) {
-      this._calculateDerivedValues(this);
       AutomaticStats.apply(this);
     }
 
@@ -387,9 +387,8 @@ export class ActorFFG extends Actor {
     });
 
     if (["character", "nemesis", "rival", "minion"].includes(actorData.type)) {
-      if (game.settings.get("starwarsffg", "enableSoakCalc")) {
-        this._calculateDerivedValues(actorData);
-      }
+      const automatic = actorData.type === "character" && actorData.flags?.starwarsffg?.automaticStats?.enabled;
+      if (automatic || game.settings.get("starwarsffg", "enableSoakCalc")) this._calculateDerivedValues(actorData);
     } else if (["vehicle"].includes(actorData.type)) {
       this._calculateDerivedValues(actorData);
     }
@@ -557,69 +556,30 @@ export class ActorFFG extends Actor {
    * @private
    */
   _prepareSources(actorData) {
-    // handle direct active effects - which only come from statuses
-    const actorActiveEffects = actorData.getEmbeddedCollection("ActiveEffect");
-    for (const effect of actorActiveEffects) {
+    const skills = actorData.system.skills;
+    function addSources(effect, name, type) {
+      if (effect.disabled) return;
       for (const change of getPreparedActiveEffectChanges(effect)) {
-        if (change.key?.includes("system.skills")) {
-          const skillName = change.key.split('.')[2].capitalize();
-          const skillMod = change.key.split('.')[3];
-          const modType = ModifierHelpers.getModTypeByModPath(change.key);
-          if (!Object.keys(actorData.system.skills[skillName]).includes(`${skillMod}source`)) {
-            actorData.system.skills[skillName][`${skillMod}source`] = [];
-          }
-
-          // this is an active effect modifying a skill, add the source
-          if (effect.name.startsWith("purchased-")) {
-            actorData.system.skills[skillName][`${skillMod}source`].push({
-              modtype: modType,
-              key: "purchased",
-              name: "User Action",
-              value: change.value,
-              type: "XP Purchase",
-            });
-          } else {
-            actorData.system.skills[skillName][`${skillMod}source`].push({
-              modtype: modType,
-              key: "purchased",
-              name: "Status Effect",
-              value: change.value,
-              type: effect.name,
-            });
-          }
-        }
+        if (!change.key?.startsWith("system.skills.")) continue;
+        const [, , skillName, modifier] = change.key.split(".");
+        if (!skillName || !modifier) continue;
+        // Imported effects also use a lowercase first letter for standard skills.
+        const key = Object.hasOwn(skills, skillName) ? skillName : skillName.charAt(0).toUpperCase() + skillName.slice(1);
+        if (!Object.hasOwn(skills, key) || !skills[key]) continue;
+        const sources = skills[key][modifier + "source"] ??= [];
+        sources.push({modtype: ModifierHelpers.getModTypeByModPath(change.key),
+          key: "purchased", name, value: change.value, type});
       }
     }
 
-    // handle indirect active effects - which come from items
+    for (const effect of actorData.getEmbeddedCollection("ActiveEffect")) {
+      const purchased = effect.name.startsWith("purchased-");
+      addSources(effect, purchased ? "User Action" : "Status Effect", purchased ? "XP Purchase" : effect.name);
+    }
     for (const item of actorData.items) {
-      if((item?.flags?.starwarsffg?.inventoryLocation==='possession'))continue;
-      const itemActiveEffects = item.getEmbeddedCollection("ActiveEffect");
-      for (const effect of itemActiveEffects) {
-        if (!effect.disabled) {
-          for (const change of getPreparedActiveEffectChanges(effect)) {
-            if (change.key?.includes("system.skills")) {
-              // system.skills.Astrogation.value
-              const skillName = change.key.split('.')[2].capitalize();
-              const skillMod = change.key.split('.')[3];
-              const modType = ModifierHelpers.getModTypeByModPath(change.key);
-              if (Object.keys(actorData.system.skills).includes(skillName)) {
-                if (!Object.keys(actorData.system.skills[skillName]).includes(`${skillMod}source`)) {
-                  actorData.system.skills[skillName][`${skillMod}source`] = [];
-                }
-
-                // this is an active effect modifying a skill, add the source
-                actorData.system.skills[skillName][`${skillMod}source`].push({
-                  modtype: modType,
-                  key: "purchased",
-                  name: effect.parent.type,
-                  value: change.value,
-                  type: effect.parent.name,
-                });
-              }
-            }
-          }
-        }
+      if (item.flags?.starwarsffg?.inventoryLocation === "possession") continue;
+      for (const effect of item.getEmbeddedCollection("ActiveEffect")) {
+        addSources(effect, item.type, item.name);
       }
     }
   }
@@ -695,7 +655,7 @@ export class ActorFFG extends Actor {
   /** @override **/
   *allApplicableEffects() {
     for(const effect of super.allApplicableEffects()){
-      if((effect.parent?.flags?.starwarsffg?.inventoryLocation==='possession'))continue;
+      if (effect.parent?.flags?.starwarsffg?.inventoryLocation === 'possession' || !workshopEffectAvailable(effect)) continue;
       const remaining=withoutReviewedChanges(effect);
       if(remaining){if(remaining.length){const data=effect.toObject();data.system.changes=remaining;yield new CONFIG.ActiveEffect.documentClass(data,{parent:effect.parent});}}
       else yield effect;
@@ -711,25 +671,22 @@ export class ActorFFG extends Actor {
       if (phase === "final" && this.type === "character" && this.flags?.starwarsffg?.automaticStats?.enabled) AutomaticStats.apply(this);
       return result;
     }
-    // collect force pool modifications since it appears the stat value is without AEs active
+    // A Force bonus can appear after the skill that uses it. Keep those
+    // prepared changes until the total is known without regenerating all effects.
     let maxForceRating = parseInt(this.system?.stats?.forcePool?.max);
+    const forceSkills = [];
     for (const effect of this.allApplicableEffects()) {
       if (!effect.active) continue;
       for (const change of getPreparedActiveEffectChanges(effect)) {
         if (change.key === "system.stats.forcePool.max") {
           maxForceRating += parseInt(change.value);
+        } else if (change.key?.includes("system.skills") && change.key.includes(".force")) {
+          forceSkills.push(change);
         }
       }
     }
-    // apply the resulting value (minus any committed dice)
-    for (const effect of this.allApplicableEffects()) {
-      if (!effect.active) continue;
-      for (const change of getPreparedActiveEffectChanges(effect)) {
-        if (change.key?.includes("system.skills") && change.key.includes(".force")) {
-          change.value = Math.max(maxForceRating - parseInt(this.system?.stats?.forcePool?.value), 0);
-        }
-      }
-    }
+    const available = Math.max(maxForceRating - parseInt(this.system?.stats?.forcePool?.value), 0);
+    for (const change of forceSkills) change.value = available;
     return super.applyActiveEffects(phase);
   }
 }

@@ -1,3 +1,5 @@
+import {loadActorModule} from '../load-system-module.mjs';
+import vm from 'node:vm';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -53,4 +55,33 @@ test('jury armour defence affects only the selected direction and automatic reca
  const first=totals(calculateStats(a));assert.equal(first.melee,1);assert.equal(first.ranged,2);
  AutomaticStats.apply(a);AutomaticStats.apply(a);assert.equal(a.system.stats.defence.ranged,2);
  armour.system.equippable.equipped=false;AutomaticStats.apply(a);assert.equal(a.system.stats.defence.ranged,0);
+});
+
+test('automatic encumbrance and soak follow prepared characteristics and keep the carried weight through the final phase', async () => {
+  class BaseActor {
+    applyActiveEffects(phase) {
+      if (phase === 'initial') this.system.characteristics.Brawn.value = 4;
+      if (phase === 'final') this.system.characteristics.Brawn.value = 5;
+    }
+  }
+  const context = vm.createContext({Actor:BaseActor, CONFIG:{FFG:{skills:{}}}, game:{
+    i18n:{localize:k=>k, format:k=>k}, settings:{get:()=>true},
+  }, foundry:{utils:{mergeObject:(a,b)=>Object.assign(a,b)}}});
+  const {ActorFFG} = (await loadActorModule(context)).namespace;
+  const {a, armour} = fixture();
+  const actor = Object.assign(new ActorFFG(), a);
+  actor.system.skills = {};
+  actor.effects.contents = [];
+  armour.system.encumbrance = {value:5};
+  for (const item of actor.items) {
+    item.effects = {contents:[]};
+    item.getEmbeddedCollection = () => [];
+  }
+  actor.getEmbeddedCollection = () => [];
+  actor.applyActiveEffects('initial');
+  actor.prepareDerivedData();
+  const {encumbrance, soak} = actor.system.stats;
+  assert.deepEqual([encumbrance.max, encumbrance.value, soak.value], [9, 2, 7]);
+  actor.applyActiveEffects('final');
+  assert.deepEqual([encumbrance.max, encumbrance.value, soak.value], [10, 2, 8]);
 });

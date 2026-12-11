@@ -1,3 +1,4 @@
+import {isCompendiumDocument} from '../applications/legacy-sheet-layout.js';
 const SYSTEM='starwarsffg',MODULE='swffg-compendium-bilingual-steelers-equipment';
 const TYPES=new Set(['character','minion','rival','nemesis']);
 function defaultChoice(actor){
@@ -10,7 +11,7 @@ function marketEnabled(){
 }
 export function renderMarketParticipant(sheet){
  const actor=sheet.actor,root=sheet.element;
- if(!TYPES.has(actor?.type)||actor.isToken||!root)return;
+ if(!TYPES.has(actor?.type)||actor.isToken||isCompendiumDocument(actor)||!root)return;
  const tab=root.querySelector('.tab[data-tab=general]');if(!tab)return;
  let field=tab.querySelector('.ffg-market-participant');
  if(!field){

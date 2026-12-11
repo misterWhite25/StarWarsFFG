@@ -11,10 +11,73 @@ export function bookTreeContext(item,registry,{lang='fr',skills={},localize=v=>v
  const stored=Object.values(item.system?.careerSkills??{}),bonus=valid(stored.length?stored:record?.bonusSkills??[]);
  return {name,career:parents.map(p=>p.name).join(' / ')||(record?.universal?(game.i18n.localize("SWFFG.UI.Interface.BookTreePresentation.UniversalSpecialization")):(game.i18n.localize("SWFFG.UI.Interface.BookTreePresentation.Specialization"))),parents,careerSkills:parents.map(p=>parents.length>1?`${p.name} : ${p.skills}`:p.skills).join(' · ')||(game.i18n.localize("SWFFG.UI.Interface.BookTreePresentation.NoCareerLinkedInTheData")),bonusSkills:bonus||(game.i18n.localize("SWFFG.UI.Interface.BookTreePresentation.NoSkillsSpecified")),careerSkillsLabel:game.i18n.localize("SWFFG.UI.Interface.BookTreePresentation.CareerSkills"),bonusSkillsLabel:game.i18n.localize("SWFFG.UI.Interface.BookTreePresentation.BonusCareerSkills"),passiveLabel:game.i18n.localize("SWFFG.UI.Interface.BookTreePresentation.Passive"),activeLabel:game.i18n.localize("SWFFG.UI.Interface.BookTreePresentation.Active"),presentationLabel:game.i18n.localize("SWFFG.UI.Interface.BookTreePresentation.Overview"),illustration:item.img||record?.img,hasIllustration:Boolean((item.img||record?.img)&&!String(item.img||record?.img).endsWith('item-bag.svg'))};
 }
-export function installBookTreeConnections(sheet){
- sheet._bookTreeObserver?.disconnect();
- const grid=sheet.element.querySelector('.specialization-grid');if(!grid)return;
- const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.classList.add('ffg-book-connections');svg.setAttribute('aria-hidden','true');grid.prepend(svg);
- const draw=()=>{const bounds=grid.getBoundingClientRect();if(!bounds.width||!bounds.height)return;svg.setAttribute('width',String(bounds.width));svg.setAttribute('height',String(bounds.height));svg.replaceChildren();const nodes=new Map([...grid.querySelectorAll('.specialization-talent')].map(el=>[el.id,el]));for(const [id,node]of nodes){const header=node.querySelector('.talent-header');if(header)header.style.setProperty('--ffg-arrow-half',`${header.getBoundingClientRect().height/2}px`);const index=Number(id.replace('talent',''));for(const [direction,targetId,enabled]of [['top','talent'+(index-4),node.dataset.linkTop==='true'],['right','talent'+(index+1),node.dataset.linkRight==='true']]){const other=nodes.get(targetId);if(!enabled||!other)continue;const a=node.getBoundingClientRect(),b=other.getBoundingClientRect();let d;if(direction==='top'){const x=a.left+a.width/2-bounds.left;d=`M ${x} ${a.top-bounds.top} L ${x} ${b.bottom-bounds.top}`;}else{const x1=a.right-bounds.left,x2=b.left-bounds.left,y1=a.top+22-bounds.top,y2=b.top+22-bounds.top,mid=(x1+x2)/2;d=`M ${x1} ${y1} H ${mid} V ${y2} H ${x2}`;}const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',d);svg.append(path);}}};
- sheet._bookTreeObserver=new ResizeObserver(draw);sheet._bookTreeObserver.observe(grid);for(const el of grid.querySelectorAll('.specialization-talent'))sheet._bookTreeObserver.observe(el);draw();
+export function observeTreeConnections(grid, cards, drawConnections) {
+  const namespace = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(namespace, 'svg');
+  svg.classList.add('ffg-book-connections');
+  svg.setAttribute('aria-hidden', 'true');
+  grid.querySelector(':scope > .ffg-book-connections')?.remove();
+  grid.prepend(svg);
+
+  const headers = cards.map(node => node.querySelector('.talent-header')).filter(Boolean);
+  let previousPaths = [];
+  const draw = () => {
+    const bounds = grid.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return;
+
+    // Measure the whole grid before changing styles or SVG to avoid repeated layouts.
+    const rectangles = new Map(cards.map(node => [node, node.getBoundingClientRect()]));
+    const headerWidths = headers.map(header => (header.getBoundingClientRect().height / 2) + 'px');
+    const paths = [];
+    drawConnections(bounds, rectangles, path => paths.push(path));
+
+    headers.forEach((header, i) => {
+      if (header.style.getPropertyValue('--ffg-arrow-half') !== headerWidths[i]) {
+        header.style.setProperty('--ffg-arrow-half', headerWidths[i]);
+      }
+    });
+    svg.setAttribute('width', String(bounds.width));
+    svg.setAttribute('height', String(bounds.height));
+    if (paths.length === previousPaths.length && paths.every((path, i) => path === previousPaths[i])) return;
+    svg.replaceChildren(...paths.map(data => {
+      const path = document.createElementNS(namespace, 'path');
+      path.setAttribute('d', data);
+      return path;
+    }));
+    previousPaths = paths;
+  };
+  const observer = new ResizeObserver(draw);
+  observer.observe(grid);
+  for (const node of cards) observer.observe(node);
+  draw();
+  return observer;
+}
+
+export function observeBookTree(grid) {
+  const nodes = new Map(Array.from(grid.querySelectorAll('.specialization-talent'), node =>
+    [Number((node.dataset.talentKey ?? node.id).slice('talent'.length)), node]));
+  return observeTreeConnections(grid, [...nodes.values()], (bounds, rectangles, appendPath) => {
+    for (const [index, node] of nodes) {
+      const current = rectangles.get(node);
+      const above = node.dataset.linkTop === 'true' ? rectangles.get(nodes.get(index - 4)) : null;
+      const right = node.dataset.linkRight === 'true' ? rectangles.get(nodes.get(index + 1)) : null;
+      if (above) {
+        const x = current.left + current.width / 2 - bounds.left;
+        appendPath(`M ${x} ${current.top - bounds.top} L ${x} ${above.bottom - bounds.top}`);
+      }
+      if (right) {
+        const x1 = current.right - bounds.left;
+        const x2 = right.left - bounds.left;
+        const y1 = current.top + 22 - bounds.top;
+        const y2 = right.top + 22 - bounds.top;
+        appendPath(`M ${x1} ${y1} H ${(x1 + x2) / 2} V ${y2} H ${x2}`);
+      }
+    }
+  });
+}
+
+export function installBookTreeConnections(sheet) {
+  sheet._bookTreeObserver?.disconnect();
+  const grid = sheet.element.querySelector('.specialization-grid');
+  sheet._bookTreeObserver = grid ? observeBookTree(grid) : null;
 }

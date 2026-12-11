@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
+import vm from "node:vm";
+import { loadSystemModule } from "../load-system-module.mjs";
+
 const read = path => readFile(new URL(`../../${path}`, import.meta.url), "utf8");
 
 test("actor and item sheets use the v14 Handlebars ApplicationV2 lifecycle", async () => {
@@ -12,6 +15,36 @@ test("actor and item sheets use the v14 Handlebars ApplicationV2 lifecycle", asy
     const source = await read(path);
     assert.match(source, /extends HandlebarsApplicationMixin\((?:Actor|Item)SheetV2\)/);
     assert.match(source, /static PARTS\s*=/);
+  }
+});
+
+test("equipment sheet toolbar opens the workshop for owned, editable armor", async () => {
+  class ItemSheetV2 {
+    constructor({document, editable}) { this.item = document; this.options = {editable}; }
+    get isEditable() { return this.options.editable; }
+    _getFrameButtons() { return []; }
+  }
+  const foundry = {applications: {sheets: {ItemSheetV2}, api: {HandlebarsApplicationMixin: base => base}}};
+  let opened;
+  const {namespace: {ItemSheetFFGV2}} = await loadSystemModule("items/item-sheet-ffg-v2.js", vm.createContext({foundry}), {
+    "items/item-sheet-ffg.js": {ItemSheetFFG: class {}},
+    "helpers/kit-workshop-catalogue.js": {openKitWorkshop: sheet => { opened = sheet; }},
+  });
+  const armor = {type: "armour", isOwner: true, flags: {}};
+  for (const [properties, editable, expected] of [
+    [{}, true, true], [{parent: {documentName: "Actor"}}, true, true],
+    [{isOwner: false}, true, false], [{}, false, false], [{flags: {readonly: true}}, true, false],
+    [{pack: "equipment"}, true, false], [{parent: {pack: "adversaries"}}, true, false],
+    [{type: "weapon"}, true, true], [{type: "gear"}, true, false],
+  ]) {
+    const sheet = new ItemSheetFFGV2({document: {...armor, ...properties}, editable});
+    const button = sheet._getFrameButtons().find(({action}) => action === "ffgKitCatalogue");
+    assert.equal(Boolean(button), expected, JSON.stringify(properties));
+    if (button) {
+      assert.equal(button.label, "SWFFG.KitWorkshop.FindKits");
+      await ItemSheetFFGV2.DEFAULT_OPTIONS.actions[button.action].call(sheet);
+      assert.equal(opened, sheet);
+    }
   }
 });
 

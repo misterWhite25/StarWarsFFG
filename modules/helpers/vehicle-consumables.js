@@ -1,8 +1,8 @@
+import {formatQuantity} from './system-localization.mjs';
 // The voyage flag remains the single stock ledger, shared with the travel module.
 export const CONSUMABLE_SCOPE = 'swffg-compendium-bilingual-steelers-core_rule';
 const voyagePath = 'flags.' + CONSUMABLE_SCOPE + '.voyageResources';
 const round = n => Math.round(n * 1e6) / 1e6;
-const format = n => Number(n).toLocaleString(game.i18n.lang, {maximumFractionDigits: 2});
 const finite = n => n !== '' && n !== null && n !== undefined && Number.isFinite(Number(n)) && Number(n) >= 0;
 
 const aliases = {h:'hours',heure:'hours',heures:'hours',hour:'hours',j:'days',jour:'days',jours:'days',day:'days',semaine:'weeks',semaines:'weeks',week:'weeks',mois:'months',month:'months',an:'years',ans:'years',annee:'years',annees:'years',year:'years'};
@@ -26,8 +26,8 @@ export function vehicleConsumables(actor) {
   return {units, unitLabel:labels[unit]?game.i18n.localize(labels[unit]):capacity.duration, hoursPerUnit, maxAmount:capacity.value,
     currentAmount:current===null||!Number.isFinite(hoursPerUnit)?null:round(current/hoursPerUnit),
     revision:stock.revision??0,
-    capacityText:maxHours===null?game.i18n.localize("SWFFG.UI.Vehicle.UnitRequired"):game.i18n.format("SWFFG.UI.Vehicle.ConsumableAmount",{days:format(maxHours/24),hours:format(maxHours)}),
-    currentText:current===null?'':game.i18n.format("SWFFG.UI.Vehicle.ConsumableAmount",{days:format(current/24),hours:format(current)}),
+    capacityText:maxHours===null?game.i18n.localize("SWFFG.UI.Vehicle.UnitRequired"):game.i18n.format("SWFFG.UI.Vehicle.ConsumableAmount",{days:formatQuantity(maxHours/24),hours:formatQuantity(maxHours)}),
+    currentText:current===null?'':game.i18n.format("SWFFG.UI.Vehicle.ConsumableAmount",{days:formatQuantity(current/24),hours:formatQuantity(current)}),
     overCapacity:current!==null && maxHours!==null && current>maxHours};
 }
 
@@ -51,7 +51,14 @@ export function applyConsumableStockEdit(actor, update, {changedName,isGM}={}) {
 export function vehicleFuel(actor){
   const state=actor.flags?.[CONSUMABLE_SCOPE]?.voyageResources??{};
   const max=Number(actor.flags?.starwarsffg?.fuelCapacity??50);
-  return {max,current:finite(state.resources?.fuel)?Number(state.resources.fuel):null,revision:state.revision??0};
+  const current = finite(state.resources?.fuel) ? Number(state.resources.fuel) : null;
+  // A number input needs a decimal point even when the interface uses a comma.
+  const currentInput = current?.toLocaleString('en-US', {
+    useGrouping: false,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }) ?? null;
+  return {max, current, currentInput, revision: state.revision ?? 0};
 }
 
 export function applyVehicleFuelEdit(actor,update,{changedName,isGM}={}){

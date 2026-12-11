@@ -1,0 +1,227 @@
+/* The Equipment compendium supplies the market layout; the system supplies its dark palette. */
+:is(body.theme-dark .swffg-galactic-market-window:not(.theme-light), .swffg-galactic-market-window.theme-dark) {
+  --gmkt-bg: var(--ffg-window-background, #1b2028);
+  --gmkt-panel: var(--ffg-panel, #29323c);
+  --gmkt-line: var(--ffg-line, #687e90);
+  --gmkt-text: var(--ffg-ink, #e5eaf0);
+  --gmkt-muted: var(--ffg-muted-ink, #b7c3ce);
+  --gmkt-teal: var(--ffg-link, #adcfe7);
+  --gmkt-input: var(--ffg-input, #17202a);
+  --gmkt-accent-surface: var(--ffg-accent-surface, #2d414f);
+  --gmkt-muted-panel: var(--ffg-muted-panel, #333e49);
+  --gmkt-heading: var(--ffg-heading-surface, linear-gradient(110deg, #466b7d, #3b5869));
+  --gmkt-heading-ink: var(--ffg-heading-ink, #e2eef2);
+  --gmkt-heading-line: var(--ffg-heading-line, #82a9bc);
+  --gmkt-warning-bg: #412e36;
+  --gmkt-warning-ink: #f2beb9;
+  --gmkt-warning-line: #b98585;
+
+  & > .window-header {
+    background: var(--gmkt-panel);
+    border-bottom: 1px solid var(--gmkt-line);
+    color: var(--gmkt-text);
+  }
+
+  & .swffg-market {
+    scrollbar-color: var(--gmkt-line) var(--gmkt-bg);
+  }
+
+  & :is(.gmkt-header, .gmkt-detail, .gmkt-stopover, .gmkt-rules) {
+    background: var(--gmkt-panel);
+  }
+
+  & :is(.gmkt-item-details, .gmkt-detail .gmkt-availability) {
+    background: var(--gmkt-bg);
+    border-color: var(--gmkt-line);
+  }
+
+  & :is(.gmkt-detail .gmkt-stats div, .gmkt-stopover-stats > div, .gmkt-banner, .gmkt-shared-status) {
+    background: var(--gmkt-accent-surface);
+  }
+
+  & .swffg-market thead {
+    background: var(--gmkt-heading);
+    color: var(--gmkt-heading-ink);
+    border-bottom: 1px solid var(--gmkt-heading-line);
+  }
+
+  & :is(.swffg-market td, .gmkt-detail .gmkt-stats, .gmkt-item-details .gmkt-description-block) {
+    border-color: var(--gmkt-line);
+  }
+
+  & .swffg-market tbody tr:nth-child(even) {
+    background: var(--gmkt-panel);
+  }
+
+  & :is(.swffg-market tbody tr.selected, .gmkt-filters nav button.active, .gmkt-subcategories button[aria-pressed=true]) {
+    background: var(--gmkt-accent-surface);
+    color: var(--gmkt-text);
+  }
+
+  & .gmkt-filters nav button.active {
+    border-color: var(--gmkt-line);
+  }
+
+  & .gmkt-subcategories button[aria-pressed=true] {
+    box-shadow: inset 0 -2px var(--gmkt-teal);
+  }
+
+  & :is(.gmkt-banner.closed, .swffg-market tbody tr.gmkt-unpriced) {
+    background: var(--gmkt-warning-bg);
+    color: var(--gmkt-warning-ink);
+    border-color: var(--gmkt-warning-line);
+  }
+
+  & .swffg-market tbody tr.gmkt-unpriced.selected {
+    background: #503741;
+    box-shadow: inset 3px 0 var(--gmkt-warning-line);
+  }
+
+  & :is(.swffg-market tbody tr.gmkt-unpriced td, .swffg-market tbody tr.gmkt-unpriced strong, .gmkt-context-note.closed, .gmkt-feedback.error, .gmkt-rules [data-rules-feedback]) {
+    color: var(--gmkt-warning-ink);
+  }
+
+  & :is(.gmkt-detail-heading .gmkt-kicker, .swffg-market .gmkt-legal-note, .swffg-market .gmkt-tag) {
+    color: var(--gmkt-muted);
+  }
+
+  & :is(.gmkt-detail .gmkt-description, .gmkt-detail .gmkt-stats dd) {
+    color: var(--gmkt-text);
+  }
+
+  & :is(.gmkt-description-block > summary, .gmkt-source-details > summary, .gmkt-availability [data-plan]) {
+    color: var(--gmkt-teal);
+  }
+
+  & .swffg-market :is(input:not([type=checkbox]), select, option, textarea) {
+    background: var(--gmkt-input);
+    border-color: var(--gmkt-line);
+    color: var(--gmkt-text);
+  }
+
+  & .swffg-market :is(input:not([type=checkbox]), select, textarea):disabled {
+    background: var(--gmkt-muted-panel);
+    color: var(--gmkt-muted);
+    opacity: 1;
+  }
+
+  & .swffg-market :is(input, textarea)::placeholder {
+    color: var(--gmkt-muted);
+    opacity: 1;
+  }
+
+  & .swffg-market input[type=checkbox] {
+    accent-color: var(--gmkt-teal);
+  }
+
+  & .swffg-market :is(.gmkt-header-rules, .gmkt-pagination button, .gmkt-filters > button, .gmkt-context button, .gmkt-detail-actions button, .gmkt-droid-profile button, .gmkt-rule-actions button, .gmkt-availability [data-action=prepare], .gmkt-availability [data-action=buy]) {
+    background: var(--gmkt-input);
+    border-color: var(--gmkt-line);
+    color: var(--gmkt-text);
+  }
+
+  & .swffg-market :is(.gmkt-availability [data-action=buy], .gmkt-rule-actions button[type=submit]):enabled {
+    background: var(--gmkt-accent-surface);
+    border-color: var(--gmkt-teal);
+  }
+
+  & .swffg-market button:enabled:hover {
+    background: var(--gmkt-accent-surface);
+    border-color: var(--gmkt-teal);
+  }
+
+  & .swffg-market button:disabled {
+    color: var(--gmkt-muted);
+    opacity: 1;
+  }
+
+  & .swffg-market :is(.gmkt-pagination, .gmkt-context, .gmkt-availability, .gmkt-rule-actions) button:disabled {
+    background: var(--gmkt-muted-panel);
+    border-color: var(--gmkt-line);
+  }
+
+  & .swffg-market :focus-visible {
+    outline-color: var(--gmkt-teal);
+  }
+}
+
+:is(body.theme-dark .gmkt-purchase-dialog:not(.theme-light), .gmkt-purchase-dialog.theme-dark) {
+  --purchase-line: var(--ffg-line, #687e90);
+  --purchase-text: var(--ffg-ink, #e5eaf0);
+  --purchase-muted: var(--ffg-muted-ink, #b7c3ce);
+  --purchase-accent: var(--ffg-link, #adcfe7);
+
+  & > .window-header,
+  & .gmkt-purchase-balances > div {
+    background: var(--ffg-panel, #29323c);
+    color: var(--purchase-text);
+  }
+
+  & > .window-content {
+    background: var(--ffg-window-background, #1b2028);
+  }
+
+  & :is(.gmkt-purchase-buyer, .gmkt-purchase-balances dt, .gmkt-purchase-note) {
+    color: var(--purchase-muted);
+  }
+
+  & .gmkt-purchase-balances :is(dd,[data-purchase-total]) {
+    color: var(--purchase-text);
+  }
+
+  & .gmkt-purchase-balances .gmkt-purchase-price {
+    background: var(--ffg-accent-surface, #2d414f);
+  }
+
+  & .gmkt-purchase-balances .gmkt-purchase-price dd {
+    color: var(--purchase-accent);
+  }
+
+  & .form-footer button {
+    background: var(--ffg-input, #17202a);
+    border-color: var(--purchase-line);
+    color: var(--purchase-text);
+  }
+
+  & .form-footer button:enabled:is(:hover, [data-action=confirm]) {
+    background: var(--ffg-accent-surface, #2d414f);
+    border-color: var(--purchase-accent);
+  }
+
+  & .form-footer button:disabled {
+    background: var(--ffg-muted-panel, #333e49);
+    color: var(--purchase-muted);
+    opacity: 1;
+  }
+
+  & .form-footer button:focus-visible {
+    outline: 2px solid var(--purchase-accent);
+    outline-offset: 2px;
+  }
+}
+
+:is(body.theme-dark .application:not(.theme-light), .application.theme-dark) .swffg-market-journal [data-open-galactic-market-journal] {
+  background: var(--ffg-accent-surface, #2d414f);
+  border-color: var(--ffg-line, #687e90);
+  color: var(--ffg-link, #adcfe7);
+}
+
+:is(body.theme-dark .application.ffg-market-rules-dialog:not(.theme-light), .application.ffg-market-rules-dialog.theme-dark) {
+  & thead {
+    background: var(--ffg-heading-surface);
+    color: var(--ffg-heading-ink);
+  }
+
+  & tbody tr {
+    background: var(--ffg-panel);
+    color: var(--ffg-ink);
+
+    &:nth-child(even) {
+      background: var(--ffg-window-background);
+    }
+  }
+
+  & :is(th, td) {
+    border-color: var(--ffg-line);
+  }
+}

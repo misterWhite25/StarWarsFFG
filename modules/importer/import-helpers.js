@@ -46,7 +46,8 @@ export default class ImportHelpers {
 
   static async importPackImage(path, zip, folder) {
     if (!path) return;
-    const directory = "worlds/" + game.world.id + "/images/packs/" + folder;
+    const revision = this.replacement?.imageFolder;
+    const directory = "worlds/" + game.world.id + "/images/packs/" + folder + (revision ? "/" + revision : "");
     const filename = path.split(/[\\/]/).pop();
     const target = directory + "/" + filename;
     const images = CONFIG.temporary.images ??= new Map();
@@ -64,7 +65,7 @@ export default class ImportHelpers {
 
     const pending = upload().catch(error => {
       images.delete(target);
-      CONFIG.logger.error("Error uploading " + target, error);
+      this.reportImportError("Error uploading " + target, error);
     });
     images.set(target, pending);
     return pending;
@@ -194,6 +195,11 @@ export default class ImportHelpers {
     }
   }
 
+  static reportImportError(message, error) {
+    if (this.replacement) throw error instanceof Error ? error : new Error(message + " " + error);
+    CONFIG.logger.error(message, error);
+  }
+
   static clearCache() {
     CONFIG.temporary = {};
   }
@@ -205,7 +211,7 @@ export default class ImportHelpers {
    * @returns {object} - Entity Object Data
    */
   static async findCompendiumEntityByImportId(type, id, packId, itemType, skipCache) {
-    if (skipCache) {
+    if (skipCache && !this.replacement?.owns(packId)) {
       const pack = game.packs.get(packId);
       const contents = await pack.getDocuments();
       return contents.find((item) => {
@@ -2293,7 +2299,9 @@ export default class ImportHelpers {
 
   static async addImportItemToCompendium(type, initialData, pack, removeFirst) {
     let data = initialData;
-    let entry = await ImportHelpers.findCompendiumEntityByImportId(type, data.flags.starwarsffg.ffgimportid, pack.collection);
+    const replacement = this.replacement;
+    const entry = await this.findCompendiumEntityByImportId(type, data.flags.starwarsffg.ffgimportid, pack.collection);
+    if (replacement && entry) throw Error("Duplicate import key: " + data.flags.starwarsffg.ffgimportid);
     let dataType;
     switch (type) {
       case "Item": {
@@ -2334,6 +2342,8 @@ export default class ImportHelpers {
       }
       
       const crt = await pack.importDocument(compendiumItem);
+      if (!crt?.id) throw Error("Creation refused: " + data.name);
+      replacement?.record(pack.collection, crt.id);
       if (type === "Item") {
         // make sure Active Effects get created
         await new Promise(r => setTimeout(r, 50));

@@ -1,20 +1,3 @@
-{{#*inline "wizardGearIdentity"}}
-  <div class="wizard-gear-identity">
-    <span class="wizard-gear-portrait" aria-hidden="true">
-      <i class="fa-solid {{icon}}"></i>
-      {{#if portrait}}<img src="{{portrait}}" alt="" loading="lazy" decoding="async">{{/if}}
-    </span>
-    <div class="wizard-gear-name">
-      {{#if item.pill}}{{{item.pill}}}{{else}}{{item.name}}{{/if}}
-    </div>
-    {{#if portrait}}
-      <button type="button" class="wizard-gear-zoom" data-action="previewGearImage" data-source="{{item.uuid}}"
-        title="{{localize 'SWFFG.ViewEquipmentImage'}}" aria-label="{{localize 'SWFFG.ViewEquipmentImage'}} : {{item.name}}">
-        <i class="fa-solid fa-magnifying-glass-plus" aria-hidden="true"></i>
-      </button>
-    {{/if}}
-  </div>
-{{/inline}}
 <section
   class='tab gear {{tab.cssClass}}'
   data-group='primary'
@@ -40,7 +23,7 @@
             <i class="fa-solid fa-trash" aria-hidden="true"></i>
           </button>
         </td>
-        <td>{{> wizardGearIdentity purchase}}</td>
+        <td>{{> "systems/starwarsffg/templates/wizards/char_creator/gear-cell.html" purchase}}</td>
         <td class="wizard-gear-number wizard-gear-price">{{purchase.price}}</td>
       </tr>
       {{/each }}
@@ -67,45 +50,7 @@
         <th scope="col">{{localize "SWFFG.CharacterCreator.tables.labels.Type"}}</th>
       </tr>
       </thead>
-      <tbody>
-        {{#each gearCatalogue as |row|}}
-        <tr>
-          <td>{{row.item.type}}</td>
-          <td class="wizard-gear-controls">
-            <button type="button" class="wizard-choose wizard-gear-action credit-spend" data-source="{{row.item.uuid}}" data-type="{{row.item.type}}" {{#unless row.affordable}}disabled{{/unless}}
-              aria-label="{{localize 'SWFFG.CharacterCreator.tables.buttons.purchase'}} {{row.item.name}}"
-              data-tooltip="{{localize 'SWFFG.CharacterCreator.tables.buttons.purchase'}}">
-              <i class="fa-solid fa-cart-shopping" aria-hidden="true"></i>
-            </button>
-          </td>
-          <td>{{> wizardGearIdentity row}}</td>
-          <td class="wizard-gear-number wizard-gear-price" data-order="{{row.numbers.price.order}}">{{row.numbers.price.label}}</td>
-          <td class="wizard-gear-number" data-order="{{row.numbers.damage.order}}">
-            {{#if (eq row.numbers.damage.order "")}}
-              <span class="wizard-gear-missing" title="{{localize 'SWFFG.UI.Actor.CreationNotSpecified'}}">-</span>
-            {{else}}{{row.numbers.damage.label}}{{/if}}
-          </td>
-          <td class="wizard-gear-number" data-order="{{row.numbers.crit.order}}">{{row.numbers.crit.label}}</td>
-          <td class="wizard-gear-number" data-order="{{row.numbers.rarity.order}}">{{row.numbers.rarity.label}}</td>
-          <td class="wizard-gear-number" data-order="{{row.numbers.encumbrance.order}}">{{row.numbers.encumbrance.label}}</td>
-          <td class="wizard-gear-number" data-order="{{row.numbers.hardpoints.order}}">{{row.numbers.hardpoints.label}}</td>
-          <td class="wizard-gear-skill">{{row.skill}}</td>
-          <td class="wizard-gear-range">{{row.range}}</td>
-          <td>
-            {{#if row.qualities.length}}
-              <ul class="wizard-gear-qualities" role="list">
-                {{#each row.qualities as |quality|}}
-                  <li class="wizard-gear-quality" {{#if quality.description}}data-tooltip="{{quality.description}}" data-tooltip-class="wizard-gear-tooltip"{{/if}}>{{quality.name}}</li>
-                {{/each}}
-              </ul>
-            {{/if}}
-          </td>
-          <td class="wizard-gear-number" data-order="{{row.numbers.defence.order}}">{{row.numbers.defence.label}}</td>
-          <td class="wizard-gear-number" data-order="{{row.numbers.soak.order}}">{{row.numbers.soak.label}}</td>
-          <td class="wizard-gear-type">{{row.type}}</td>
-        </tr>
-        {{/each }}
-      </tbody>
+      <tbody></tbody>
     </table>
   </div>
 </section>

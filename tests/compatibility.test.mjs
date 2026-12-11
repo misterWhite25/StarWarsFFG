@@ -167,14 +167,18 @@ test('the final effect phase does not count initial Force Rating bonuses a secon
   actor.phases = [];
   actor.system = { stats: { forcePool: { max: 2, value: 1 } } };
   const skillChange = { key: 'system.skills.Discipline.force', value: 0 };
-  actor.allApplicableEffects = () => [
-    { active: true, system: {changes: [{ key: 'system.stats.forcePool.max', value: 1 }, skillChange]} },
-    { active: false, system: {changes: [{ key: 'system.stats.forcePool.max', value: 5 }]} },
-  ];
+  let scans = 0;
+  actor.allApplicableEffects = function* () {
+    scans++;
+    yield {active: true, system: {changes: [skillChange]}};
+    yield {active: false, system: {changes: [{key:'system.stats.forcePool.max', value:5}]}};
+    yield {active: true, system: {changes: [{key:'system.stats.forcePool.max', value:1}]}};
+  };
   actor.applyActiveEffects('initial');
   assert.equal(skillChange.value, 2, 'only active bonuses, minus committed dice');
   actor.system.stats.forcePool.max = 3; // Core has now applied the initial bonus.
   actor.applyActiveEffects('final');
   assert.equal(skillChange.value, 2, 'final preparation must not add the same bonus again');
   assert.deepEqual(actor.phases, ['initial', 'final'], 'both phases still reach core');
+  assert.equal(scans, 1, 'Force skill preparation enumerates effects once');
 });

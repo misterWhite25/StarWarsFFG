@@ -65,7 +65,7 @@ export default class Motivations {
 
       }
     } catch (err) {
-      CONFIG.logger.error(`Error importing Motivations record : `, err);
+      ImportHelpers.reportImportError(`Error importing Motivations record : `, err);
     }
     
   }

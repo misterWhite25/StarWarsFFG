@@ -4,11 +4,11 @@
     <div id="actor-id" data-actor="{{actor._id}}" style="display: none;"></div>
     <div class="header-fields">
       <div class="container flex-group-center">
-        <img class="homestead-img" src="{{actor.img}}" data-edit="img" title="{{actor.name}}"/>
+        <img class="homestead-img" src="{{actor.img}}" {{#if canEditHomesteadDetails}}data-edit="img"{{/if}} title="{{actor.name}}"/>
       </div>
       <div class="container">
         <div class="container flex-group-center item-name">
-          <h1 class="charname"><input name="name" type="text" value="{{actor.name}}" placeholder="{{localize 'SWFFG.Name'}}" /></h1>
+          <h1 class="charname"><input name="name" type="text" value="{{actor.name}}" placeholder="{{localize 'SWFFG.Name'}}" {{#unless canEditHomesteadDetails}}disabled{{/unless}} /></h1>
         </div>
       </div>
     </div>
@@ -21,16 +21,25 @@
     <div class="tab homestead-description active" data-group="primary" data-tab="description">
       <div class="ffg-homestead-resources">
         <article class="ffg-homestead-card"><h3>{{localize "SWFFG.ItemsPrice"}}</h3>
-          <label><span>{{localize "SWFFG.Homestead.Credits"}}</span><input type="number" min="0" step="any" name="data.stats.cost.value" value="{{data.stats.cost.value}}" data-dtype="Number" aria-label="{{localize 'SWFFG.Homestead.PriceLabel'}}" {{#unless editable}}disabled{{/unless}}/></label>
+          <label><span>{{localize "SWFFG.Homestead.Credits"}}</span><input type="number" min="0" step="any" name="data.cost.value" value="{{homesteadResources.cost}}" data-dtype="Number" aria-label="{{localize 'SWFFG.Homestead.PriceLabel'}}" {{#unless canEditHomesteadDetails}}disabled{{/unless}}/></label>
         </article>
         <article class="ffg-homestead-card"><h3>{{localize "SWFFG.Consumables"}}</h3><div class="ffg-homestead-consumables">
-          <label><span>{{localize "SWFFG.ConsumablesAmount"}}</span><input type="number" min="0" step="any" name="data.stats.consumables.value" value="{{data.stats.consumables.value}}" data-dtype="Number" aria-label="{{localize 'SWFFG.Homestead.QuantityLabel'}}" {{#unless editable}}disabled{{/unless}}/></label>
-          <label><span>{{localize "SWFFG.ConsumablesDuration"}}</span><input type="text" name="data.stats.consumables.duration" value="{{data.stats.consumables.duration}}" placeholder="{{localize 'SWFFG.Homestead.DurationHint'}}" aria-label="{{localize 'SWFFG.Homestead.DurationLabel'}}" {{#unless editable}}disabled{{/unless}}/></label>
+          <label><span>{{localize "SWFFG.ConsumablesAmount"}}</span><input type="number" min="0" step="any" name="data.consumables.value" value="{{homesteadResources.quantity}}" data-dtype="Number" aria-label="{{localize 'SWFFG.Homestead.QuantityLabel'}}" {{#unless canEditHomesteadDetails}}disabled{{/unless}}/></label>
+          <label><span>{{localize "SWFFG.ConsumablesDuration"}}</span><input type="text" name="data.consumables.duration" value="{{homesteadResources.duration}}" placeholder="{{localize 'SWFFG.Homestead.DurationHint'}}" aria-label="{{localize 'SWFFG.Homestead.DurationLabel'}}" {{#unless canEditHomesteadDetails}}disabled{{/unless}}/></label>
         </div></article>
       </div>
-      <div class="biography-editor">
-        {{editor data.biography target="system.biography" button=true owner=owner editable=editable engine="prosemirror"}}
-      </div>
+      <section class="ffg-basic-biography">
+        <h3>{{localize "SWFFG.HomesteadTabDescription"}}</h3>
+        <div class="biography-editor ffg-biography-panel" data-target="system.biography" data-label="{{localize 'SWFFG.HomesteadTabDescription'}}">
+          {{#if canEditHomesteadDetails}}
+            <button type="button" class="popout-editor-button" data-popout-editor
+              title="{{localize 'SWFFG.Homestead.EditDescription'}}" aria-label="{{localize 'SWFFG.Homestead.EditDescription'}}">
+              <i class="fas fa-edit" aria-hidden="true"></i>
+            </button>
+          {{/if}}
+          <div class="ffg-biography-prose">{{{data.enrichedBio}}}</div>
+        </div>
+      </section>
     </div>
 
     {{!-- Upgrades Tab --}}

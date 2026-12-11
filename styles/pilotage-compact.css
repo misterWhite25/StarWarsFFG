@@ -112,6 +112,15 @@
   grid-auto-columns: minmax(0, 1fr);
   gap: 4px;
 }
+:is(.ffg-pilotage-settings, .ffg-pilotage-combat) button {
+  --button-focus-outline-color: var(--pilotage-active, var(--pm-blue, #526f7e));
+}
+
+:is(.ffg-pilotage-settings, .ffg-pilotage-combat) button:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+
 .ffg-pilotage-settings .pilotage-assets-actions { padding: 0; background: none; border: 0; }
 .ffg-pilotage-settings .pilotage-shared-windows { padding-block: 0; }
 .ffg-pilotage-settings .pilotage-shared-window { padding: 6px 0; border-bottom: 1px solid var(--pilotage-line); }

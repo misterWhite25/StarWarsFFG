@@ -1,3 +1,4 @@
+import {foundryFile} from '../foundry-runtime.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -101,9 +102,9 @@ test('register once, keep independent progress, and only mark the introduction s
 });
 
 test('real Foundry v14 resumes the right tour, recovers stale progress and restores management on failure', async t => {
-  let nativeSource;
-  try { nativeSource = await readFile('/home/tonio2581/foundry-v14/client/nue/tour.mjs', 'utf8'); }
-  catch { t.skip('Local Foundry v14 runtime unavailable'); return; }
+  const file = foundryFile('client/nue/tour.mjs');
+  if (!file) return t.skip('Local Foundry v14 runtime unavailable');
+  const nativeSource = await readFile(file, 'utf8');
   let stored = {starwarsffg: {'system-guide': 3, 'steelers-vehicules': 8}}, shown = 0, restored = 0;
   const tours = new Map();
   const context = vm.createContext({
@@ -170,9 +171,9 @@ async function startupFixture(sizes={}) {
 }
 
 test('a fresh world reserves startup for the native delayed welcome and keeps the guide available',async t=>{
-  let source;
-  try {source=await readFile('/home/tonio2581/foundry-v14/client/nue/nue-manager.mjs','utf8');}
-  catch {t.skip('Local Foundry v14 runtime unavailable');return;}
+  const file = foundryFile('client/nue/nue-manager.mjs');
+  if (!file) return t.skip('Local Foundry v14 runtime unavailable');
+  const source = await readFile(file, 'utf8');
   const f=await startupFixture();
   await f.guide.showSystemGuideAfterUpdate();
   assert.deepEqual(f.starts,[]);assert.equal(f.values.get('systemGuideSeenVersion'),'');
