@@ -43,3 +43,13 @@
 
 /* The selector already identifies the responsible user; keep only its accessible label. */
 .pilotage-mj-dialog .pilotage-shared-owner > span:not(.pilotage-shared-status){display:none}
+
+/* Keep GM controls outside the read-only content of a shared window. */
+.application .ffg-window-sharing{display:flex;flex:none;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px 16px;padding:5px 14px;background:#142938;border-bottom:1px solid #355064;color:#e7edf2;font-size:12px}
+.application.minimized .ffg-window-sharing,.application .ffg-window-sharing [hidden]{display:none}
+.application .ffg-window-sharing label{order:-1;display:flex;align-items:center;gap:8px;min-width:0;margin:0}
+.application .ffg-window-sharing :is(button,select){width:auto;margin:0;height:28px;min-height:28px;padding:0 10px;border:1px solid #627e90;border-radius:4px;background:#20384b;color:#e7edf2;font:inherit;white-space:nowrap;cursor:pointer}
+.application .ffg-window-sharing button[aria-pressed=true]{color:#102a31;background:#75d7ca;border-color:#96ebdf;font-weight:600}
+.application .ffg-window-sharing :is(button,select):is(:hover,:focus-visible){border-color:#edc884;box-shadow:0 0 0 1px #edc884}
+.application .ffg-window-sharing select{max-width:210px;min-width:0;color-scheme:dark}
+.application .ffg-window-sharing select option{background:#20384b;color:#e7edf2}

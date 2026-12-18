@@ -57,7 +57,13 @@
   background: transparent;
   padding: 5px 6px;
 }
-.ffg-character-sidebar .brief-sections [aria-pressed=true] { border-bottom-color: var(--brief-accent); color: var(--brief-accent); font-weight: 700; }
+.ffg-character-sidebar .brief-sections button:has(.brief-empty) {
+  padding-inline: 3px;
+  color: var(--brief-muted);
+  font-weight: 400;
+}
+.ffg-character-sidebar .brief-sections .brief-empty { font-size: 0.9em; }
+.ffg-character-sidebar .brief-sections button[aria-pressed=true] { border-bottom-color: var(--brief-accent); color: var(--brief-accent); font-weight: 700; }
 .ffg-character-sidebar .brief-identity, .ffg-character-sidebar .brief-item { display: flex; align-items: center; gap: 6px; }
 .ffg-character-sidebar .brief-identity strong { flex: 1; font-size: 16px; min-width: 0; overflow-wrap: anywhere; }
 .ffg-character-sidebar .brief-identity img, .ffg-character-sidebar .brief-item img { width: 32px; height: 32px; border: 1px solid var(--brief-line); border-radius: 4px; object-fit: cover; flex: none; }

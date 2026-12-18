@@ -1116,7 +1116,14 @@ Hooks.on("renderCompendiumDirectory", (app, html, _data) => {
 Hooks.on("renderChatMessageHTML", async (message, element) => {
   const html = $(element);
   const content = html.find(".message-content");
-  if (content.length) content[0].innerHTML = await PopoutEditor.renderDiceImages(content[0].innerHTML);
+  if (content.length) {
+    // Foundry v14 waits for chat images before sidebar navigation is ready.
+    // Normalize saved roll cards before the asynchronous dice render copies their markup.
+    for (const portrait of content[0].querySelectorAll('img.ffg-space-portrait[loading="lazy"]')) {
+      portrait.loading = "eager";
+    }
+    content[0].innerHTML = await PopoutEditor.renderDiceImages(content[0].innerHTML);
+  }
   // Bind request controls after the asynchronous dice markup replacement.
   game.ffg?.rollRequests?.render(message, element);
 

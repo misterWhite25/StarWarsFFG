@@ -1,4 +1,4 @@
-import {matchingModifiers,modifierTotals,modifierCounts} from './pilotage-core.js';
+import {matchingModifiers,modifierTotals,modifierCounts,modifierSkills} from './pilotage-core.js';
 
 const scope='starwarsffg',flag='pilotageModifiers';
 const enc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -6,8 +6,30 @@ const trusted=markup=>Object.assign(document.createElement('div'),{innerHTML:mar
 const locks=new Map();
 function serialize(document,work){const key=document.uuid;const promise=(locks.get(key)??Promise.resolve()).catch(()=>{}).then(work);locks.set(key,promise);return promise.finally(()=>{if(locks.get(key)===promise)locks.delete(key);});}
 const tokenByUuid=uuid=>globalThis.canvas?.scene?.tokens.find(token=>token.uuid===uuid);
-const entriesFor=actor=>actor?structuredClone(actor.getFlag?.(scope,flag)??[]):[];
-const activeEntries=subject=>entriesFor(tokenByUuid(subject)?.actor).filter(entry=>entry.subjectUuid===subject&&entry.state==='pending');
+const storedEntries = actor => actor?.getFlag?.(scope,flag) ?? [];
+const entriesFor = actor => actor ? structuredClone(storedEntries(actor)) : [];
+export function activeEntries(subject, actor = tokenByUuid(subject)?.actor) {
+  if (!actor) return [];
+  return structuredClone(storedEntries(actor).filter(entry => entry.subjectUuid === subject && entry.state === 'pending'));
+}
+
+// This index lives for one render only. Linked tokens share an actor but not their modifiers.
+export function sceneModifiers(tokens) {
+  const byToken = new Map();
+  const actors = new Map();
+  for (const {actor, document} of tokens) {
+    if (actor) actors.set(document.uuid, actor);
+  }
+  for (const actor of new Set(actors.values())) {
+    for (const entry of storedEntries(actor)) {
+      const uuid = entry.subjectUuid;
+      if (entry.state !== 'pending' || actors.get(uuid) !== actor) continue;
+      if (!byToken.has(uuid)) byToken.set(uuid, []);
+      byToken.get(uuid).push(entry);
+    }
+  }
+  return byToken;
+}
 
 export function preparePilotage(builder){
   const actor=builder.roll.data?.document??game.actors.get(builder.roll.data?.actor?._id);
@@ -19,10 +41,16 @@ export function preparePilotage(builder){
   builder.dicePool._pilotageSkill=builder.roll.skillName;
   builder._pilotageCandidates=tokens;
 }
-export function poolModifiers(pool){return matchingModifiers(entriesFor(tokenByUuid(pool._pilotageSubjectUuid)?.actor),pool._pilotageSubjectUuid,pool._pilotageSkill);}
+export function poolModifiers(pool) {
+  const subject = pool._pilotageSubjectUuid;
+  if (!subject) return [];
+  const entries = storedEntries(tokenByUuid(subject)?.actor);
+  const matching = matchingModifiers(entries, subject, pool._pilotageSkill);
+  return matching.length ? structuredClone(matching) : [];
+}
 export function applyPilotagePool(pool){
   const result=Object.assign(Object.create(Object.getPrototypeOf(pool)),pool);
-  const totals=modifierTotals(poolModifiers(pool));
+  const totals=pilotageTotals(pool);
   result.boost=(Number(pool.boost)||0)+totals.boost;result.setback=(Number(pool.setback)||0)+totals.setback;
   return result;
 }
@@ -69,9 +97,21 @@ export async function addPilotageModifier(subjectUuid,config){
   const token=tokenByUuid(subjectUuid);if(!token?.actor)throw Error(game.i18n.localize("SWFFG.UI.Pilotage.TokenLeftScene"));
   const counts=modifierCounts(config);if(!counts.boost&&!counts.setback)throw Error(game.i18n.localize("SWFFG.UI.Pilotage.AddModifierDie"));
   return serialize(token.actor,async()=>{
-    const entry={id:foundry.utils.randomID(),subjectUuid,boost:counts.boost,setback:counts.setback,skill:config.skill||null,reason:String(config.reason??'').trim().slice(0,160),state:'pending',author:game.user.id};
+    const entry={id:foundry.utils.randomID(),subjectUuid,boost:counts.boost,setback:counts.setback,...(config.sceneQuick?{sceneQuick:true}:{}),skill:config.skill||null,reason:String(config.reason??'').trim().slice(0,160),state:'pending',author:game.user.id};
     await token.actor.setFlag(scope,flag,[...entriesFor(token.actor),entry]);
     return entry;
+  });
+}
+// A shortcut may only retract its own, still pending, single die.
+export async function retractSceneDie(subject,key,id){
+  const actor=tokenByUuid(subject)?.actor;
+  if(!actor||!game.user.isGM)return;
+  return serialize(actor,async()=>{
+    const entries=entriesFor(actor);
+    const die=entries.findLast(entry=>entry.subjectUuid===subject && entry.sceneQuick &&
+      entry.author===game.user.id && entry.state==='pending' && entry[key]===1 && (!id||entry.id===id));
+    if(!die)return;
+    await actor.setFlag(scope,flag,entries.filter(entry=>entry.id!==die.id));
   });
 }
 async function removeModifier(subject,id){
@@ -79,13 +119,17 @@ async function removeModifier(subject,id){
   const actor=tokenByUuid(subject)?.actor;if(!actor)return;
   await serialize(actor,()=>actor.setFlag(scope,flag,entriesFor(actor).filter(entry=>entry.id!==id)));
 }
+function modifierSkillLabel(key) {
+  if (!key) return game.i18n.localize("SWFFG.UI.Pilotage.AnySkill");
+  return modifierSkills.includes(key) ? game.i18n.localize("SWFFG.UI.Pilotage." + key) : key;
+}
 function renderSelected(root,selectedUuid,onRefresh){
   const token=tokenByUuid(selectedUuid);
   root.querySelector('.pilotage-target-title').textContent=token?token.name:game.i18n.localize("SWFFG.UI.Pilotage.ChooseCharacter");
   root.querySelector('[data-pilotage-assign]').disabled=!token;
   const list=root.querySelector('.pilotage-pending');list.replaceChildren();list.classList.remove('is-empty');
   if(!token)return;
-  const effects=activeEntries(selectedUuid);
+  const effects=activeEntries(selectedUuid,token.actor);
   for(const entry of effects){
     const row=document.createElement('div');row.className='pilotage-pending-effect';
     const text=document.createElement('div');text.className='pilotage-effect-body';
@@ -97,7 +141,7 @@ function renderSelected(root,selectedUuid,onRefresh){
       badge.append(image,document.createTextNode(`+${count}`));dice.append(badge);
     }
     const skill=document.createElement('span');skill.className='pilotage-effect-skill';
-    skill.textContent=({RangedLight:game.i18n.localize("SWFFG.UI.Pilotage.RangedLight"),RangedHeavy:game.i18n.localize("SWFFG.UI.Pilotage.RangedHeavy"),Melee:game.i18n.localize("SWFFG.UI.Pilotage.Melee"),Brawl:game.i18n.localize("SWFFG.UI.Pilotage.Brawl"),Gunnery:game.i18n.localize("SWFFG.UI.Pilotage.Gunnery"),Medicine:game.i18n.localize("SWFFG.UI.Pilotage.Medicine")}[entry.skill]??entry.skill)||game.i18n.localize("SWFFG.UI.Pilotage.AnySkill");
+    skill.textContent=modifierSkillLabel(entry.skill);
     text.append(dice,skill);
     if(entry.reason){const reason=document.createElement('span');reason.className='pilotage-effect-reason';reason.textContent=entry.reason;text.append(reason);}
     const button=document.createElement('button');button.type='button';button.textContent=game.i18n.localize("SWFFG.UI.Pilotage.Remove");
@@ -115,7 +159,9 @@ export function createPilotageModifierEditor(){
     <label data-tooltip="${game.i18n.localize("SWFFG.UI.Pilotage.SetbackDieHint")}"><span><img src="systems/starwarsffg/images/dice/starwars/black.png" alt="" width="22" height="22">${game.i18n.localize("SWFFG.UI.Pilotage.Setback")}</span><input type="number" name="pilotage-setback" aria-label="${game.i18n.localize("SWFFG.UI.Pilotage.SetbackDice")}" min="0" max="20" value="0"></label>
    </div>
    <div class="pilotage-assignment-row"><label class="pilotage-field">${game.i18n.localize("SWFFG.UI.Pilotage.Reason")} <input type="text" name="pilotage-reason" maxlength="160" placeholder="${game.i18n.localize("SWFFG.UI.Pilotage.ModifierReasonPlaceholder")}"></label>
-   <label class="pilotage-field">${game.i18n.localize("SWFFG.UI.Pilotage.NextRoll")} <select name="pilotage-skill"><option value="">${game.i18n.localize("SWFFG.UI.Pilotage.AnySkill")}</option><option value="RangedLight">${game.i18n.localize("SWFFG.UI.Pilotage.RangedLight")}</option><option value="RangedHeavy">${game.i18n.localize("SWFFG.UI.Pilotage.RangedHeavy")}</option><option value="Melee">${game.i18n.localize("SWFFG.UI.Pilotage.Melee")}</option><option value="Brawl">${game.i18n.localize("SWFFG.UI.Pilotage.Brawl")}</option><option value="Gunnery">${game.i18n.localize("SWFFG.UI.Pilotage.Gunnery")}</option><option value="Medicine">${game.i18n.localize("SWFFG.UI.Pilotage.Medicine")}</option></select></label><button type="button" class="pilotage-primary" data-pilotage-assign>${game.i18n.localize("SWFFG.UI.Pilotage.AssignNextRoll")}</button></div>
+   <label class="pilotage-field">${game.i18n.localize("SWFFG.UI.Pilotage.NextRoll")} <select name="pilotage-skill">
+    ${['', ...modifierSkills].map(key => `<option value="${key}">${enc(modifierSkillLabel(key))}</option>`).join('')}
+   </select></label><button type="button" class="pilotage-primary" data-pilotage-assign>${game.i18n.localize("SWFFG.UI.Pilotage.AssignNextRoll")}</button></div>
    <div class="pilotage-pending" aria-live="polite"></div>
   </section>`).firstElementChild;
   let selectedUuid=null;
@@ -143,13 +189,12 @@ export async function acceptPilotageAid(message,entry){
   const id = `${message.id}:${entry.id}`;
   if (acceptingAid.has(id)) return;
   acceptingAid.add(id);
-  try { return await acceptPilotageAidOnce(message,entry); }
+  try { return await acceptPilotageAidOnce(message,entry,id); }
   finally { acceptingAid.delete(id); }
 }
-async function acceptPilotageAidOnce(message,entry){
+async function acceptPilotageAidOnce(message,entry,id){
   if(entry.recipient!==game.user.id||entry.undone)return;
   const current=structuredClone(game.user.getFlag(scope,'rollAid')??{pending:[],used:[]});
-  const id=`${message.id}:${entry.id}`;
   if(current.used.includes(id)){ui.notifications.info(game.i18n.localize("SWFFG.UI.Pilotage.AidAlreadyReceived"));return;}
   const candidates=(globalThis.canvas?.scene?.tokens.contents??[]).filter(token=>token.actor?.isOwner&&(game.user.isGM||token.object?.visible));
   if(!candidates.length)throw Error(game.i18n.localize("SWFFG.UI.Pilotage.NoAidRecipient"));

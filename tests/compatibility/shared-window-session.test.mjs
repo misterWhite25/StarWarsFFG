@@ -112,13 +112,24 @@ test('a replacement authority retains a legitimate player-written no-GM session'
   assert.equal(f.session.state.navigatorId,'gm');assert.equal(f.session.state.open,true);
 });
 
-test('a GM can preassign the map navigator without opening the map',async t=>{
-  const f=await fixture(t,{allowClosedHandoff:true});await f.session.start();
+for(const stateKey of ['galacticMapSession','marketWindowSession','trombinoscopeSession']){
+  test(`a GM can preassign the operator of ${stateKey} while closed`,async t=>{
+    const f=await fixture(t,{stateKey});await f.session.start();
+    await f.session.request('handoff',{target:'player'});
+    assert.equal(f.session.state.open,false);assert.equal(f.session.state.navigatorId,'player');assert.equal(f.session.canNavigate(),false);
+    await f.session.request('open');assert.equal(f.session.state.navigatorId,'player');assert.equal(f.session.state.open,true);
+    await f.session.request('close');await f.session.request('handoff',{target:'gm'});assert.equal(f.session.state.open,false);
+    await f.session.request('open');assert.equal(f.session.state.navigatorId,'gm');assert.equal(f.session.canNavigate(),true);
+  });
+}
+test('a disconnected market operator is replaced by the opener',async t=>{
+  const f=await fixture(t,{stateKey:'marketWindowSession'});
+  await f.session.start();
   await f.session.request('handoff',{target:'player'});
-  assert.equal(f.session.state.open,false);assert.equal(f.session.state.navigatorId,'player');assert.equal(f.session.canNavigate(),false);
-  await f.session.request('open');assert.equal(f.session.state.navigatorId,'player');assert.equal(f.session.state.open,true);
-  await f.session.request('close');await f.session.request('handoff',{target:'gm'});assert.equal(f.session.state.open,false);
-  await f.session.request('open');assert.equal(f.session.state.navigatorId,'gm');assert.equal(f.session.canNavigate(),true);
+  f.users[1].active=false;
+  await f.session.request('open');
+  assert.equal(f.session.state.navigatorId,'gm');
+  assert.equal(f.session.canNavigate(),true);
 });
 test('other shared tools still reject handoff before the session is open',async t=>{
   const f=await fixture(t);await f.session.start();await assert.rejects(f.session.request('handoff',{target:'player'}),/terminée/);assert.equal(f.session.state.navigatorId,null);
@@ -135,4 +146,81 @@ test('a stale session cannot change the navigator after the map closes',async t=
   const before=f.session.state.navigatorId,command={id:'stale-handoff',action:'handoff',target:'player',authorityId:'gm',sessionId:'obsolete',modeId:'initial'};
   f.users[0].flags.test.request=command;f.Hooks.call('updateUser',f.users[0],{flags:{test:{request:command}}},{},'gm');await nextTurn();
   assert.equal(f.session.state.navigatorId,before);assert.equal(f.session.state.open,false);
+});
+
+test('planet search opens the shared map and follows the designated navigator across tabs',async t=>{
+  const f=await fixture(t,{stateKey:'galacticMapSession',initialView:true});
+  await f.session.start();
+  const view={mode:'search',planetKey:'coruscant',planetNode:'node',searchCamera:{zoom:22,x:0.2,y:0.8},uuid:'unknown'};
+  const opened=await f.session.request('open',{view});
+  assert.equal(opened.view.planetKey,'coruscant');
+  assert.equal(opened.view.searchCamera.zoom,16);
+  assert.equal(opened.view.uuid,undefined);
+  f.session.publishView(view);
+  await f.session.request('navigate',{view:{mode:'travel',from:'Coruscant'}});
+  await new Promise(resolve=>setTimeout(resolve,150));
+  assert.equal(f.session.state.view.mode,'travel');
+  assert.equal(f.session.state.view.from,'Coruscant');
+  await f.session.request('handoff',{target:'player'});
+  await f.session.request('navigate',{view});
+  assert.equal(f.session.state.view.mode,'travel');
+  const player=f.users[1],command={id:'return-search',action:'navigate',view,authorityId:'gm',sessionId:opened.sessionId,modeId:'initial'};
+  player.flags.test={request:command};
+  f.Hooks.call('updateUser',player,{flags:{test:{request:command}}},{},player.id);
+  await nextTurn();
+  assert.equal(f.session.state.navigatorId,'player');
+  assert.equal(f.session.state.view.mode,'search');
+  assert.equal(f.session.state.view.searchCamera.x,0.2);
+});
+
+async function portraitBoard(){
+  let options, ready, app;
+  const session={start(){},state:{open:true,sessionId:'one',navigatorId:'player'},canNavigate(){return this.state.navigatorId==='player';}};
+  class ApplicationV2 {
+    async render(){app=this;this.rendered=true;this.follow=()=>{this.displayedX=this.camera.x;};}
+  }
+  const context=vm.createContext({
+    Hooks:{once(name,fn){if(name==='ready')ready=fn;},on(){},callAll(){}},
+    foundry:{applications:{api:{ApplicationV2}}},
+    game:{settings:{get:()=>({shared:true,epoch:'initial'})},i18n:frI18n}
+  });
+  await loadSystemModule('helpers/trombinoscope.mjs',context,{
+    'helpers/shared-window-session.mjs':{createSharedWindowSession(config){options=config;return session;}},
+    'helpers/shared-window-controls.mjs':{renderSharedWindowControls(){}}
+  });
+  await ready();
+  return {options,session,get app(){return app;}};
+}
+
+test('portrait board accepts the elected player without a GM and rejects unrelated writers',{timeout:1500},async t=>{
+  const {options}=await portraitBoard();
+  const f=await fixture(t,{validateState:options.validateState,sanitizeView:options.sanitizeView,initialView:true});
+  f.users[0].active=false;
+  f.game.user=f.users[1];
+  f.users.push({id:'z',active:true,getFlag:()=>({writerId:'z',revision:90,open:true,navigatorId:'z'})});
+  await f.session.start();
+  await f.session.request('open');
+  assert.equal(f.session.state.navigatorId,'player');
+  await f.session.request('navigate',{view:{x:12,y:14,w:800,h:700}});
+  assert.equal(f.session.state.view.x,12);
+  await f.session.request('close');
+  assert.equal(f.session.state.open,false);
+  assert.equal(f.session.state.revision,3);
+});
+
+test('portrait board ignores delayed local camera echoes but follows handoffs and new sessions',async()=>{
+  const board=await portraitBoard();
+  const paint=async (x,patch={})=>{
+    Object.assign(board.session.state,{view:{x,y:1,w:800,h:700}},patch);
+    await board.options.onState();
+    return board.app.camera.x;
+  };
+  assert.equal(await paint(20),20);
+  board.app.camera.x=80;
+  assert.equal(await paint(40),80);
+  assert.equal(await paint(50,{navigatorId:'gm'}),50);
+  assert.equal(await paint(60),60);
+  assert.equal(board.app.displayedX,60);
+  assert.equal(await paint(70,{navigatorId:'player'}),70);
+  assert.equal(await paint(10,{sessionId:'two'}),10);
 });

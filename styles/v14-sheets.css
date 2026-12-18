@@ -1,3 +1,5 @@
+@import url("./initiative.css");
+@import url("./scene-pilotage.css");
 @import url("./shared-window-controls.css");
 @import url("./vehicle-deck.css");
 @import url("./gm-toolbar.css");
@@ -555,8 +557,8 @@
 :is(body.theme-dark .application.starwarsffg.sheet.actor.v2.character:not(.theme-light), .application.starwarsffg.sheet.actor.v2.character.theme-dark) * {scrollbar-color:#607e8c #252f37;}
 :is(body.theme-dark .application.starwarsffg.sheet.actor.v2.character:not(.theme-light), .application.starwarsffg.sheet.actor.v2.character.theme-dark) ::-webkit-scrollbar-thumb {background:#607e8c;}
 
-:is(body.theme-dark .application.starwarsffg.sheet.actor.v2.character:not(.theme-light), .application.starwarsffg.sheet.actor.v2.character.theme-dark) .toggle-equipped {color:#98a8b1;}
-:is(body.theme-dark .application.starwarsffg.sheet.actor.v2.character:not(.theme-light), .application.starwarsffg.sheet.actor.v2.character.theme-dark) .toggle-equipped.active {color:#ddc69a;}
+:is(body.theme-dark .application.starwarsffg.sheet.actor.v2:not(.theme-light), .application.starwarsffg.sheet.actor.v2.theme-dark) .toggle-equipped {color:#adbfcd;}
+:is(body.theme-dark .application.starwarsffg.sheet.actor.v2:not(.theme-light), .application.starwarsffg.sheet.actor.v2.theme-dark) .toggle-equipped.active {color:#ffbd62;}
 :is(body.theme-dark .application.starwarsffg.sheet.actor.v2.character:not(.theme-light), .application.starwarsffg.sheet.actor.v2.character.theme-dark) .talents-header {background:#3b4b56;color:#e0e7ea;}
 
 /* Muted critical marker, readable narrative tables and calm XP history. */

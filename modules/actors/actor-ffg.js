@@ -3,7 +3,7 @@ import {npcVehicle} from '../helpers/npc-vehicle.mjs';
 import {prepareIntegratedCrewCopy} from '../helpers/integrated-crew-model.mjs';
 import {vehicleMinionGroup,convertVehicleMinionStress} from '../helpers/vehicle-minion-group.mjs';
 import {vehicleFuel,CONSUMABLE_SCOPE} from '../helpers/vehicle-consumables.js';
-import {isHomesteadType} from '../helpers/actor-types.mjs';
+import {isHomesteadType, GROUP_INVENTORY_ICON} from '../helpers/actor-types.mjs';
 import {vehicleMalfunctionEffects,clampMalfunctionStats} from '../helpers/vehicle-malfunction-engine.js';
 import {applyReviewedActorData} from "../helpers/reviewed-talent-state.js";
 import { reviewedPassiveEffects, withoutReviewedChanges } from "../helpers/reviewed-passives.js";
@@ -55,7 +55,7 @@ export class ActorFFG extends Actor {
   static getDefaultArtwork(actorData){
     const artwork=super.getDefaultArtwork(actorData);
     if(!isHomesteadType(actorData.type))return artwork;
-    const image=actorData.type==='groupinventory'?'icons/svg/chest.svg':'icons/svg/city.svg';
+    const image=actorData.type==='groupinventory'?GROUP_INVENTORY_ICON:'icons/svg/city.svg';
     return {...artwork,img:image,texture:{...artwork.texture,src:image}};
   }
 
@@ -167,7 +167,7 @@ export class ActorFFG extends Actor {
       rival: "systems/starwarsffg/images/defaults/actors/rival.png",
       vehicle: "systems/starwarsffg/images/defaults/actors/vehicle.png",
       homestead: "icons/svg/city.svg",
-      groupinventory: "icons/svg/chest.svg",
+      groupinventory: GROUP_INVENTORY_ICON,
     }
     if (game.user.id === user.id && (!data?.img || data?.img === "icons/svg/mystery-man.svg")) {
       if (Object.keys(defaultImages).includes(data.type)) {

@@ -8,14 +8,18 @@ import {systemI18n} from '../system-i18n.mjs';
 
 const sourceUrl = name => new URL(`../../modules/helpers/${name}.js`, import.meta.url);
 
-test('Steelers publishes nine independent tours with valid images and a GM-only Pilotage tour', async () => {
+test('Steelers publishes independent tours with valid images and GM-only controls', async () => {
   assert.deepEqual(systemGuideTours.map(t => t.id), [
     'steelers-systeme', 'steelers-voyages', 'steelers-des', 'steelers-vehicules', 'steelers-talents', 'steelers-pilotage-mj', 'steelers-marche', 'steelers-combat-spatial', 'steelers-flottes',
+    'steelers-inventaire', 'steelers-scene', 'steelers-partage',
   ]);
-  assert.deepEqual(systemGuideTours.filter(t => t.restricted).map(t => t.id), ['steelers-pilotage-mj', 'steelers-flottes']);
+  assert.deepEqual(systemGuideTours.filter(t => t.restricted).map(t => t.id), ['steelers-pilotage-mj', 'steelers-flottes', 'steelers-scene', 'steelers-partage']);
   const images = new Set();
   const languages = await Promise.all([systemI18n('en'),systemI18n('fr')]);
   for (const tour of systemGuideTours) {
+    for (const i18n of languages) {
+      for (const key of [tour.title, tour.description]) assert.notEqual(i18n.localize(key), key);
+    }
     assert(tour.display && tour.canBeResumed && !tour.closeWindows);
     assert(tour.description && tour.steps.length > 1);
     assert.equal(new Set(tour.steps.map(step => step.id)).size, tour.steps.length);
@@ -23,14 +27,15 @@ test('Steelers publishes nine independent tours with valid images and a GM-only 
     for (const step of tour.steps) {
       assert(step.title && !step.selector);
       for (const i18n of languages) {
-      assert.notEqual(i18n.localize(step.title),step.title);
-      const content=i18n.localize(step.content);
-      assert(content.includes('ffg-guide-path'));
-      assert(!content.includes('\\\"'));
-      for (const [, file, alt] of content.matchAll(/<img src="systems\/starwarsffg\/([^"]+)" alt="([^"]+)"/g)) {
-        assert(alt.trim());
-        images.add(file);
-      }
+        assert.notEqual(i18n.localize(step.title),step.title);
+        const content=i18n.localize(step.content);
+        assert(content.includes('ffg-guide-path'));
+        assert(!content.includes('\\\"'));
+        for (const [, file, alt] of content.matchAll(/<img src="systems\/starwarsffg\/([^"]+)" alt="([^"]+)"/g)) {
+          assert(alt.trim());
+          assert(content.includes('href="systems/starwarsffg/' + file + '"'), 'Missing full-size link for ' + file);
+          images.add(file);
+        }
       }
     }
   }
@@ -77,7 +82,7 @@ test('register once, keep independent progress, and only mark the introduction s
   const vehicles = tours.get('starwarsffg.steelers-vehicules');
   vehicles.stepIndex = 2;
   guide.registerSystemGuideTours();
-  assert.equal(tours.size, 9);
+  assert.equal(tours.size, systemGuideTours.length);
   assert.equal(tours.get('starwarsffg.steelers-vehicules'), vehicles);
   await guide.showSystemGuideAfterUpdate();
   assert.equal(values.get('systemGuideSeenVersion'), '');

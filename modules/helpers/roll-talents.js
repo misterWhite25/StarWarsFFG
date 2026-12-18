@@ -240,7 +240,7 @@ async function talentChoices(builder,html){
  for(const option of options){
   if(['precise-aim','frenzied-attack'].includes(option.id))continue;
   const row=document.createElement('div');row.dataset.talent=option.id;row.style.cssText='margin:10px 0;padding-top:10px;border-top:1px solid #748a9144;display:block;flex:0 0 auto';
-  const label=document.createElement('label'),input=document.createElement('input');label.style.cssText='display:flex;align-items:center;gap:7px;font-weight:600;color:#496573;line-height:1.3';input.style.cssText='margin:0;flex:0 0 auto';input.type='checkbox';input.name='use';input.disabled=option.blocked;input.checked=selected.some(s=>s.id===option.id)&&!option.blocked;
+  const label=document.createElement('label'),input=document.createElement('input');label.style.cssText='display:flex;align-items:center;gap:7px;font-weight:600;color:var(--ffg-link,#496573);line-height:1.3';input.style.cssText='margin:0;flex:0 0 auto';input.type='checkbox';input.name='use';input.disabled=option.blocked;input.checked=selected.some(s=>s.id===option.id)&&!option.blocked;
   const labels={'true-aim':'Visée Juste','sniper-shot':'Tireur d’Élite','point-blank':'Bout Portant'};
   if(option.id.startsWith('inventor-'))label.title=option.id==='inventor-boost'?game.i18n.localize("SWFFG.UI.Talent.RollText024"):game.i18n.localize("SWFFG.UI.Talent.RollText025");
   label.append(input,document.createTextNode(`${game.i18n.lang==='fr'?(labels[option.id]??option.name):option.name}${option.isRanked===false?'':` (${game.i18n.localize("SWFFG.UI.Talent.RollText026")} ${option.rank})`}`));row.append(label);

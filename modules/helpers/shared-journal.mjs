@@ -150,7 +150,7 @@ Hooks.once('ready',async()=>{
   session=createSharedWindowSession({
     scope:'starwarsffg',stateKey:'sharedJournalState',requestKey:'sharedJournalRequest',
     initialView:true,sanitizeView:cleanView,validateRequest,
-    validateState:(user,state)=>state.writerId===user.id&&(user.isGM||user.id===(game.users.activeGM??game.users.filter(u=>u.active).sort((a,b)=>a.id.localeCompare(b.id))[0])?.id),
+    validateState:(user,state,leader)=>state.writerId===user.id&&(user.isGM||user.id===leader?.id),
     onState:state=>{queue=queue.catch(report).then(()=>applyState(state));return queue;},onError:report
   });
   await session.start();

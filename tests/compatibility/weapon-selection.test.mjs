@@ -39,6 +39,33 @@ test('no weapon is remembered too, deleted or incompatible weapons are ignored, 
  assert.equal((await api.prepareRememberedWeapon(context,{},pool)).pool,pool);
  assert.equal((await api.prepareRememberedWeapon(null,{},pool)).pool,pool);
 });
+test('skill rolls prefer equipped memory, then the first usable equipped match without writing flags',async()=>{
+ const api=await load(), skillKey='Ranged: Light';
+ const weapon=id=>({id,type:'weapon',system:{skill:{value:skillKey},equippable:{equipped:true}}});
+ const [stored,other,unequipped,empty,broken,first,last]=['stored','other','unequipped','empty','broken','first','last'].map(weapon);
+ stored.flags={starwarsffg:{inventoryLocation:'possession'}};
+ other.system.skill.value='Melee';
+ unequipped.system.equippable.equipped=false;
+ empty.getFlag=()=>true;
+ empty.system.ammo={value:0};
+ let memory;
+ const actor={items:{contents:[stored,other,unequipped,empty,broken,first,last]},getFlag:()=>memory,
+   isOwner:true,setFlag:()=>assert.fail('automatic selection must not write memory')};
+ const pool={boost:0}, context={actor,skillKey,makePool:async item=>({weapon:item.id})};
+ const prepare=()=>api.prepareRememberedWeapon(context,{},pool,item=>item!==broken);
+ assert.equal((await prepare()).pool.weapon,first.id);
+ memory=last.id;
+ assert.equal((await prepare()).item,last);
+ last.system.equippable.equipped=false;
+ assert.equal((await prepare()).item,first);
+ memory=empty.id;
+ assert.equal((await prepare()).item,first);
+ memory='deleted';
+ assert.equal((await prepare()).item,first);
+ first.system.equippable.equipped=false;
+ assert.equal((await prepare()).pool,pool);
+});
+
 test('weapon selector includes Gunnery and matches owned weapons by skill',async()=>{
  const api=await load();
  for(const key of ['Lightsaber','Melee','Ranged: Light','Ranged: Heavy'])assert.equal(api.supportsWeaponSelection(key),true);

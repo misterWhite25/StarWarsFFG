@@ -7,7 +7,7 @@ export function createSharedWindowSession({
   onState,onError,getMode=()=>({shared:true,epoch:'initial'}),
   scope='swffg-compendium-bilingual-steelers-core_rule',
   stateKey='galacticMapSession',requestKey='galacticMapRequest',sanitizeView,
-  initialView=false,validateRequest,validateState,allowClosedHandoff=stateKey==='galacticMapSession'
+  initialView=false,validateRequest,validateState,allowClosedHandoff=['galacticMapSession','marketWindowSession','trombinoscopeSession'].includes(stateKey)
 }) {
   const SCOPE=scope,STATE=stateKey,REQUEST=requestKey;
   let queue = Promise.resolve(), outgoing = Promise.resolve(), current = empty();
@@ -22,9 +22,10 @@ export function createSharedWindowSession({
   const canNavigate = () => !disposed && getMode().shared && sameMode(current) && current.open && current.navigatorId === game.user.id && game.user.active;
 
   function latest() {
+    const leader = validateState ? authority() : null;
     return game.users.map(user => {
       const state=user.getFlag(SCOPE,STATE);
-      return !validateState||validateState(user,state??{})?state:null;
+      return !validateState||validateState(user,state??{},leader)?state:null;
     })
       .filter(state => Number.isSafeInteger(state?.revision) && state.revision > 0)
       .sort((a,b) => b.revision - a.revision || String(b.writerId).localeCompare(String(a.writerId)))[0] ?? empty();
@@ -74,7 +75,20 @@ export function createSharedWindowSession({
 
   function cleanView(view) {
     if (!view || typeof view !== 'object') return null;
-    const clean = {};
+    // Search and travel use the same session. User flags merge nested keys,
+    // so clear the inactive camera and always send an explicit mode.
+    if (STATE==='galacticMapSession' && view.mode==='search') {
+      const camera=view.searchCamera;
+      const bounded=value=>Math.max(-2,Math.min(3,value));
+      return {
+        mode:'search',camera:null,
+        planetKey:typeof view.planetKey==='string'?view.planetKey.slice(0,160):'',
+        planetNode:typeof view.planetNode==='string'?view.planetNode.slice(0,160):'',
+        searchCamera:camera&&[camera.zoom,camera.x,camera.y].every(Number.isFinite)
+          ?{zoom:Math.max(1,Math.min(16,camera.zoom)),x:bounded(camera.x),y:bounded(camera.y)}:null
+      };
+    }
+    const clean = STATE==='galacticMapSession'?{mode:'travel',searchCamera:null,camera:null}:{};
     for (const key of ['from','to','selectedRoute','fromFilter','toFilter']) {
       if (typeof view[key] === 'string') clean[key] = view[key].slice(0,160);
     }
@@ -127,6 +141,10 @@ export function createSharedWindowSession({
 
   function request(action, values = {}) {
     if (disposed) return Promise.reject(Error(game.i18n.localize("SWFFG.UI.Interface.SessionClosed")));
+    // An explicit switch supersedes a pending drag from the previous view.
+    if(action==='navigate' && values.view?.mode && STATE==='galacticMapSession'){
+      clearTimeout(scheduled);scheduled=null;draftView=null;
+    }
     const sessionId=current.sessionId,modeId=getMode().epoch;
     const result = outgoing.catch(() => {}).then(async () => {
       if (disposed) throw Error(game.i18n.localize("SWFFG.UI.Interface.SessionClosed"));

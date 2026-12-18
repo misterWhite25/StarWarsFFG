@@ -154,7 +154,7 @@ export default class DiceHelpers {
 
   static async displayRollDialog(data, initialPool, description, skillName, item, flavorText, sound, weaponContext = null, rollChoices = {}) {
     const dicePool = await resetNewRollTarget(initialPool, {skillName, item, weaponContext, nonAttack:rollChoices.nonAttack});
-    const prepared = await prepareRememberedWeapon(weaponContext, item, dicePool);
+    const prepared = await prepareRememberedWeapon(weaponContext, item, dicePool, weapon => this.getWeaponStatus(weapon, {silent:true}));
     const actor=weaponContext?.actor??data?.document??resolveCrewActor(data?.actor?._id??data?.actor?.id);
     if(integratedCrewVehicle(actor)){data.document=actor;data.documentUuid=actor.uuid;data.integratedCrewGroup??=integratedCrewGroupSignature(actor);}
     const builder = new RollBuilderFFG(data, prepared.pool, description, skillName, prepared.item, flavorText, sound,
@@ -315,7 +315,7 @@ export default class DiceHelpers {
     return this.displayRollDialog(sheet, dicePool, `${game.i18n.localize("SWFFG.Rolling")} ${skill.label}`, skill.label, {}, flavorText, sound, weaponContext, {nonAttack:context.nonAttack,id:context.id,render:context.render});
   }
 
-  static getWeaponStatus(item) {
+  static getWeaponStatus(item, {silent = false} = {}) {
     let setback = 0;
     let difficulty = 0;
 
@@ -329,7 +329,7 @@ export default class DiceHelpers {
           difficulty = 1;
         }
       } else {
-        ui.notifications.error(`${item.name} ${game.i18n.localize("SWFFG.ItemTooDamagedToUse")} (${game.i18n.localize(CONFIG.FFG.itemstatus[item.system.status].label)}).`);
+        if (!silent) ui.notifications.error(`${item.name} ${game.i18n.localize("SWFFG.ItemTooDamagedToUse")} (${game.i18n.localize(CONFIG.FFG.itemstatus[item.system.status].label)}).`);
         return;
       }
     }

@@ -4,6 +4,8 @@ import {renderSharedWindowControls} from './shared-window-controls.mjs';
 
 const scope = 'starwarsffg';
 const enabled = () => game.settings.get(scope, 'enableTrombinoscope');
+const windowMode = () => game.settings.get(scope, 'trombinoscopeMode');
+let modeTransition = Promise.resolve(), painting = Promise.resolve(), inlineEpoch = null;
 const entries = () => game.settings.get(scope, 'trombinoscopeEntries');
 const boardWidth = 5600, boardHeight = 4900;
 const origin = () => ({x:0, y:0, w:boardWidth, h:boardHeight});
@@ -166,17 +168,31 @@ class Trombinoscope extends foundry.applications.api.ApplicationV2 {
         showNote();
       });
     };
-    const action=(text,fn,disabled=false)=>{
-      const b=html('button',text);b.type='button';b.disabled=disabled;
+    const action=(text,fn)=>{
+      const b=html('button',text);b.type='button';
       b.addEventListener('click',()=>Promise.resolve(fn()).catch(warn));nav.append(b);
       return b;
     };
-    const redraw=()=>{
-      board.replaceChildren(...entries().map(draw));
-      highlight();
-      const c=this.camera;board.setAttribute('viewBox',[c.x,c.y,c.w,c.h].join(' '));
+    const iconAction = (icon, label, fn) => {
+      const button = action('', fn);
+      button.className = 'ffg-trombi-icon';
+      button.setAttribute('aria-label', label);
+      button.dataset.tooltip = label;
+      const glyph = html('i');
+      glyph.className = 'fa-solid ' + icon;
+      glyph.setAttribute('aria-hidden', 'true');
+      button.append(glyph);
+      return button;
     };
-    const updateCamera=(v)=>{this.camera=view(v);board.setAttribute('viewBox',Object.values(this.camera).join(' '));if(session?.canNavigate())session.publishView(this.camera);};
+    const drawCamera=()=>{
+      const {x,y,w,h}=this.camera;
+      board.setAttribute('viewBox',[x,y,w,h].join(' '));
+    };
+    const updateCamera=value=>{
+      this.camera=view(value);
+      drawCamera();
+      if(session?.canNavigate())session.publishView(this.camera);
+    };
     const zoom=(scale,point)=>{
       if(!canNavigate())return;
       const c=this.camera,w=clamp(c.w*scale,360,boardWidth),ratio=w/c.w;
@@ -184,14 +200,30 @@ class Trombinoscope extends foundry.applications.api.ApplicationV2 {
       updateCamera({x:pivot.x-(pivot.x-c.x)*ratio,y:pivot.y-(pivot.y-c.y)*ratio,w,h:c.h*ratio});
     };
     const refresh=()=>this.render({force:true});
-    action('−',()=>zoom(1.35),!canNavigate());action('+',()=>zoom(1/1.35),!canNavigate());
-    action('Vue d’ensemble',()=>updateCamera(origin()),!canNavigate());
+    const navigation = [
+      action('−',()=>zoom(1.35)),
+      action('+',()=>zoom(1/1.35)),
+      iconAction('fa-expand', localizeSystem('SWFFG.UI.Operations.PortraitOverview'), () => {
+        if (canNavigate()) updateCamera(origin());
+      })
+    ];
+    this.syncNavigation=()=>{for(const button of navigation)button.disabled=!canNavigate();};
+    this.syncNavigation();
     if(game.user.isGM) {
-      action(this.editing?'Terminer':'Modifier',()=>{this.editing=!this.editing;this.marking=false;return refresh();});
-      const marker=action(localizeSystem("SWFFG.UI.Operations.RedCross"),()=>{this.marking=!this.marking;this.editing=false;return refresh();});
-      marker.setAttribute('aria-pressed',String(this.marking));
-      marker.title=localizeSystem("SWFFG.UI.Operations.ToggleDeathCross");
-      action(session?.state.open?localizeSystem("SWFFG.UI.Operations.StopSharing"):localizeSystem("SWFFG.UI.Operations.SharedView"),()=>session.request(session.state.open?'close':'open',{view:this.camera}));
+      const edit = iconAction(this.editing ? 'fa-check' : 'fa-pen',
+        localizeSystem(this.editing ? 'SWFFG.UI.Operations.PortraitFinish' : 'SWFFG.UI.Operations.PortraitEdit'), () => {
+          this.editing = !this.editing;
+          this.marking = false;
+          return refresh();
+        });
+      edit.setAttribute('aria-pressed', String(this.editing));
+      const marker = iconAction('fa-xmark', localizeSystem('SWFFG.UI.Operations.RedCross'), () => {
+        this.marking = !this.marking;
+        this.editing = false;
+        return refresh();
+      });
+      marker.setAttribute('aria-pressed', String(this.marking));
+      marker.dataset.tooltip += ' - ' + localizeSystem('SWFFG.UI.Operations.ToggleDeathCross');
       if(this.editing){
         action(localizeSystem("SWFFG.UI.Operations.AddSelectedTokens"),async()=>{
           const selection=canvas.tokens?.controlled?.filter(token=>token.actor)??[];
@@ -211,21 +243,25 @@ class Trombinoscope extends foundry.applications.api.ApplicationV2 {
         });
       }
     }
-    root.append(nav);
+    const toolbar = html('div');
+    toolbar.className = 'ffg-trombi-toolbar';
+    toolbar.dataset.windowSharing = '';
+    toolbar.append(nav);
+    root.append(toolbar);
     if(this.marking)root.append(html('p',localizeSystem("SWFFG.UI.Operations.RedCrossHelp")));
     if(this.editing)root.append(html('p',localizeSystem("SWFFG.UI.Operations.PortraitDropHelp")));
     stage.append(board, panel);
     root.append(stage);
-    redraw();
+    board.replaceChildren(...entries().map(draw));
+    drawCamera();
     showNote();
-    const moveCamera=c=>{this.camera=view(c);board.setAttribute('viewBox',Object.values(this.camera).join(' '));};
-    this.follow=c=>moveCamera(c);
+    this.follow=drawCamera;
     board.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY>0?1.2:1/1.2,point(board,e));},{passive:false});
     let drag;
     board.addEventListener('pointerdown',e=>{
       if(e.button!==0)return;
       const item=e.target.closest('[data-key]'),entry=item&&entries().find(v=>v.id===item.dataset.key);
-      drag={id:e.pointerId,start:point(board,e),client:[e.clientX,e.clientY],camera:{...this.camera},el:item,entry};
+      drag={id:e.pointerId,start:this.editing&&entry?point(board,e):null,client:[e.clientX,e.clientY],camera:{...this.camera},el:item,entry};
     });
     board.addEventListener('pointermove',e=>{
       if(drag?.id!==e.pointerId)return;
@@ -233,8 +269,8 @@ class Trombinoscope extends foundry.applications.api.ApplicationV2 {
       drag.moved=true;
       if (!canNavigate() && !this.editing) return;
       if(!board.hasPointerCapture(e.pointerId))board.setPointerCapture(e.pointerId);
-      const p=point(board,e);
-      if(this.editing&&drag.entry){
+      if(this.editing&&drag.start){
+        const p=point(board,e);
         drag.x=clamp(drag.entry.x+p.x-drag.start.x,0,boardWidth);drag.y=clamp(drag.entry.y+p.y-drag.start.y,0,boardHeight);
         drag.el.setAttribute('transform','translate('+drag.x+' '+drag.y+')');
       }else if(canNavigate()){
@@ -242,7 +278,13 @@ class Trombinoscope extends foundry.applications.api.ApplicationV2 {
         updateCamera({...drag.camera,x:drag.camera.x-(e.clientX-drag.client[0])/scale,y:drag.camera.y-(e.clientY-drag.client[1])/scale});
       }
     });
-    board.addEventListener('pointercancel',()=>{drag=null;redraw();});
+    board.addEventListener('pointercancel',()=>{
+      if (drag?.start) {
+        const {el,entry}=drag;
+        el.setAttribute('transform','translate('+entry.x+' '+entry.y+')');
+      }
+      drag=null;
+    });
     board.addEventListener('pointerup',async e=>{
       if(drag?.id!==e.pointerId)return;
       const d=drag;drag=null;
@@ -283,38 +325,121 @@ class Trombinoscope extends foundry.applications.api.ApplicationV2 {
     return foundry.applications.api.DialogV2.prompt({window:{title},content:`<label>${localizeSystem("SWFFG.UI.Operations.Label")} <input name="label" maxlength="120" required></label>`,render:(_event,dialog)=>{const input=dialog.element.querySelector('input');input.value=initial;input.focus();input.select();},ok:{label:localizeSystem("SWFFG.UI.Operations.Save"),callback:(_e,b)=>b.form.elements.label.value},rejectClose:false});
   }
   _replaceHTML(result,content){content.replaceChildren(result);}
-  async _onClose(options){
-    await super._onClose(options);
-    if(session?.state.open && (game.user.isGM || session.canNavigate())){
-      await session.request('close').catch(warn);
+  _onRender(context,options) {
+    super._onRender(context,options);
+    pilotage();
+  }
+  async close(options={}) {
+    if(!options.sharedClose && session?.state.open){
+      if(!game.user.isGM && !session.canNavigate()){
+        ui.notifications.info(localizeSystem('SWFFG.UI.Interface.SharedOperatorRequired'));
+        return;
+      }
+      await session.request('close');
+      return painting;
     }
+    return super.close(options);
   }
 }
-function openBoard(){if(!enabled())return;app??=new Trombinoscope();return app.render({force:true});}
+
+async function openBoard(){
+  if(!enabled() || !session)return;
+  await modeTransition;
+  if(windowMode().shared){
+    await session.request('open',{view:app?.camera??origin()});
+    return painting;
+  }
+  app??=new Trombinoscope();
+  return app.render({force:true});
+}
+
+async function setSharing(shared,{inline=false}={}){
+  if(!game.user.isGM)throw localizedSystemError('SWFFG.UI.Operations.GMShareOnly');
+  if(shared===windowMode().shared)return;
+  const epoch=foundry.utils.randomID(24);
+  const camera=app?.camera??origin();
+  if(inline)inlineEpoch=epoch;
+  try {
+    await game.settings.set(scope,'trombinoscopeMode',{shared,epoch});
+    await modeTransition;
+    if(inline && shared && windowMode().epoch===epoch){
+      await session.request('open',{view:camera});
+      await painting;
+    }
+  } finally {
+    if(inlineEpoch===epoch)inlineEpoch=null;
+  }
+}
+
 function pilotage(){
   if(!session||!enabled())return;
-  renderSharedWindowControls('trombinoscope',{title:localizeSystem("SWFFG.UI.Operations.PortraitBoard"),shared:session.state.open,open:session.state.open,ownerId:session.state.navigatorId,ownerLabel:'Navigation',ownerAria:localizeSystem("SWFFG.UI.Operations.PortraitOwner"),
-    onModeChange:on=>session.request(on?'open':'close',{view:app?.camera||origin()}),onOwnerChange:target=>session.request('handoff',{target}),refresh:pilotage});
+  renderSharedWindowControls('trombinoscope',{
+    element:app?.element,title:localizeSystem('SWFFG.UI.Operations.PortraitBoard'),
+    shared:windowMode().shared,open:session.state.open,ownerId:session.state.navigatorId,
+    ownerLabel:localizeSystem('SWFFG.UI.Interface.Owner'),ownerAria:localizeSystem('SWFFG.UI.Operations.PortraitOwner'),
+    onModeChange:setSharing,onOwnerChange:target=>session.request('handoff',{target}),refresh:pilotage
+  });
+}
+
+function updateMode(){
+  modeTransition=modeTransition.catch(warn).then(async()=>{
+    if(!session)return;
+    if(app?.rendered && inlineEpoch!==windowMode().epoch)await app.close({sharedClose:true});
+    await session.modeChanged();
+    app?.syncNavigation?.();
+    pilotage();
+  });
+}
+
+let paintedSession, paintedNavigator;
+function updateBoard(){
+  painting=painting.catch(warn).then(async()=>{
+    await modeTransition;
+    const state=session.state;
+    if(windowMode().shared){
+      if(state.open){
+        app??=new Trombinoscope();
+        // An acknowledgement may describe a camera older than the local drag.
+        const initial = !app.rendered || paintedSession!==state.sessionId || paintedNavigator!==state.navigatorId;
+        if(initial || !session.canNavigate()){
+          app.camera=view(state.view);
+          if(!app.rendered)await app.render({force:true});
+          else app.follow?.();
+        }
+        paintedSession=state.sessionId;
+        paintedNavigator=state.navigatorId;
+      }else if(app?.rendered && inlineEpoch!==windowMode().epoch){
+        await app.close({sharedClose:true});
+      }
+    }
+    app?.syncNavigation?.();
+    pilotage();
+  });
+  return painting;
 }
 Hooks.once('init',()=>{
   const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('../../styles/trombinoscope.css',import.meta.url).href;document.head.append(css);
   game.settings.register(scope,'enableTrombinoscope',{name:"SWFFG.UI.Operations.EnablePortraitBoard",hint:"SWFFG.UI.Operations.EnablePortraitBoardHint",scope:'world',config:true,type:Boolean,default:false,requiresReload:true});
+  game.settings.register(scope,'trombinoscopeMode',{
+    scope:'world',config:false,type:Object,default:{shared:false,epoch:'initial'},onChange:updateMode
+  });
   game.settings.register(scope,'trombinoscopeEntries',{scope:'world',config:false,type:Array,default:[],onChange:()=>{if(app?.rendered)app.render({force:true});}});
 });
 Hooks.on('renderSceneControls',(_app,htmlRoot)=>{
   if(!enabled())return;const root=htmlRoot?.[0]??htmlRoot;
   const menu=root?.querySelector('#scene-controls-layers > menu, [data-application-part="layers"] > menu, menu');
   if(!menu||menu.querySelector('[data-trombinoscope]'))return;
-  const li=html('li'),btn=html('button');btn.type='button';btn.dataset.trombinoscope='';btn.className='ui-control icon fa-solid fa-address-book';btn.title=localizeSystem("SWFFG.UI.Operations.PortraitBoard");btn.setAttribute('aria-label',localizeSystem("SWFFG.UI.Operations.PortraitBoard"));btn.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();openBoard();});li.append(btn);menu.append(li);
+  const li=html('li'),btn=html('button');btn.type='button';btn.dataset.trombinoscope='';btn.className='ui-control icon fa-solid fa-address-book';btn.title=localizeSystem("SWFFG.UI.Operations.PortraitBoard");btn.setAttribute('aria-label',localizeSystem("SWFFG.UI.Operations.PortraitBoard"));btn.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();openBoard().catch(warn);});li.append(btn);menu.append(li);
 });
 Hooks.on('renderPilotageMJ',pilotage);
 Hooks.once('ready',async()=>{
   if(!enabled())return;
   Hooks.callAll('starwarsffgTrombinoscopePresets',presets);
-  let wasShared=false,navigatorId=null,painting=Promise.resolve();
-  session=createSharedWindowSession({scope,stateKey:'trombinoscopeSession',requestKey:'trombinoscopeRequest',initialView:true,sanitizeView:view,
-    validateRequest:({user,request})=>{if(request.action==='open'&&!user.isGM)throw localizedSystemError("SWFFG.UI.Operations.GMShareOnly");},
-    validateState:(user,s)=>s.writerId===user.id&&(user.isGM||game.users.activeGM?.id===user.id),
-    onState:s=>{painting=painting.catch(warn).then(async()=>{if(s.open){app??=new Trombinoscope();app.camera=view(s.view);if(!wasShared||!app.rendered||s.navigatorId!==navigatorId)await openBoard();else app.follow?.(app.camera);}else if(wasShared&&app?.rendered)await app.close();wasShared=s.open;navigatorId=s.navigatorId;pilotage();});return painting;},onError:warn});
+  session=createSharedWindowSession({
+    scope,stateKey:'trombinoscopeSession',requestKey:'trombinoscopeRequest',
+    getMode:windowMode,initialView:true,sanitizeView:view,
+    validateState:(user,s,leader)=>s.writerId===user.id&&(user.isGM||leader?.id===user.id),
+    onState:updateBoard,onError:warn
+  });
   await session.start();
 });

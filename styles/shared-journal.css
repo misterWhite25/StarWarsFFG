@@ -5,7 +5,8 @@
   color:inherit;font-family:inherit;font-size:var(--font-size-12,12px);line-height:1.4;
   cursor:pointer;
 }
-.journal-entry.application .ffg-journal-sharing>input {width:16px;height:16px;margin:0;}
+.journal-entry.application .ffg-journal-sharing>input {--checkbox-size:16px;display:grid;place-items:center;width:var(--checkbox-size);height:var(--checkbox-size);margin:0;padding:0;}
+.journal-entry.application .ffg-journal-sharing>span {transform:translateY(2px);}
 .journal-entry.application .ffg-journal-sharing>small {
   grid-column:2;min-width:0;font-size:inherit;opacity:.75;overflow-wrap:anywhere;
 }

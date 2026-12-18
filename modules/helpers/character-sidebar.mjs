@@ -1,4 +1,5 @@
 import {playerCharacters, isPersonalActor} from './player-character-data.mjs';
+import {hasSummaryTalents, summaryTalents, talentDescription} from './talent-summary.js';
 import {isCarriedEquipment} from './inventory-location.js';
 import {equipmentDescription, equipmentStats} from './equipment-summary.js';
 import {summarizeItemQualities} from './item-view-data.mjs';
@@ -93,7 +94,7 @@ function renderDestinationControl(app) {
       finally { group.removeAttribute('aria-busy'); renderDestinationControl(app); }
     });
     control.append(doc.createTextNode(caption), group);
-    views.append(control);
+    views.insertBefore(control, views.querySelector(':scope > .sp-toggle'));
   }
   const destination = game.settings.get(system, gmDestinationSetting);
   for (const button of control.querySelectorAll('button')) {
@@ -215,7 +216,6 @@ function skillGroups(actor) {
 }
 
 async function talentGroups(actor, expandedId) {
-  const {summaryTalents, talentDescription} = await import('./talent-summary.js');
   const active = [], passive = [];
   for (const talent of summaryTalents(actor)) {
     const id = JSON.stringify([talent.itemId, talent.name, talent.characteristicChoice]);
@@ -364,6 +364,8 @@ Hooks.once('init', () => {
         context.skills = this.section === 'skills';
         context.talents = this.section === 'talents';
         context.equipment = this.section === 'equipment';
+        context.hasTalents = hasSummaryTalents(actor);
+        context.hasEquipment = actor.items.some(isCarriedEquipment);
         if (context.skills) context.groups = skillGroups(actor);
         else if (context.talents) context.groups = await talentGroups(actor, this.expandedItem);
         else context.groups = await equipmentGroups(actor, this.expandedItem);

@@ -1,0 +1,16 @@
+{{#unless limited}}
+  {{#each (array (object type="career" label="SWFFG.Career") (object type="specialization" label="SWFFG.Specializations")) as |row|}}
+    <tr>
+      <td>{{localize row.label}}:</td>
+      <td>
+        {{#each_when ../actor.items "type" row.type}}
+          <div class="{{item.type}}-pill item" data-item-id="{{item._id}}">
+            {{item.name}} {{#if @root.editable}}<i class="fas fa-times item-delete"></i>{{/if}}
+          </div>
+        {{else}}
+          <div class="drag-note">{{localize "SWFFG.DragNotes"}}</div>
+        {{/each_when}}
+      </td>
+    </tr>
+  {{/each}}
+{{/unless}}

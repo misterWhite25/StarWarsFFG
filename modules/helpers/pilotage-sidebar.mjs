@@ -1,6 +1,7 @@
 import {gmDifficulty, normalizeDifficulty, GM_DIFFICULTY_SETTING} from './gm-difficulty.js';
 import {setupPilotageAssets} from './pilotage-assets.mjs';
 import {setupPilotageMovement} from './ground-movement-pilotage.mjs';
+import {setupScenePilotageToggle} from './scene-pilotage.mjs';
 import {setupNpcCommandPanel} from './npc-command.mjs';
 import {createPilotageModifierEditor} from './pilotage-mj.js';
 
@@ -27,6 +28,7 @@ function buildSettings(root) {
  <div class="pilotage-views-content"></div>`;
   setupPilotageAssets(root);
   setupPilotageMovement(root);
+  setupScenePilotageToggle(root.querySelector('.pilotage-views-content'));
   const update=()=>{
     const preview=root.querySelector('.gm-dice-preview');preview.replaceChildren();
     for(const [key,label,color]of dice){root.querySelector(`[data-gm-count="${key}"]`).textContent=config[key];for(let i=0;i<config[key];i++){const img=document.createElement('img');img.src=`systems/starwarsffg/images/dice/starwars/${color}.png`;img.alt=label;img.width=24;img.height=24;preview.append(img);}}

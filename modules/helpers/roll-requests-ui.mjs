@@ -5,35 +5,19 @@ import {skillDescriptionHTML, skillReferenceHTML} from './skill-information-ui.j
 import {combatModeForRoll} from './weapon-selection.js';
 const tr=(key,data)=>data?game.i18n.format('SWFFG.UI.RollRequests.'+key,data):game.i18n.localize('SWFFG.UI.RollRequests.'+key);
 const node=(tag,cls,label)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(label!==undefined)el.textContent=label;return el;};
-const skillLabel=(actor,key)=>game.i18n.localize(actor?.system.skills?.[key]?.label??CONFIG.FFG.skills?.[key]?.label??key);
+import {skillLabel, groupedSkills} from './skill-groups.mjs';
 const actorsFor=user=>game.actors.filter(actor=>['character','minion','rival','nemesis'].includes(actor.type)&&actor.system?.skills&&actor.testUserPermission(user,'OWNER')&&!actor.pack);
 const personalActor=builder=>builder?.weaponContext?.actor??builder?.roll.data?.document;
 
 function appendSkillGroups(select, keys, actorFor) {
- const theme = game.settings.get('starwarsffg', 'skilltheme');
- const themeSkills = CONFIG.FFG.alternateskilllists?.find(list => list.id === theme)?.skills;
- const order = new Map(['General', 'Combat', 'Social', 'Knowledge'].map((type, index) => [type, index]));
- const collator = new Intl.Collator(game.i18n.lang);
- const groups = new Map();
- for (const key of keys) {
-  const actor = actorFor(key);
-  const type = actor?.system.skills?.[key]?.type || CONFIG.FFG.skills?.[key]?.type || themeSkills?.[key]?.type || 'General';
-  if (!groups.has(type)) {
-   const translation = 'SWFFG.Skills' + type;
-   const label = game.i18n.localize(translation);
-   const group = node('optgroup');
-   group.label = label === translation ? game.i18n.localize(type) : label;
-   groups.set(type, group);
+ for (const {label, options} of groupedSkills(keys, actorFor)) {
+  const group = node('optgroup');
+  group.label = label;
+  for (const {key, text} of options) {
+   const option = node('option', '', text);
+   option.value = key;
+   group.append(option);
   }
-  const option = node('option', '', skillLabel(actor, key));
-  option.value = key;
-  groups.get(type).append(option);
- }
- const categories = [...groups].sort(([a, groupA], [b, groupB]) =>
-  (order.get(a) ?? order.size) - (order.get(b) ?? order.size) || collator.compare(groupA.label, groupB.label));
- for (const [, group] of categories) {
-  const options = [...group.children].sort((a, b) => collator.compare(a.text, b.text));
-  group.append(...options);
   select.append(group);
  }
 }

@@ -1,7 +1,7 @@
 @import url("./pilotage-tabs.css");
 
-.npc-command{--nc-line:var(--pm-line,#7893a34a);--nc-panel:var(--pm-panel,#7893a310);font:13px/1.45 Arial,"Helvetica Neue",sans-serif;min-width:0}.npc-command *{box-sizing:border-box}.npc-command h3{font:600 14px/1.4 Arial,sans-serif;margin:8px 0!important}.npc-command p,.npc-command .nc-description{text-align:justify}.nc-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:0 0 8px}.nc-toolbar>strong{flex:1}.nc-toolbar label{display:flex;align-items:center;gap:5px}.nc-toolbar input[type=search]{flex:1;min-width:140px!important;width:auto!important}.nc-toolbar select{width:auto!important}.npc-command button{width:auto;white-space:normal;font:inherit!important}.nc-bulk{padding:8px;background:var(--nc-panel);border:1px solid var(--nc-line);border-radius:6px}.nc-bulk small{flex-basis:100%}.nc-layout{display:grid;grid-template-columns:minmax(190px,.85fr) minmax(300px,1.65fr) minmax(200px,1fr);gap:12px;min-height:340px;max-height:calc(100dvh - 265px)}.nc-layout>aside,.nc-layout>section{min-width:0;overflow:auto;scrollbar-gutter:stable;border:1px solid var(--nc-line);border-radius:7px;padding:10px}.nc-person{display:flex;gap:4px;align-items:center;border:1px solid var(--nc-line);border-radius:5px;margin-bottom:5px;padding:3px}.nc-person.selected{background:color-mix(in srgb,var(--pm-blue,#526f7e) 18%,transparent);border-color:var(--pm-blue,#526f7e)}.nc-person>button{display:flex;align-items:center;gap:7px;border:0!important;background:transparent!important;flex:1;text-align:left;padding:4px!important}.nc-person img{width:32px;height:32px;object-fit:contain;border:0;flex-shrink:0}.nc-person span{flex:1;min-width:0;overflow-wrap:anywhere}.npc-command small{display:block;font-size:11px;color:var(--color-text-secondary);line-height:1.4}.nc-actor-title{display:flex;flex-wrap:wrap;align-items:center;gap:5px}.nc-actor-title h3{flex-basis:100%;font-size:18px}.nc-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:10px 0}.nc-stats label{border:1px solid var(--nc-line);border-radius:5px;padding:5px;text-align:center;font-size:11px!important}.nc-stats label>strong{display:block;font-size:18px;text-align:center}.nc-stats span{display:flex;justify-content:center;align-items:center;gap:3px}.nc-stats input{width:45px!important;text-align:center}.nc-command-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-bottom:8px}.nc-command-grid button{width:100%}.nc-roll-config{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}.nc-roll-config label{flex:1;min-width:95px}.nc-prepared{background:var(--nc-panel);border:1px solid var(--nc-line);border-left:3px solid #679c9c;padding:10px;border-radius:5px}.nc-prepared>strong{display:block;margin-bottom:7px}.nc-prepared>button{width:100%;background:var(--pm-blue,#526f7e);color:white}.nc-note{font-size:11px;line-height:1.5;margin:7px 0;color:var(--color-text-secondary)}.nc-category{border-top:1px solid var(--nc-line);padding:7px 0}.npc-command summary{cursor:pointer;font-weight:600;padding:3px}.nc-category>details{border-left:2px solid var(--nc-line);margin:5px 0;padding-left:7px}.nc-description{font-size:12px;line-height:1.5;margin:7px 0}.nc-description p{margin:7px 0}.nc-item-buttons{display:flex;flex-wrap:wrap;gap:5px}.nc-queue{display:flex;flex-wrap:wrap;gap:5px;padding:8px;margin:7px 0;border:1px solid var(--nc-line);border-radius:5px}.nc-queue>strong,.nc-queue>span,.nc-queue>small{flex-basis:100%}.nc-message{padding:8px;border:1px solid #bd9053;border-radius:5px}.nc-reactions details{padding:5px;border-bottom:1px solid var(--nc-line)}.nc-reactions details>div{margin:5px 0}.nc-results p{font-size:11px}.npc-slot-change{padding:1px!important;width:22px!important;height:22px!important;min-height:0!important;line-height:1!important;border:0!important;background:transparent!important}.npc-open-command{width:100%;font:12px Arial,sans-serif}.npc-command [type=number]{text-align:center}@media(max-width:1050px){.nc-layout{grid-template-columns:minmax(160px,.8fr) minmax(280px,1.5fr)}.nc-layout>aside:last-child{grid-column:1/-1;max-height:200px}.nc-layout{max-height:calc(100dvh - 250px)}}@media(max-width:650px){.nc-layout{display:flex;flex-direction:column;max-height:none}.nc-layout>aside:first-child{max-height:230px}.nc-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.nc-command-grid:empty{display:none}.nc-stats label{min-width:0}.nc-roll-config label>span{display:block}.nc-toolbar,.nc-bulk,.nc-message{flex-shrink:0}
+.npc-command{--nc-line:var(--pm-line,#7893a34a);--nc-panel:var(--pm-panel,#7893a310);font:13px/1.45 Arial,"Helvetica Neue",sans-serif;min-width:0}.npc-command *{box-sizing:border-box}.npc-command h3{font:600 14px/1.4 Arial,sans-serif;margin:8px 0!important}.npc-command p,.npc-command .nc-description{text-align:justify}.nc-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:0 0 8px}.nc-toolbar>strong{flex:1}.nc-toolbar label{display:flex;align-items:center;gap:5px}.nc-toolbar input[type=search]{flex:1;min-width:140px!important;width:auto!important}.nc-toolbar select{width:auto!important}.npc-command button{width:auto;white-space:normal;font:inherit!important}.nc-layout{display:grid;grid-template-columns:minmax(190px,.85fr) minmax(300px,1.65fr) minmax(200px,1fr);gap:12px;min-height:340px;max-height:calc(100dvh - 265px)}.nc-layout>aside,.nc-layout>section{min-width:0;overflow:auto;scrollbar-gutter:stable;border:1px solid var(--nc-line);border-radius:7px;padding:10px}.nc-person{display:flex;gap:4px;align-items:center;border:1px solid var(--nc-line);border-radius:5px;margin-bottom:5px;padding:3px}.nc-person.selected{background:color-mix(in srgb,var(--pm-blue,#526f7e) 18%,transparent);border-color:var(--pm-blue,#526f7e)}.nc-person>button{display:flex;align-items:center;gap:7px;border:0!important;background:transparent!important;flex:1;text-align:left;padding:4px!important}.nc-person img{width:32px;height:32px;object-fit:contain;border:0;flex-shrink:0}.nc-person span{flex:1;min-width:0;overflow-wrap:anywhere}.npc-command small{display:block;font-size:11px;color:var(--color-text-secondary);line-height:1.4}.nc-actor-title{display:flex;flex-wrap:wrap;align-items:center;gap:5px}.nc-actor-title h3{flex-basis:100%;font-size:18px}.nc-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:10px 0}.nc-stats label{border:1px solid var(--nc-line);border-radius:5px;padding:5px;text-align:center;font-size:11px!important}.nc-stats label>strong{display:block;font-size:18px;text-align:center}.nc-stats span{display:flex;justify-content:center;align-items:center;gap:3px}.nc-stats input{width:45px!important;text-align:center}.nc-command-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-bottom:8px}.nc-command-grid button{width:100%}.nc-roll-config{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}.nc-roll-config label{flex:1;min-width:95px}.nc-note{font-size:11px;line-height:1.5;margin:7px 0;color:var(--color-text-secondary)}.nc-category{border-top:1px solid var(--nc-line);padding:7px 0}.npc-command summary{cursor:pointer;font-weight:600;padding:3px}.nc-category>details{border-left:2px solid var(--nc-line);margin:5px 0;padding-left:7px}.nc-description{font-size:12px;line-height:1.5;margin:7px 0}.nc-description p{margin:7px 0}.nc-item-buttons{display:flex;flex-wrap:wrap;gap:5px}.nc-message{padding:8px;border:1px solid #bd9053;border-radius:5px}.npc-slot-change{padding:1px!important;width:22px!important;height:22px!important;min-height:0!important;line-height:1!important;border:0!important;background:transparent!important}.npc-command [type=number]{text-align:center}@media(max-width:1050px){.nc-layout{grid-template-columns:minmax(160px,.8fr) minmax(280px,1.5fr)}.nc-layout>aside:last-child{grid-column:1/-1;max-height:200px}.nc-layout{max-height:calc(100dvh - 250px)}}@media(max-width:650px){.nc-layout{display:flex;flex-direction:column;max-height:none}.nc-layout>aside:first-child{max-height:230px}.nc-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.nc-command-grid:empty{display:none}.nc-stats label{min-width:0}.nc-roll-config label>span{display:block}.nc-toolbar,.nc-message{flex-shrink:0}
 .nc-item-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:5px 0}.nc-item-facts>div{border:1px solid var(--nc-line);padding:5px;border-radius:4px}.nc-item-facts dt{font-size:10px}.nc-item-facts dd{font-size:12px;text-align:center;margin:0}
 
 /* Compact combat rows retain the full name in a tooltip and keep all actions visible. */
@@ -24,7 +24,7 @@
 .starwarsffg #combat-tracker [data-npc-camp=neutral]{border-left-color:#9b8d62!important}
 .starwarsffg #combat-tracker [data-npc-camp=secret]{border-left-color:#777!important}
 .starwarsffg #combat-tracker .nc-camp-label:hover{filter:brightness(1.2)}
-.nc-person[data-npc-camp=friendly]{border-left:3px solid #52866a}.nc-person[data-npc-camp=hostile]{border-left:3px solid #ac6452}.nc-person[data-npc-camp=neutral]{border-left:3px solid #9b8d62}.nc-roster-camp{font-weight:600}.npc-command .nc-camp-button{font-size:11px!important}
+.nc-person[data-npc-camp=friendly]{border-left:3px solid #52866a}.nc-person[data-npc-camp=hostile]{border-left:3px solid #ac6452}.nc-person[data-npc-camp=neutral]{border-left:3px solid #9b8d62}.nc-roster-camp{font-weight:600}
 
 /* Opaque badges remain readable on both parchment and dark Foundry themes. */
 .starwarsffg #combat-tracker li[data-npc-camp] .nc-camp-label{height:18px;min-height:18px;padding:1px 5px!important;border-radius:4px;font:700 10.5px/14px Arial,"Helvetica Neue",sans-serif!important;letter-spacing:.1px;text-shadow:none;opacity:1;box-shadow:none}
@@ -44,8 +44,7 @@
 .starwarsffg.sheet.actor .ffg-actor-camp-field button:focus-visible{outline:2px solid #d0a34e;outline-offset:2px}.starwarsffg.sheet.actor .ffg-actor-camp-field button:disabled{cursor:default;opacity:.65}
 
 /* Actor type and current minion count sit beside the roster name. */
-.npc-command .nc-roster-name{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 6px;line-height:1.35}
-.npc-command .nc-roster-name>strong{min-width:0;overflow-wrap:anywhere}
+
 .npc-command small.nc-roster-type{display:inline-flex;align-items:center;flex:none;white-space:nowrap;margin:0;padding:1px 5px;border:1px solid #8093a3;border-radius:4px;background:#293c4b;color:#f2f7fb;font:600 10.5px/14px Arial,"Helvetica Neue",sans-serif;letter-spacing:normal}
 .npc-command .nc-roster-type[data-npc-type=minion]{background:#51452d;border-color:#b5a071;color:#fff8e9;font-variant-numeric:tabular-nums}
 .npc-command .nc-roster-type[data-npc-type=nemesis]{background:#56364e;border-color:#b28aab;color:#fff3fc}
@@ -54,13 +53,12 @@
 .npc-command .nc-layout{display:grid;grid-template-columns:minmax(200px,.85fr) minmax(0,1.65fr);gap:10px;max-height:none}
 .npc-command .nc-layout>aside:last-child{grid-column:auto;max-height:none}
 .npc-command .nc-layout>aside,.npc-command .nc-layout>section{padding:8px}
-.npc-command .nc-context{font-size:11px;gap:6px}
+
 .npc-command .nc-filter{flex-wrap:nowrap;gap:5px}
 .npc-command .nc-filter input[type=search]{min-width:100px!important}
 .npc-command .nc-filter select{max-width:135px;font-size:11px}
 .npc-command .nc-filter button{padding:3px 8px;font-size:11px!important;flex:none}
-.npc-command .nc-bulk{margin-bottom:8px;padding:5px 8px;font-size:11px}
-.npc-command .nc-bulk button{padding:3px 8px;font-size:11px!important}
+
 .npc-command .nc-actor-title{justify-content:space-between;gap:6px}
 .npc-command .nc-actor-title h3{flex:1;min-width:0;margin:0!important;font-size:15px}
 .npc-command .nc-actor-title button{min-height:28px;padding:3px 7px;font-size:11px!important;flex:none}
@@ -110,17 +108,10 @@
 
 /* A compact catalogue preserves complete descriptions and native item commands. */
 .npc-command .nc-category{margin:8px 0 0;padding:0;border:0}
-.npc-command .nc-category>summary,.npc-command .nc-catalogue-card>summary{display:grid;grid-template-columns:10px minmax(0,1fr) auto;align-items:center;gap:6px;list-style:none;color:var(--color-text-primary);text-shadow:none}
-.npc-command .nc-category>summary{padding:5px 1px;font-size:12px}
-.npc-command .nc-category>summary::-webkit-details-marker,.npc-command .nc-catalogue-card>summary::-webkit-details-marker{display:none}
-.npc-command .nc-catalogue-chevron{font-size:9px;color:var(--color-text-secondary)}
-.npc-command .nc-category[open]>summary>.nc-catalogue-chevron,.npc-command .nc-catalogue-card[open]>summary>.nc-catalogue-chevron{transform:rotate(90deg)}
+
 .npc-command .nc-category-count{display:inline-flex;align-items:center;justify-content:center;min-width:24px;padding:1px 6px;border:1px solid var(--nc-line);border-radius:10px;background:var(--nc-panel);font-size:10px;font-weight:600;text-align:center;font-variant-numeric:tabular-nums}
 .npc-command .nc-category>.nc-catalogue-card{margin:6px 0;padding:0;border:1px solid var(--nc-line);border-radius:7px;background:color-mix(in srgb,var(--color-text-primary) 2%,transparent)}
-.npc-command .nc-catalogue-card>summary{padding:8px 9px;font-size:12px;border-radius:6px}
-.npc-command .nc-catalogue-card>summary:hover{background:color-mix(in srgb,var(--pm-blue,#526f7e) 9%,transparent);color:var(--color-text-primary)}
-.npc-command .nc-catalogue-card>summary:focus-visible{outline:2px solid var(--pm-blue,#526f7e);outline-offset:-2px}
-.npc-command .nc-catalogue-card[open]>summary{border-bottom:1px solid var(--nc-line);border-radius:6px 6px 0 0}
+
 .npc-command .nc-catalogue-title{min-width:0;overflow-wrap:anywhere;font-weight:600;line-height:1.4}
 .npc-command .nc-catalogue-tags{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:4px}
 .npc-command .nc-catalogue-kind,.npc-command .nc-catalogue-rank{display:inline-flex;align-items:center;justify-content:center;padding:1px 6px;border:1px solid var(--nc-line);border-radius:4px;background:var(--nc-panel);color:var(--color-text-primary);font-size:10px;line-height:1.5;font-weight:400;white-space:nowrap;text-align:center}
@@ -154,11 +145,6 @@
 /* Roster scope and personal favorites stay compact in both Foundry themes. */
 .npc-command .nc-roster-filter{display:flex;align-items:center;gap:7px;margin:6px 0 8px;font:12px/1.3 Arial,sans-serif}
 .npc-command .nc-roster-filter select{flex:1;min-width:0;height:28px;min-height:28px;padding:2px 7px;font:12px Arial,sans-serif}
-.npc-command .nc-person>[data-npc-select]{min-width:0}
-.npc-command .nc-person>.nc-favorite{--nc-star:#9b6a13;--nc-star-on:#b47b17;flex:0 0 24px;display:inline-flex;align-items:center;justify-content:center;width:24px;height:26px;min-height:26px;padding:2px!important;margin:0;align-self:flex-start;color:var(--nc-star);--button-hover-text-color:var(--nc-star);opacity:1}
-.npc-command .nc-person>.nc-favorite:hover{opacity:1;color:var(--nc-star)}
-.npc-command .nc-person>.nc-favorite[aria-pressed=true]{color:var(--nc-star-on);opacity:1}
-.npc-command .nc-person>.nc-favorite:focus-visible{outline:2px solid var(--pm-blue,#526f7e);outline-offset:1px;border-radius:3px}
 
 .npc-command .nc-summary-actions button:disabled{opacity:.45;filter:grayscale(1);cursor:default;box-shadow:none}
 
@@ -231,7 +217,9 @@
 .ffg-pilotage-combat .npc-command .nc-main-skills { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ffg-pilotage-combat .npc-command button.nc-skill { padding-inline: 4px; gap: 4px; }
 .ffg-pilotage-combat .npc-command .nc-skill-pool > img { width: 12px !important; height: 12px !important; }
-.ffg-pilotage-combat .npc-command :is(.nc-command-grid, .nc-summary-actions) button {
+.ffg-pilotage-combat .npc-command :is(.nc-command-grid, .nc-main-skills, .nc-summary-actions) button {
+  height: auto;
+  align-self: stretch;
   min-width: 0;
   white-space: normal;
   overflow-wrap: anywhere;
@@ -257,16 +245,16 @@
 #tooltip.ffg-combat-skill-tooltip ul { margin: 0; padding-inline-start: 16px; text-align: start; }
 
 /* Inline talent and equipment lists in the narrow combat tab. */
-.npc-command .nc-references {
+.nc-references {
   margin-top: 8px;
   padding-top: 2px;
   border-top: 1px solid var(--nc-line);
 }
-.npc-command .nc-reference {
+.nc-references .nc-reference {
   border-bottom: 1px solid var(--nc-line);
 }
-.npc-command .nc-reference:last-child { border-bottom: 0; }
-.npc-command .nc-reference summary {
+.nc-references .nc-reference:last-child { border-bottom: 0; }
+.nc-references .nc-reference summary {
   display: grid;
   grid-template-columns: 10px minmax(0, 1fr) auto;
   align-items: baseline;
@@ -276,7 +264,7 @@
   cursor: pointer;
   overflow-wrap: anywhere;
 }
-.npc-command .nc-reference-overflow > summary {
+.nc-references .nc-reference-overflow > summary {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -287,13 +275,13 @@
   color: var(--pm-muted);
   cursor: pointer;
 }
-.npc-command :is(.nc-reference, .nc-reference-overflow) > summary::-webkit-details-marker { display: none; }
-.npc-command :is(.nc-reference, .nc-reference-overflow) > summary:hover { background: var(--nc-panel); }
-.npc-command :is(.nc-reference, .nc-reference-overflow) > summary > i { font-size: 9px; color: var(--pm-muted); }
-.npc-command :is(.nc-reference, .nc-reference-overflow)[open] > summary > i { transform: rotate(90deg); }
-.npc-command .nc-reference-overflow[open] .nc-reference-more,
-.npc-command .nc-reference-overflow:not([open]) .nc-reference-less { display: none; }
-.npc-command .nc-reference summary > small { color: var(--pm-muted); white-space: nowrap; }
-.npc-command .nc-reference-body { padding: 0 8px 6px 17px; font-size: 11px; overflow-wrap: anywhere; }
-.npc-command .nc-reference-body p { margin: 3px 0; text-align: justify; }
-.npc-command .nc-reference-body img { max-width: 100%; height: auto; }
+.nc-references :is(.nc-reference, .nc-reference-overflow) > summary::-webkit-details-marker { display: none; }
+.nc-references :is(.nc-reference, .nc-reference-overflow) > summary:hover { background: var(--nc-panel); }
+.nc-references :is(.nc-reference, .nc-reference-overflow) > summary > i { font-size: 9px; color: var(--pm-muted); }
+.nc-references :is(.nc-reference, .nc-reference-overflow)[open] > summary > i { transform: rotate(90deg); }
+.nc-references .nc-reference-overflow[open] .nc-reference-more,
+.nc-references .nc-reference-overflow:not([open]) .nc-reference-less { display: none; }
+.nc-references .nc-reference summary > small { color: var(--pm-muted); white-space: nowrap; }
+.nc-references .nc-reference-body { padding: 0 8px 6px 17px; font-size: 11px; overflow-wrap: anywhere; }
+.nc-references .nc-reference-body p { margin: 3px 0; text-align: justify; }
+.nc-references .nc-reference-body img { max-width: 100%; height: auto; }

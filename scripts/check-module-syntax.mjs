@@ -1,6 +1,6 @@
 import {SourceTextModule} from "node:vm";
 import {readdirSync, readFileSync, statSync} from "node:fs";
-import {join} from "node:path";
+import {dirname, join} from "node:path";
 
 function javascriptFiles(directory) {
   return readdirSync(directory).flatMap(entry => {
@@ -12,7 +12,15 @@ function javascriptFiles(directory) {
 const files = javascriptFiles("modules");
 for (const file of files) {
   try {
-    new SourceTextModule(readFileSync(file, "utf8"), {identifier: file});
+    const module = new SourceTextModule(readFileSync(file, "utf8"), {identifier: file});
+    const imports = module.moduleRequests?.map(request => request.specifier) ?? module.dependencySpecifiers;
+    for (const specifier of imports) {
+      if (!specifier.startsWith(".")) continue;
+      const dependency = join(dirname(file), specifier);
+      if (!statSync(dependency, {throwIfNoEntry: false})?.isFile()) {
+        throw new Error("Missing static import " + specifier);
+      }
+    }
   } catch (error) {
     console.error(file + ": " + error.message);
     process.exit(1);
