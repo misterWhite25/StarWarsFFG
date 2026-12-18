@@ -10,6 +10,9 @@ export class TokenFFG extends foundry.canvas.placeables.Token {
 
   /** @override */
   _onClickLeft2(event) {
+    if (game.activeTool === 'select' && !event.shiftKey) {
+      Hooks.callAll('ffgPilotageSceneTokenDoubleClicked', this.document);
+    }
     if (game.activeTool === 'select' && !event.shiftKey && ui.ffgCharacters?.showSceneToken(this.document)) {
       if (!this._propagateLeftClick(event)) event.stopPropagation();
       return;

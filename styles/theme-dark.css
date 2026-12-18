@@ -45,6 +45,16 @@
     --checkbox-disabled-color: var(--ffg-line);
   }
 
+  /* Foundry draws the empty box with the regular Font Awesome square. */
+  & .window-content input[type=checkbox]:not(:checked, :indeterminate, :disabled, [readonly]) {
+    --checkbox-background-color: var(--ffg-muted-ink);
+    --checkbox-font-weight: 400;
+  }
+
+  & .window-content input[type=checkbox]:enabled:not([readonly]):hover {
+    --checkbox-background-color: var(--ffg-ink);
+  }
+
   & .window-content :where(input[type=range]) {
     --range-track-color: var(--ffg-input);
     --range-track-border-color: var(--ffg-line);

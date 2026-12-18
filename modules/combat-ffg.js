@@ -186,58 +186,31 @@ export class CombatFFG extends Combat {
 
       const id = foundry.utils.randomID();
 
-      let whosInitiative = initiative.combatant?.name;
-      let dicePools = [];
-      let vigilanceDicePool = new DicePoolFFG({});
-      let coolDicePool = new DicePoolFFG({});
-      let addDicePool = new DicePoolFFG({});
-
+      const dicePools = [];
       const defaultInitiativeFormula = formula || initiative._getInitiativeFormula();
-      if (Array.isArray(ids) && ids.length > 1) {
-        whosInitiative = "Multiple Combatants";
-      } else {
-        // Make sure we are dealing with an array of ids
-        ids = typeof ids === "string" ? [ids] : ids;
-        const c = initiative.combatants.get(ids[0]);
-        //const data = c.actor.system;
-        const data = _findActorForInitiative(c);
-        whosInitiative = c.actor.name;
-
-        vigilanceDicePool = _buildInitiativePool(data, "Vigilance");
-        coolDicePool = _buildInitiativePool(data, "Cool");
-
-        const initSkills = Object.keys(data.skills).filter((skill) => data.skills[skill].useForInitiative);
-
-        initSkills.forEach((skill) => {
-          if (dicePools.find((p) => p.name === skill)) return;
-
-          const skillPool = _buildInitiativePool(data, skill);
-          skillPool.label = data.skills[skill].label;
-          skillPool.name = skill;
-          dicePools.push(skillPool);
-        });
+      const participant = ids.length === 1 ? initiative.combatants.get(ids[0]) : null;
+      if (participant) {
+        const data = _findActorForInitiative(participant);
+        for (const [name, skill] of Object.entries(data.skills)) {
+          if (skill.useForInitiative) dicePools.push({name, label: skill.label});
+        }
       }
-
-      if (dicePools.findIndex((p) => p.name === "Vigilance") < 0) {
-        vigilanceDicePool.label = "SWFFG.SkillsNameVigilance";
-        vigilanceDicePool.name = "Vigilance";
-        dicePools.push(vigilanceDicePool);
+      for (const name of ["Vigilance", "Cool"]) {
+        if (!dicePools.some(pool => pool.name === name)) dicePools.push({name, label: "SWFFG.SkillsName" + name});
       }
-      if (dicePools.findIndex((p) => p.name === "Cool") < 0) {
-        coolDicePool.label = "SWFFG.SkillsNameCool";
-        coolDicePool.name = "Cool";
-        dicePools.push(coolDicePool);
-      }
-
       const diceSymbols = await dialogDiceSymbols({initiative: true});
-
-      const title = game.i18n.localize("SWFFG.InitiativeRoll") + ` ${whosInitiative}...`;
+      const modifiers = [
+        ["boost", "DiceBoost", "boost", true], ["setback", "DiceSetback", "setback", true],
+        ["upgrades", "Upgrade", "upgrade"], ["force", "Force", "force", true],
+        ["success", "Success", "success"], ["failure", "Failure", "failure"],
+        ["advantage", "Advantage", "advantage"], ["threat", "Threat", "threat"]
+      ].map(([name, label, symbol, unsigned]) => ({
+        name, label: "SWFFG." + label, glyph: diceSymbols[symbol], unsigned
+      }));
+      const title = game.i18n.localize("SWFFG.InitiativeRoll");
       const content = await foundry.applications.handlebars.renderTemplate("systems/starwarsffg/templates/dialogs/ffg-initiative.html", {
-        id,
-        dicePools,
-        addDicePool,
-        defaultInitiativeFormula,
-        diceSymbols,
+        id, dicePools, modifiers, defaultInitiativeFormula,
+        participants: participant?.name || game.i18n.format("SWFFG.InitDialog.Group", {count: ids.length})
       });
 
       return new Promise((resolve) => {
@@ -297,8 +270,28 @@ export class CombatFFG extends Combat {
             callback: () => resolve(initiative),
           },
         },
+        render: html => {
+          const root = html[0].querySelector(".initiative-dialog");
+          for (const row of root.querySelectorAll(".initiative-mod")) {
+            const input = row.querySelector("input");
+            const adjust = delta => {
+              const value = Number(input.value) + delta;
+              input.value = input.min === "0" ? Math.max(0, value) : value;
+              row.classList.toggle("modified", input.value !== "0");
+            };
+            row.querySelector("[data-minus]").onclick = () => adjust(-1);
+            row.querySelector("[data-plus]").onclick = input.onclick = () => adjust(1);
+            input.oncontextmenu = event => { event.preventDefault(); adjust(-1); };
+          }
+          root.querySelector("[data-clear-modifiers]").onclick = () => {
+            for (const input of root.querySelectorAll(".initiative-mod input")) {
+              input.value = "0";
+              input.closest(".initiative-mod").classList.remove("modified");
+            }
+          };
+        },
         close: () => resolve(initiative),
-        }).render(true);
+        }, {classes: ["ffg-initiative-window"], width: 580}).render(true);
       });
   }
 
@@ -571,7 +564,42 @@ function _buildInitiativePool(data, skill) {
 export class CombatTrackerFFG extends foundry.applications.sidebar.tabs.CombatTracker {
 
   /** @inheritdoc */
-  static DEFAULT_OPTIONS = {actions: {claimSlot(event, target) { return this._claimInitiativeSlot(event, target); }}};
+  static DEFAULT_OPTIONS = {actions: {
+    claimSlot(event, target) { return this._claimInitiativeSlot(event, target); },
+    addSceneTokens(event, target) { return this._addSceneTokens(target); }
+  }};
+
+  static addingSceneTokens = false;
+
+  async _addSceneTokens(button) {
+    if (!game.user.isGM || CombatTrackerFFG.addingSceneTokens) return;
+    const scene = game.scenes.current;
+    const tokens = scene?.tokens.filter(token => token.actor) ?? [];
+    if (!tokens.length) return ui.notifications.info(game.i18n.localize("SWFFG.Combats.NoSceneTokens"));
+
+    CombatTrackerFFG.addingSceneTokens = true;
+    button.disabled = true;
+    try {
+      let combat = this.viewed ?? game.combat;
+      if (!combat || (combat.scene && combat.scene.id !== scene.id)) {
+        combat = await CONFIG.Combat.documentClass.create({scene: scene.id, active: true});
+        if (!combat) return;
+      }
+      // A shared actor may have several distinct tokens in the same encounter.
+      const present = new Set(combat.combatants.filter(c => c.sceneId === scene.id).map(c => c.tokenId));
+      const missing = tokens.filter(token => !present.has(token.id));
+      if (!missing.length) return ui.notifications.info(game.i18n.localize("SWFFG.Combats.AlreadyInCombat"));
+      const added = await combat.createEmbeddedDocuments("Combatant", missing.map(token => ({
+        tokenId: token.id, sceneId: scene.id, actorId: token.actorId, hidden: token.hidden
+      })));
+      ui.notifications.info(game.i18n.format("SWFFG.Combats.TokensAdded", {count: added.length}));
+    } catch (error) {
+      ui.notifications.error(error.message);
+    } finally {
+      CombatTrackerFFG.addingSceneTokens = false;
+      button.disabled = false;
+    }
+  }
 
   static PARTS = {
     header: {

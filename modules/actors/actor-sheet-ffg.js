@@ -8,7 +8,7 @@ import {enrichedSheetText} from '../helpers/sheet-text-cache.mjs';
 import {rollContext} from '../helpers/roll-context.mjs';
 import {actorItemDescriptions, legacyMotivations} from '../helpers/item-view-data.mjs';
 import {resolveCrewActor} from '../helpers/integrated-crew.mjs';
-import {isHomesteadType,actorSheetType} from '../helpers/actor-types.mjs';
+import {isHomesteadType, actorSheetType, GROUP_INVENTORY_ICON} from '../helpers/actor-types.mjs';
 import {crewRoleDefinitions,crewRoleDefinition,crewRolesForSkill} from "../helpers/crew-role-definitions.mjs";
 import {isInventoryEquipment} from '../helpers/inventory-location.js';
 import {transferInventoryEquipment} from '../helpers/inventory-possessions.js';
@@ -287,6 +287,10 @@ export class ActorSheetFFG extends foundry.appv1.sheets.ActorSheet {
       }
       case "homestead":
       case "groupinventory":
+        data.isGroupInventory = this.actor.type === "groupinventory";
+        data.storageTabLabel = data.isGroupInventory ? "SWFFG.GroupInventory.Tab" : "SWFFG.HomesteadTabStorage";
+        data.homesteadImage = data.isGroupInventory && this.actor.img === "icons/svg/chest.svg"
+          ? GROUP_INVENTORY_ICON : this.actor.img;
         data.canEditHomesteadDetails = canEditHomesteadDetails(this);
         data.homesteadResources = homesteadResources(data.data);
         data.data.enrichedBio = await enrichedSheetText(this.actor, this.actor.system.biography, {secrets: this.actor.isOwner});

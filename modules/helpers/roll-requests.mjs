@@ -31,14 +31,33 @@ function updateRequest(message,userId,patch){
  return next.finally(()=>{if(requestWrites.get(message.id)===next)requestWrites.delete(message.id);});
 }
 
-export function connectedRollRecipient(actor) {
+function resolveRollRecipient(actor, choose) {
  if (!actor?.uuid || typeof actor.testUserPermission !== 'function') throw Error(tr('NoPlayerActor'));
  const owners = game.users.filter(user => user.active && !user.isGM && actor.testUserPermission(user, 'OWNER'));
  if (!owners.length) throw Error(tr('NoConnectedOwner'));
  if (owners.length === 1) return owners[0];
  const assigned = owners.filter(user => user.character?.id === actor.id);
  if (assigned.length === 1) return assigned[0];
+ if (choose) return choose(owners);
  throw Error(tr('AmbiguousOwner'));
+}
+
+export function connectedRollRecipient(actor) {
+ return resolveRollRecipient(actor);
+}
+
+export async function chooseRollRecipient(actor) {
+ return resolveRollRecipient(actor, async owners=>{
+  const escape = value=>foundry.utils.escapeHTML(String(value));
+  const options = owners.map(user=>`<option value="${escape(user.id)}">${escape(user.name)}</option>`).join('');
+  const id = await foundry.applications.api.DialogV2.prompt({
+   window:{title:tr('Request')},
+   content:`<label>${tr('Players')}<select name="recipient" required>${options}</select></label>`,
+   ok:{label:tr('Send'),callback:(_event,button)=>button.form.elements.recipient.value},
+   rejectClose:false
+  });
+  return owners.find(user=>user.id===id) ?? null;
+ });
 }
 
 export async function sendRollRequest(spec){
@@ -49,7 +68,13 @@ export async function sendRollRequest(spec){
  for(const row of rows){
   const user=game.users.get(row.userId),actor=await actorFor(row.actorUuid);
   if(!user?.active||user.isGM||seen.has(user.id)||!actor?.testUserPermission(user,'OWNER')||!actor.system?.skills?.[skillKey])throw Error(tr('InvalidRecipient'));
-  seen.add(user.id);recipients.push({userId:user.id,actorUuid:actor.uuid,actorName:text(actor.name)});
+  const recipient={userId:user.id,actorUuid:actor.uuid,actorName:text(actor.name)};
+  if(row.tokenUuid){
+   const token=await actorFor(row.tokenUuid);
+   if(token?.actor?.uuid!==actor.uuid)throw Error(tr('InvalidRecipient'));
+   recipient.tokenUuid=token.uuid;
+  }
+  seen.add(user.id);recipients.push(recipient);
  }
  const dice=spec.dice==null?null:cleanPool(spec.dice),prepared=spec.prepared?{actorUuid:text(spec.prepared.actorUuid,512),pool:cleanPool(spec.prepared.pool),item:spec.prepared.item?JSON.parse(JSON.stringify(spec.prepared.item)):null,skipAid:spec.prepared.skipAid===true}:null;
  if(prepared&&(recipients.some(row=>row.actorUuid!==prepared.actorUuid)||JSON.stringify(prepared).length>60000))throw Error(tr('InvalidRecipient'));
@@ -72,15 +97,17 @@ export async function openRequestedRoll(message){
  if(existing){const builder=await existing;builder.bringToFront();return builder;}
  const promise=(async()=>{
   const id='ffg-roll-request-'+message.id;
+  const tokenUuid=recipient.tokenUuid??actor.token?.uuid;
+  if(recipient.tokenUuid && (await actorFor(tokenUuid))?.actor?.uuid!==actor.uuid)throw Error(tr('Unavailable'));
   let builder;
   if(data.prepared){
    const {DicePoolFFG}=await import('../dice/pool.js');
    const {default:RollBuilder}=await import('../dice/roll-builder.js');
-   builder=new RollBuilder(rollContext(actor),new DicePoolFFG(data.prepared.pool),data.title,data.skillKey,data.prepared.item,data.reason,null,{id});
+   builder=new RollBuilder(rollContext(actor,{tokenUuid}),new DicePoolFFG(data.prepared.pool),data.title,data.skillKey,data.prepared.item,data.reason,null,{id});
    if(data.prepared.skipAid){builder._aidPrepared=true;builder._aidEntries=[];}
   }else{
    builder=await game.ffg.DiceHelpers.rollSkillByKey(
-    actor.isToken ? {tokenUuid: actor.token.uuid} : actor.id,data.skillKey,data.dice?.difficulty,data.reason,undefined,{id,render:false}
+    tokenUuid ? {tokenUuid} : actor.id,data.skillKey,data.dice?.difficulty,data.reason,undefined,{id,render:false}
    );
    if(!builder?.dicePool)throw Error(tr('Unavailable'));
    // Keep explicitly supplied pools for existing requests and API callers.
@@ -142,7 +169,7 @@ function renderRequest(message,element){
 
 export function registerRollRequests(){
  ensureStyles();
- game.ffg.rollRequests={send:sendRollRequest,playerForActor:connectedRollRecipient,open:openRequestedRoll,assert:assertRequestedRoll,render:renderRequest,requests:rollRequests,
+ game.ffg.rollRequests={send:sendRollRequest,playerForActor:connectedRollRecipient,choosePlayer:chooseRollRecipient,open:openRequestedRoll,assert:assertRequestedRoll,render:renderRequest,requests:rollRequests,
   requestFromBuilder:async builder=>{const {showRollRequestDialog}=await import('./roll-requests-ui.mjs');return showRollRequestDialog({builder});},
   show:async options=>{const {showRollRequestDialog}=await import('./roll-requests-ui.mjs');return showRollRequestDialog(options);}};
  Hooks.on('createChatMessage',message=>{

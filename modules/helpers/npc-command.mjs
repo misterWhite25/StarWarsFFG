@@ -89,6 +89,10 @@ function reasonFor(entry,choice){
   }
   return '';
 }
+export function prepareSceneRoll(token,kind,id) {
+  const entry={token,actor:token.actor,mode:'ground',name:token.name,key:token.uuid};
+  return execute({difficulty:2},{kind,id},entry);
+}
 async function nativeGroundRoll(entry,choice,difficulty) {
   const actor=entry.actor;selectGroundSheetToken(actor,entry.token);
   let builder;
@@ -274,22 +278,56 @@ function referenceSection(kind, title, rows) {
   return `<section class="nc-references"><h3>${esc(localize(title))}</h3>${preview.join('')}${overflow}</section>`;
 }
 const isCombatEquipment = item => (item?.type === 'weapon' || item?.type === 'armour') && isCarriedEquipment(item);
-function combatReferencesHtml(actor) {
+export function talentReferencesHtml(actor) {
   const talents=summaryTalents(actor).map(talent=>{
     const name=[talent.name,talent.characteristicChoice].filter(Boolean).join(' · ');
     const rank=talent.isRanked?game.i18n.format('SWFFG.UI.Talent.RankNumber',{rank:talent.rank}):'';
     const activation=localize(talent.active?'SWFFG.UI.Talent.Active':'SWFFG.UI.Talent.Passive');
     return referenceRow(name,rank||activation,'talent',talentKey(talent));
   });
+  return referenceSection('talent', 'SWFFG.TabTalents', talents);
+}
+export function forcePowerReferencesHtml(actor) {
+  const powers = actor.items.filter(item => item.type === 'forcepower')
+    .sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang))
+    .map(item => referenceRow(item.name, '', 'forcepower', item.id));
+  return referenceSection('forcepower', 'SWFFG.ForcePowers', powers);
+}
+
+async function forcePowerDescription(item) {
+  const text = value => String(value?.value ?? value ?? '').trim();
+  const description = text(item.system.description) || localize('SWFFG.UI.Operations.NoDescription');
+  const upgrades = (item.powerUpgrades ?? []).filter(upgrade => upgrade.name).map(upgrade => {
+    const rank = game.i18n.format('SWFFG.UI.Talent.RankNumber', {rank: upgrade.rank});
+    return `<div class="sp-upgrade"><strong>${esc(upgrade.name)} · ${esc(rank)}</strong>${text(upgrade.description)}</div>`;
+  });
+  return foundry.applications.ux.TextEditor.enrichHTML(description + upgrades.join(''), {
+    secrets: item.isOwner, relativeTo: item
+  });
+}
+
+function combatReferencesHtml(actor) {
   const equipment=actor.items.filter(isCombatEquipment).sort((a,b)=>a.name.localeCompare(b.name,game.i18n.lang))
     .map(item=>{
       const quantity=number(item.system.quantity?.value??1);
       return referenceRow(item.name,quantity>1?'×'+quantity:'','equipment',item.id);
     });
-  return referenceSection('talent', 'SWFFG.TabTalents', talents) +
+  return talentReferencesHtml(actor) +
     referenceSection('equipment', 'SWFFG.UI.Pilotage.EquippedWeaponsAndArmor', equipment);
 }
-async function loadCombatReference(detail,actor) {
+export function replaceReferenceContent(root, markup, switched) {
+  const expanded = new Set(switched ? [] : Array.from(
+    root.querySelectorAll('[data-reference-key][open]'), row => row.dataset.referenceKey
+  ));
+  root.innerHTML = markup;
+  if (expanded.size) {
+    for (const row of root.querySelectorAll('[data-reference-key]')) {
+      if (expanded.has(row.dataset.referenceKey)) row.open = true;
+    }
+  }
+}
+
+export async function loadCombatReference(detail,actor) {
   const {npcDetail,referenceKey}=detail.dataset;
   const body=detail.querySelector('.nc-reference-body');
   const addNote=text=>{
@@ -306,6 +344,12 @@ async function loadCombatReference(detail,actor) {
     return;
   }
   const item=actor.items.get(referenceKey);
+  if (npcDetail === 'forcepower') {
+    if (item?.type !== 'forcepower') return;
+    const html = await forcePowerDescription(item);
+    if (detail.isConnected && detail.open) body.innerHTML = html;
+    return;
+  }
   if(!isCombatEquipment(item))return;
   const stats=equipmentStats(item).map(([name,value])=>name+' '+localize(String(value)));
   const qualities=summarizeItemQualities(item.system).map(quality=>
@@ -414,13 +458,7 @@ function render(panel,model,{force=false,rosterOnly=false}={}){
       const changed=switched||model.cardHtml!==markup;
       if(changed){
         const top=switched?0:card.scrollTop;
-        const expanded = new Set(switched ? [] : Array.from(
-          card.querySelectorAll('[data-reference-key][open]'), row=>row.dataset.referenceKey
-        ));
-        card.innerHTML=markup;
-        for(const row of card.querySelectorAll('[data-reference-key]')){
-          if(expanded.has(row.dataset.referenceKey))row.open=true;
-        }
+        replaceReferenceContent(card, markup, switched);
         model.cardHtml=markup;
         card.scrollTop=top;
       }
@@ -624,7 +662,6 @@ if(typeof Hooks!=='undefined'){
   });
   Hooks.on('renderCombatTracker',(tracker,html)=>{
     if(!game.user.isGM)return;const root=html?.querySelector?html:html?.[0];if(!root)return;
-    const header=root.querySelector('.combat-tracker-header')??root.querySelector('.combat-tracker');if(header&&!root.querySelector('[data-npc-open]')){const btn=document.createElement('button');btn.type='button';btn.dataset.npcOpen='';btn.className='npc-open-command';btn.textContent=localizeSystem("SWFFG.UI.Operations.NpcControl");btn.addEventListener('click',()=>openNpcCommand());header.prepend(btn);}
     for(const row of root.querySelectorAll('li.combatant[data-slot-index]')){if(row.querySelector('[data-npc-quick]'))continue;const combat=tracker.viewed,slot=combat?.turns[Number(row.dataset.slotIndex)],id=combat?.getSlotClaims?.(combat.round,slot?.id)??slot?.id,participant=combat?.combatants.get(row.dataset.combatantId||row.dataset.altId)??combat?.combatants.get(id);if(!participant?.actor)continue;const btn=document.createElement('button');btn.type='button';btn.dataset.npcQuick='';btn.className='npc-slot-change';btn.title=localizeSystem("SWFFG.UI.Operations.CharacterControls");btn.setAttribute('aria-label',btn.title);btn.innerHTML='<i class="fa-solid fa-bolt" aria-hidden="true"></i>';btn.addEventListener('click',event=>{event.stopPropagation();void openNpcCommand(participant.token?.uuid);});(row.querySelector('.combatant-controls')??row).append(btn);}
   });
 }

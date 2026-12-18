@@ -90,7 +90,7 @@ async function builderFixture(ignore) {
   });
   app._initializeInputs(html);
   app._activateInputs(html);
-  return {...f, app, inputs, notice, buttons, handlers};
+  return {...f, app, html, inputs, notice, buttons, handlers};
 }
 
 test('market roll controls show local dice, permit edits and hide the common difficulty notice', async() => {
@@ -110,4 +110,29 @@ test('market roll controls show local dice, permit edits and hide the common dif
     f.handlers.get('.pool-container, .pool-additional:contextmenu')(event);
     assert.equal(f.app.dicePool.difficulty, original);
   }
+});
+
+test('one preview per refresh supplies the dice, removals and probability without caching later edits',async()=>{
+  const {app,html,inputs}=await builderFixture(true);
+  delete app._updatePreview;
+  const find=html.find;
+  html.find=selector=>selector==='.dice-pool-dialog .dice-pool'?[{}]:find(selector);
+  let calls=0, rendered, simulated;
+  const calculate=app._previewPool.bind(app);
+  app._previewPool=base=>{
+    calls++;
+    const pool=calculate(base);
+    pool.renderPreview=(_node,values)=>{rendered={pool,...values};};
+    return pool;
+  };
+  app._updateSimulationPreview=pool=>{simulated=pool;};
+  for (const total of [6,1]) {
+    app.dicePool.setback=total;
+    app._initializeInputs(html);
+    assert.equal(rendered.total,total);
+    assert.equal(rendered.cancelled,Math.min(2,total));
+    assert.equal(rendered.pool,simulated);
+    assert.equal(inputs.find(input=>input.name==='setback').value,total);
+  }
+  assert.equal(calls,2);
 });

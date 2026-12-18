@@ -102,16 +102,25 @@ export async function rememberWeapon(actor, key, item) {
   }
 }
 
-export async function prepareRememberedWeapon(context, item, pool) {
+export async function prepareRememberedWeapon(context, item, pool, usable = () => true) {
   if (!context) return {item, pool};
   // An attack from an inventory weapon always takes precedence over memory.
   if (item?.id) {
     await rememberWeapon(context.actor, context.skillKey, item);
     return {item, pool};
   }
-  const remembered = rememberedWeapon(context.actor, context.skillKey);
-  if (!remembered) return {item, pool};
-  return {item: remembered, pool: await context.makePool(remembered)};
+  const {actor, skillKey} = context;
+  const remembered = rememberedWeapon(actor, skillKey);
+  const available = weapon => {
+    if (weapon.getFlag?.('starwarsffg', 'config.enableAmmo') && !(Number(weapon.system.ammo?.value) > 0)) return false;
+    return usable(weapon);
+  };
+  // Older weapons without equipment data can still be recalled explicitly.
+  const selected = remembered && remembered.system.equippable?.equipped !== false && available(remembered)
+    ? remembered
+    : matchingWeapons(actor, skillKey).find(weapon => weapon.system.equippable?.equipped === true && available(weapon));
+  if (!selected) return {item, pool};
+  return {item: selected, pool: await context.makePool(selected)};
 }
 // Retain manual changes (and accepted assistance) while replacing only the
 // contribution of the previous weapon. Never run modifiers on the live pool twice.

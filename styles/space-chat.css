@@ -11,7 +11,7 @@
   --space-chat-ink:#e3e9ed;--space-chat-muted:#b9c4cf;--space-chat-accent:#d0a1a1;
   --space-chat-success:#b8d8b1;--space-chat-success-bg:#2b3930;--space-chat-failure:#edb3b3;--space-chat-failure-bg:#423038;
 }
-.starwarsffg.dice-roll.ffg-space-roll :is(strong,span,p,dt,dd) {font-family:inherit;letter-spacing:normal;}
+.starwarsffg.dice-roll.ffg-space-roll :is(strong,span:not(.dietype),p,dt,dd) {font-family:inherit;letter-spacing:normal;}
 .starwarsffg.dice-roll.ffg-space-roll,.starwarsffg.dice-roll.ffg-space-roll * {text-shadow:none;}
 .starwarsffg.dice-roll.ffg-space-roll .dice-result {margin:0;padding:0;border:0;background:transparent;box-shadow:none;color:inherit;}
 .starwarsffg.dice-roll.ffg-space-roll .dice-additional-flavor {margin:0 0 9px;padding-bottom:8px;border-bottom:1px solid var(--space-chat-line);color:var(--space-chat-muted);font:italic 11px/1.4 "Barlow","Segoe UI",sans-serif;text-align:justify;overflow-wrap:anywhere;}
@@ -59,3 +59,22 @@
 .ffg-space-roll .ffg-force-description p {margin:6px 0;}
 .chat-message .dice-roll .dice-formula {padding:6px 8px;margin:0 0 7px;border:0;border-radius:5px;background:var(--space-chat-panel);color:var(--space-chat-muted);font:12px/1.4 "Barlow","Segoe UI",sans-serif;overflow-wrap:anywhere;box-shadow:none;}
 .chat-message .dice-roll .dice-total {padding:8px;margin:8px 0 0;border:0;border-radius:5px;background:var(--space-chat-panel);color:var(--space-chat-ink);font:700 20px/1.35 "Barlow","Segoe UI",sans-serif;text-align:center;font-variant-numeric:tabular-nums;text-shadow:none;box-shadow:none;}
+
+/* Preserve symbol fonts and keep Force results legible in either chat theme. */
+.starwarsffg.dice-roll.ffg-space-roll .dietype:is(.forcepoint,.force,.light,.dark) {
+  color:var(--space-chat-ink);
+}
+.starwarsffg.dice-roll.ffg-space-roll .dice-tooltip .roll.forcedie {
+  background:none;
+  list-style:none;
+  width:24px;
+  height:24px;
+  flex:0 0 24px;
+}
+.starwarsffg.dice-roll.ffg-space-roll .dice-tooltip .roll.forcedie img {
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  border:0;
+}

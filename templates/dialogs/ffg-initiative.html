@@ -1,100 +1,37 @@
-<div id="{{id}}" class="dialog-content initiative-dialog dice-pool-dialog">
-  <div style="text-align: center;"><span>{{localize "SWFFG.InitiativePoolSelectorHint"}}</span></div>
-  <div class="pool-selector">
-    {{#each dicePools as |p key|}}
-      <input type="radio" id="{{key}}" name="skill" value="{{p.name}}" {{#if (eq ../defaultInitiativeFormula p.name) }}checked{{/if}}>
-      <label for="{{key}}">{{localize p.label}}</label>
+<div id="{{id}}" class="initiative-dialog">
+  <div class="initiative-heading">
+    <strong>{{localize "SWFFG.InitDialog.Skill"}}</strong>
+    <span class="initiative-target"><i class="fa-solid fa-users" aria-hidden="true"></i> {{participants}}</span>
+  </div>
+  <div class="initiative-skills" role="radiogroup" aria-label="{{localize 'SWFFG.InitDialog.Skill'}}">
+    {{#each dicePools as |p|}}
+    <label>
+      <input type="radio" name="skill" value="{{p.name}}" {{#if (eq ../defaultInitiativeFormula p.name)}}checked{{/if}}>
+      <i class="fa-solid {{#if (eq p.name 'Vigilance')}}fa-eye{{else}}fa-crosshairs{{/if}}" aria-hidden="true"></i>
+      <span>{{localize p.label}}
+        {{#if (eq p.name "Vigilance")}}<small>{{localize "SWFFG.InitDialog.Vigilance"}}</small>{{/if}}
+        {{#if (eq p.name "Cool")}}<small>{{localize "SWFFG.InitDialog.Cool"}}</small>{{/if}}
+      </span>
+    </label>
     {{/each}}
   </div>
-  <div id="Vigilancepool" class="hidden-content">
-    {{#each vigilanceDicePool as |attr key|}}
-    <input type="button" name="{{key}}" min="0" value="{{attr}}" />
+  <div class="initiative-heading">
+    <strong>{{localize "SWFFG.InitDialog.Modifiers"}}</strong>
+    <button type="button" data-clear-modifiers><i class="fa-solid fa-rotate-left" aria-hidden="true"></i>{{localize "SWFFG.InitDialog.Reset"}}</button>
+  </div>
+  <div class="addDicePool">
+    {{#each modifiers as |mod|}}
+    <div class="initiative-mod" data-kind="{{mod.name}}" role="group" aria-label="{{localize mod.label}}">
+      <span class="initiative-glyph" aria-hidden="true">
+        {{#if mod.glyph}}{{{mod.glyph}}}{{else}}<img alt="" src="systems/starwarsffg/images/dice/starwars/{{#if (eq mod.name 'boost')}}blue{{else}}black{{/if}}.png">{{/if}}
+      </span>
+      <span>{{localize mod.label}}</span>
+      <div class="initiative-counter">
+        <button type="button" data-minus aria-label="{{localize 'SWFFG.InitDialog.Minus'}} - {{localize mod.label}}">−</button>
+        <input type="button" name="{{mod.name}}" value="0" {{#if mod.unsigned}}min="0"{{/if}} aria-label="{{localize mod.label}}">
+        <button type="button" data-plus aria-label="{{localize 'SWFFG.InitDialog.Plus'}} - {{localize mod.label}}">+</button>
+      </div>
+    </div>
     {{/each}}
   </div>
-
-  <div id="Coolpool" class="hidden-content">
-    {{#each coolDicePool as |attr key|}}
-    <input type="button" name="{{key}}" min="0" value="{{attr}}" />
-    {{/each}}
-  </div>
-
-  <div style="text-align: center;"><span>{{localize "SWFFG.InitiativePoolAddsHint"}}</span></div>
-
-  <table class="addDicePool">
-    <tr>
-      <td class="pool-additional"></td>
-      <td class="pool-additional"><img src="systems/starwarsffg/images/dice/starwars/blue.png" width="15" height="15" /><input type="button" name="boost" min="0" />{{localize "SWFFG.DiceBoost"}}</td>
-      <td class="pool-additional"><img src="systems/starwarsffg/images/dice/starwars/black.png" width="15" height="15" /><input type="button" name="setback" min="0" />{{localize "SWFFG.DiceSetback"}}</td>
-      <td class="pool-additional"></td>
-    </tr>
-    <tr>
-      <td class="pool-additional">{{{diceSymbols.advantage}}}<input type="button" name="advantage" min="0" />{{localize "SWFFG.Advantage"}}</td>
-      <td class="pool-additional">{{{diceSymbols.success}}}<input type="button" name="success" min="0" />{{localize "SWFFG.Success"}}</td>
-      <td class="pool-additional">{{{diceSymbols.threat}}}<input type="button" name="threat" min="0" />{{localize "SWFFG.Threat"}}</td>
-      <td class="pool-additional">{{{diceSymbols.failure}}}<input type="button" name="failure" min="0" />{{localize "SWFFG.Failure"}}</td>
-    </tr>
-    <tr>
-      <td class="pool-additional"></td>
-      <td class="pool-additional">{{{diceSymbols.upgrade}}}<input type="button" name="upgrades" min="0" />{{localize "SWFFG.Upgrade"}}</td>
-      <td class="pool-additional"></td>
-    </tr>
-    <tr>
-      <td class="pool-additional"></td>
-      <td class="pool-additional">{{{diceSymbols.force}}}<input type="button" name="force" min="0" />{{localize "SWFFG.Force"}}</td>
-      <td class="pool-additional"></td>
-    </tr>
-  </table>
 </div>
-
-<script>
-  function updateInput(scope, pool, type) {
-    const input = scope.querySelector(`[name="${type}"`);
-    input.value = pool[type];
-  }
-
-  function setupInput(scope, pool, type, allowNegative = false) {
-      const input = scope.querySelector(`[name="${type}"`);
-      input.value = pool[type];
-
-      input.addEventListener("click", (event) => {
-        event.target.value++;
-        pool[type] = parseInt(event.target.value);
-        //updatePreview(scope, pool);
-      });
-      input.addEventListener("contextmenu", (event) => {
-        if (event.target.value > 0 || allowNegative) {
-          event.target.value--;
-          pool[type] = parseInt(event.target.value);
-          //updatePreview(scope, pool);
-        }
-      });
-  }
-
-  function updatePreview(scope, pool) {
-      const poolDiv = scope.querySelector(".dice-pool");
-      poolDiv.innerHTML = "";
-      pool.renderPreview(poolDiv);
-  }
-
-  (function() {
-      const container = document.getElementById("{{{id}}}");
-      const scope = container.querySelector('.addDicePool');
-      const pool = new DicePoolFFG({{{json addDicePool}}});
-
-      // setupInput(scope, pool, "proficiency");
-      // setupInput(scope, pool, "ability");
-      // setupInput(scope, pool, "challenge");
-      // setupInput(scope, pool, "difficulty");
-      setupInput(scope, pool, "boost");
-      setupInput(scope, pool, "setback");
-      setupInput(scope, pool, "force");
-
-      setupInput(scope, pool, "advantage", true);
-      setupInput(scope, pool, "success", true);
-      setupInput(scope, pool, "threat", true);
-      setupInput(scope, pool, "failure", true);
-      setupInput(scope, pool, "upgrades", true);
-      // setupInput(scope, pool, "light", true);
-      // setupInput(scope, pool, "dark", true);
-  })();
-</script>

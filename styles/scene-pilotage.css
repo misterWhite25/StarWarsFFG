@@ -1,0 +1,211 @@
+#ffg-scene-pilotage, .ffg-scene-dice {
+  position:fixed;
+  pointer-events:auto;
+  z-index:25;
+  color:#f5f2ea;
+  background:linear-gradient(120deg,#1d2b38,#0f1822 90%);
+  border:1px solid #698696;
+  box-shadow:0 10px 30px #03080f80,0 1px 5px #0008;
+  font:500 14px/1.2 var(--font-primary);
+  border-radius:9px;
+  color-scheme:dark;
+}
+#ffg-scene-pilotage {
+  width:min(320px,calc(100vw - 16px));
+  border-top:2px solid #83deff;
+  padding:5px 7px 7px;
+  overflow:auto;
+  overscroll-behavior:contain;
+}
+#ffg-scene-pilotage [hidden],#ffg-scene-pilotage[hidden],.ffg-scene-dice[hidden] {display:none}
+#ffg-scene-pilotage :is(.sp-head,.sp-row,.sp-counter),.ffg-scene-dice {
+  display:flex;
+  align-items:center;
+  gap:4px;
+}
+#ffg-scene-pilotage .sp-head {margin-bottom:4px}
+#ffg-scene-pilotage .sp-head small {color:#83deff;font-size:12px;letter-spacing:1px;font-weight:bold}
+#ffg-scene-pilotage .sp-name {
+  margin-right:auto;
+  min-width:0;
+  overflow-wrap:anywhere;
+  font-size:13px;
+  font-weight:400;
+  line-height:1.2;
+  text-wrap:balance;
+}
+#ffg-scene-pilotage .sp-references {
+  --nc-line:#384857;
+  --nc-panel:#243342;
+  --pm-muted:#b8cfdb;
+  max-height:min(190px,32vh);
+  overflow:auto;
+  scrollbar-width:thin;
+  font-weight:400;
+}
+#ffg-scene-pilotage .sp-references:has(.nc-references + .nc-references) {max-height:min(270px,36vh)}
+#ffg-scene-pilotage .nc-references {margin-top:5px}
+#ffg-scene-pilotage [data-npc-detail="forcepower"] .nc-reference-body {text-align:justify}
+#ffg-scene-pilotage .sp-upgrade > strong {display:block;margin-top:5px;color:#b8cfdb;text-align:left;font-weight:500}
+#ffg-scene-pilotage .nc-reference-body .dietype:is(.forcepoint,.force,.light,.dark) {color:inherit}
+#ffg-scene-pilotage .nc-references h3 {
+  margin:2px 0;
+  border:0;
+  color:#83deff;
+  font:500 12px/1.2 var(--font-primary, "Signika", sans-serif);
+}
+#ffg-scene-pilotage .nc-references summary {padding:3px 2px}
+#ffg-scene-pilotage .nc-reference summary small {font-size:11px}
+#ffg-scene-pilotage .nc-reference-body {font-size:12px;line-height:1.35}
+#ffg-scene-pilotage .nc-reference-body p {font-size:inherit;margin:3px 0}
+#ffg-scene-pilotage :is(button,select) {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:4px;
+  background:#243342;
+  color:#faf8f4;
+  border:1px solid #465969;
+  border-radius:5px;
+  width:auto;
+  min-width:0;
+  height:auto;
+  min-height:26px;
+  padding:2px 6px;
+  font:600 13px/1.2 var(--font-primary);
+  white-space:normal;
+  overflow-wrap:anywhere;
+  cursor:pointer;
+}
+#ffg-scene-pilotage button i {margin:0}
+#ffg-scene-pilotage :is(button,select):hover:not(:disabled) {border-color:#83deff;filter:brightness(1.15)}
+#ffg-scene-pilotage button:disabled {opacity:.4;cursor:default}
+#ffg-scene-pilotage .sp-caption {
+  font-size:12px;
+  color:#b8cfdb;
+  white-space:nowrap;
+}
+#ffg-scene-pilotage .sp-head button {
+  background:transparent;
+  border:none;
+  color:#85dcff;
+  flex:0 0 23px;
+  min-height:23px;
+  padding:2px;
+}
+#ffg-scene-pilotage .sp-row+.sp-row {margin-top:3px}
+#ffg-scene-pilotage .sp-counter {
+  flex:1;
+  align-self:stretch;
+  background:#0b141e;
+  border:1px solid #384857;
+  border-radius:6px;
+  padding:1px;
+  min-width:0;
+  gap:2px;
+  justify-content:space-between;
+  text-align:center;
+}
+#ffg-scene-pilotage .sp-counter .sp-die {margin:0;width:12px;height:12px}
+#ffg-scene-pilotage .sp-stats:has(> :nth-child(3)) {flex-wrap:wrap}
+#ffg-scene-pilotage .sp-stats:has(> :nth-child(3)) .sp-counter {flex:1 0 80px}
+#ffg-scene-pilotage .sp-stats .sp-counter:nth-child(3) {flex:2 0 134px}
+#ffg-scene-pilotage .sp-counter button {flex:0 0 24px;min-height:24px;font-size:16px;padding:0}
+#ffg-scene-pilotage .sp-counter > div {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-wrap:wrap;
+  gap:0 3px;
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+#ffg-scene-pilotage .sp-counter > div:has(.sp-die),
+#ffg-scene-pilotage .sp-stats:has(> :nth-child(3)) .sp-counter > div {
+  flex-direction:column;
+  flex-wrap:nowrap;
+}
+#ffg-scene-pilotage .sp-counter span {display:flex;align-items:center;min-height:1.2em;font-size:12px;color:#c1d3e2}
+#ffg-scene-pilotage .sp-counter b {font-size:13px;font-weight:400;font-variant-numeric:tabular-nums}
+#ffg-scene-pilotage .sp-roll {padding-top:1px}
+#ffg-scene-pilotage select {flex:1;padding:3px;display:block}
+#ffg-scene-pilotage option {color:white;background:#243342}
+#ffg-scene-pilotage .sp-primary {background:#ffc171;border-color:#ffd08c;color:#231705}
+#ffg-scene-pilotage button.sp-d20 {
+  flex:0 0 28px;
+  font-size:17px;
+  color:#ffc171;
+  background:transparent;
+  border:none;
+  box-shadow:none;
+}
+#ffg-scene-pilotage button.sp-d20:focus-visible {outline:2px solid #83deff}
+#ffg-scene-pilotage .sp-list {
+  display:flex;
+  flex-wrap:wrap;
+  gap:3px;
+  margin-top:4px;
+}
+#ffg-scene-pilotage button:is([data-skill],[data-weapon]) {
+  flex:1 1 max-content;
+  max-width:100%;
+  min-height:23px;
+  padding:2px 4px;
+  gap:3px;
+  font-size:12px;
+  font-weight:400;
+  letter-spacing:normal;
+}
+#ffg-scene-pilotage button[data-skill] .fa-star {font-size:9px}
+#ffg-scene-pilotage button[data-weapon] {
+  background:#182d39;
+}
+#ffg-scene-pilotage .sp-list i {color:#83deff;font-size:11px}
+#ffg-scene-pilotage :is(.sp-list,[aria-pressed=true]) .fa-star {color:#ffc171}
+#ffg-scene-pilotage p {font-size:13px;text-align:justify;margin:8px 0 0}
+.ffg-scene-dice {
+  z-index:1;
+  pointer-events:none;
+  transform:translate(-50%,-100%);
+  border-radius:4px;
+  padding:2px 5px;
+  font-weight:bold;
+  line-height:1;
+  gap:4px;
+}
+:is(#ffg-scene-pilotage,.ffg-scene-dice) .sp-die {
+  display:inline-block;
+  width:10px;
+  height:10px;
+  border:1px solid #b5eefb;
+  border-radius:2px;
+  background:#78d5ed;
+  margin-right:3px;
+  vertical-align:middle;
+}
+:is(#ffg-scene-pilotage,.ffg-scene-dice) .sp-die.setback {background:#030507;border-color:#9daab9}
+#ffg-pilotage-combat-panel {
+  display:grid;
+  grid-template-rows:minmax(0,1fr);
+  height:100%;
+  min-height:0;
+}
+#ffg-pilotage-combat-panel > .npc-command {
+  overflow-y:auto;
+  min-height:0;
+}
+.ffg-pilotage-settings .sp-toggle {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  cursor:pointer;
+}
+.ffg-pilotage-settings .sp-toggle input[type=checkbox] {
+  --checkbox-size:16px;
+  display:grid;
+  place-items:center;
+  width:var(--checkbox-size);
+  height:var(--checkbox-size);
+  flex:none;
+  margin:0;
+}

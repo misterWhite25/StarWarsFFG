@@ -2,6 +2,10 @@
 
   {{!-- Encounter Controls --}}
   {{#if user.isGM}}
+    <button type="button" class="combat-control-lg" data-action="addSceneTokens" data-tooltip="SWFFG.Combats.AddSceneTokensHint">
+      <i class="fa-solid fa-users" inert></i>
+      <span>{{localize "SWFFG.Combats.AddSceneTokens"}}</span>
+    </button>
     <nav class="encounters {{ css }}" aria-label="{{ localize "COMBAT.NavLabel" }}">
 
       {{!-- Cycle Display --}}

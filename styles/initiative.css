@@ -1,0 +1,54 @@
+.application.ffg-initiative-window {
+  --ini-accent:#265c74; --ini-active:#e1edf0; --ini-panel:#ffffff65;
+  --ini-line:#61707b55; --ini-muted:#515964; --ini-danger:#983e37;
+  max-width:calc(100vw - 20px); max-height:calc(100dvh - 24px);
+}
+:is(body.theme-dark .ffg-initiative-window:not(.theme-light),.ffg-initiative-window.theme-dark) {
+  --ini-accent:#8ed8eb; --ini-active:#233e51; --ini-panel:#29323c;
+  --ini-line:#485868; --ini-muted:#bbc9d5; --ini-danger:#f6aaa0;
+}
+.ffg-initiative-window .dialog-form {min-height:0;gap:16px}
+.ffg-initiative-window .dialog-content {overflow-y:auto;min-height:0;container-type:inline-size}
+.ffg-initiative-window .initiative-dialog {font:14px/1.35 "Barlow","Segoe UI",sans-serif;padding:2px}
+.ffg-initiative-window .initiative-heading {display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 9px}
+.ffg-initiative-window .initiative-heading strong {font-size:16px}
+.ffg-initiative-window .initiative-target {font-size:13px;color:var(--ini-muted);overflow-wrap:anywhere}
+.ffg-initiative-window .initiative-target i {margin-right:4px}
+.ffg-initiative-window :is(.initiative-skills,.addDicePool) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ffg-initiative-window .initiative-skills {margin-bottom:18px}
+.ffg-initiative-window .initiative-skills label,.ffg-initiative-window .initiative-mod {
+  display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--ini-line);border-radius:7px;background:var(--ini-panel);overflow-wrap:anywhere;
+}
+.ffg-initiative-window .initiative-skills label {position:relative;cursor:pointer;font-size:16px;font-weight:650;padding:12px 14px;min-height:68px}
+.ffg-initiative-window .initiative-skills input {position:absolute;opacity:0;pointer-events:none}
+.ffg-initiative-window .initiative-skills label:has(:checked) {background:var(--ini-active);border-color:var(--ini-accent);color:var(--ini-accent)}
+.ffg-initiative-window .initiative-skills label:has(:checked)::after {content:"✓";margin-left:auto;font-size:19px}
+.ffg-initiative-window .initiative-skills label:hover {border-color:var(--ini-accent)}
+.ffg-initiative-window .initiative-skills label:has(:focus-visible) {outline:2px solid var(--ini-accent);outline-offset:1px}
+.ffg-initiative-window .initiative-skills i {font-size:20px;width:26px;text-align:center}
+.ffg-initiative-window .initiative-skills small {display:block;font:400 12px/1.45 "Barlow","Segoe UI",sans-serif;color:var(--ini-muted)}
+.ffg-initiative-window button[data-clear-modifiers] {width:auto;background:none;border:0;color:var(--ini-muted);font-size:12px;height:26px;min-height:0;padding:0 4px;box-shadow:none}
+.ffg-initiative-window .initiative-mod {gap:7px;font-size:13px;font-weight:600}
+.ffg-initiative-window .initiative-glyph {display:grid;place-items:center;flex:none;width:24px;height:24px}
+.ffg-initiative-window .initiative-glyph img {width:17px;border:none}
+.ffg-initiative-window .initiative-glyph .dietype {color:var(--ini-accent);font-size:19px;line-height:1}
+.ffg-initiative-window .initiative-glyph :is(.threat,.failure) {color:var(--ini-danger)}
+.ffg-initiative-window .initiative-mod[data-kind=upgrades] .dietype {color:#ebba32}
+.ffg-initiative-window .initiative-mod[data-kind=force] .dietype {color:inherit}
+.ffg-initiative-window .initiative-mod[data-kind=setback] img {outline:1px solid #8797aa}
+.ffg-initiative-window .initiative-counter {margin-left:auto;display:flex;align-items:center;flex:none;border:1px solid var(--ini-line);border-radius:5px;background:#0001}
+.ffg-initiative-window .initiative-counter :is(input,button) {
+  display:grid;place-items:center;width:29px;height:28px;min-height:0;padding:0;margin:0;border:0;background:transparent;color:inherit;box-shadow:none;text-align:center;font:600 17px/1 "Barlow","Segoe UI",sans-serif;cursor:pointer;
+}
+.ffg-initiative-window .initiative-counter input {width:34px;font-size:14px;font-variant-numeric:tabular-nums;background:var(--ini-panel);border-radius:0}
+.ffg-initiative-window .modified .initiative-counter {border-color:var(--ini-accent);color:var(--ini-accent)}
+.ffg-initiative-window .initiative-counter :is(button,input):hover,.ffg-initiative-window button[data-clear-modifiers]:hover {background:var(--ini-active);color:var(--ini-accent)}
+.ffg-initiative-window .form-footer {flex:none;gap:8px}
+.ffg-initiative-window .form-footer button {height:38px;font-weight:600;border-radius:6px}
+.ffg-initiative-window .form-footer button[data-action=one] {background:#29617b!important;color:white!important;border:1px solid #6095a9!important;flex:1.6}
+.ffg-initiative-window .form-footer button[data-action=one]:hover {background:#327894!important}
+@container (max-width:480px) {
+  .ffg-initiative-window .addDicePool {grid-template-columns:1fr}
+  .ffg-initiative-window .initiative-skills label {padding:9px;gap:6px}
+  .ffg-initiative-window .initiative-skills i {display:none}
+}

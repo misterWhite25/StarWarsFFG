@@ -293,5 +293,83 @@ export const systemGuideTours = [
     "display": true,
     "canBeResumed": true,
     "closeWindows": false
+  },
+  {
+    "id": "steelers-inventaire",
+    "title": "SWFFG.Guide.inventaire.Title",
+    "description": "SWFFG.Guide.inventaire.Description",
+    "steps": [
+      {
+        "id": "fiche",
+        "title": "SWFFG.Guide.inventaire.fiche.Title",
+        "content": "SWFFG.Guide.inventaire.fiche.Content"
+      },
+      {
+        "id": "stock",
+        "title": "SWFFG.Guide.inventaire.stock.Title",
+        "content": "SWFFG.Guide.inventaire.stock.Content"
+      }
+    ],
+    "restricted": false,
+    "display": true,
+    "canBeResumed": true,
+    "closeWindows": false
+  },
+  {
+    "id": "steelers-scene",
+    "title": "SWFFG.Guide.scene.Title",
+    "description": "SWFFG.Guide.scene.Description",
+    "steps": [
+      {
+        "id": "initiative",
+        "title": "SWFFG.Guide.scene.initiative.Title",
+        "content": "SWFFG.Guide.scene.initiative.Content"
+      },
+      {
+        "id": "pion",
+        "title": "SWFFG.Guide.scene.pion.Title",
+        "content": "SWFFG.Guide.scene.pion.Content"
+      },
+      {
+        "id": "des",
+        "title": "SWFFG.Guide.scene.des.Title",
+        "content": "SWFFG.Guide.scene.des.Content"
+      },
+      {
+        "id": "jet",
+        "title": "SWFFG.Guide.scene.jet.Title",
+        "content": "SWFFG.Guide.scene.jet.Content"
+      }
+    ],
+    "restricted": true,
+    "display": true,
+    "canBeResumed": true,
+    "closeWindows": false
+  },
+  {
+    "id": "steelers-partage",
+    "title": "SWFFG.Guide.partage.Title",
+    "description": "SWFFG.Guide.partage.Description",
+    "steps": [
+      {
+        "id": "responsable",
+        "title": "SWFFG.Guide.partage.responsable.Title",
+        "content": "SWFFG.Guide.partage.responsable.Content"
+      },
+      {
+        "id": "journal",
+        "title": "SWFFG.Guide.partage.journal.Title",
+        "content": "SWFFG.Guide.partage.journal.Content"
+      },
+      {
+        "id": "portraits",
+        "title": "SWFFG.Guide.partage.portraits.Title",
+        "content": "SWFFG.Guide.partage.portraits.Content"
+      }
+    ],
+    "restricted": true,
+    "display": true,
+    "canBeResumed": true,
+    "closeWindows": false
   }
 ];

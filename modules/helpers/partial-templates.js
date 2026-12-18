@@ -21,6 +21,7 @@ export default class TemplateHelpers {
       "systems/starwarsffg/templates/parts/actor/ffg-talents.html",
       "systems/starwarsffg/templates/parts/actor/ffg-abilities.html",
       "systems/starwarsffg/templates/parts/actor/ffg-forcepowers.html",
+      "systems/starwarsffg/templates/parts/actor/ffg-npc-careers.html",
       "systems/starwarsffg/templates/parts/shared/ffg-force-tree.html",
       "systems/starwarsffg/templates/parts/shared/ffg-specialization-tree.html",
       "systems/starwarsffg/templates/parts/shared/ffg-equipment-stat.html",

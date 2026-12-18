@@ -55,8 +55,8 @@
   </dl>
   <nav class="brief-sections" aria-label="{{localize "SWFFG.UI.CharacterSidebar.Title"}}">
     <button type="button" data-brief-action="section" data-id="skills" aria-pressed="{{#if skills}}true{{else}}false{{/if}}">{{localize "SWFFG.Skills"}}</button>
-    <button type="button" data-brief-action="section" data-id="talents" aria-pressed="{{talents}}">{{localize "SWFFG.Talents"}}</button>
-    <button type="button" data-brief-action="section" data-id="equipment" aria-pressed="{{equipment}}" title="{{localize "SWFFG.UI.CharacterSidebar.Equipment"}}">{{localize "SWFFG.UI.Pilotage.Equipment"}}</button>
+    <button type="button" data-brief-action="section" data-id="talents" aria-pressed="{{talents}}">{{localize "SWFFG.Talents"}}{{#unless hasTalents}} <span class="brief-empty">(0)</span>{{/unless}}</button>
+    <button type="button" data-brief-action="section" data-id="equipment" aria-pressed="{{equipment}}" title="{{localize "SWFFG.UI.CharacterSidebar.Equipment"}}">{{localize "SWFFG.UI.Pilotage.Equipment"}}{{#unless hasEquipment}} <span class="brief-empty">(0)</span>{{/unless}}</button>
   </nav>
   {{#if groups.length}}
   <input type="search" name="filter" autocomplete="off" value="{{query}}" placeholder="{{localize "SWFFG.UI.CharacterSidebar.Filter"}}" aria-label="{{localize "SWFFG.UI.CharacterSidebar.Filter"}}">

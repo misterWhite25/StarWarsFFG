@@ -289,7 +289,10 @@ export default class RollBuilderFFG extends FormApplicationV2 {
       } finally {
         this._postingRoll = false;
         void this._rollTargets?.sync();
-        if (posted && (this._rollRequest || this._closeWorkshopRoll)) await this.close();
+        if (posted && (this._rollRequest || this._closeWorkshopRoll || this._onSceneRollPosted)) {
+          this._onSceneRollPosted?.();
+          await this.close();
+        }
       }
     });
 
@@ -521,15 +524,20 @@ export default class RollBuilderFFG extends FormApplicationV2 {
     });
   }
 
-  _updatePreview(html) {
+  _previewState(config) {
+    const base = effectivePool(this.dicePool, config);
+    const pool = this._previewPool(base);
+    const total = Math.max(0, Number(base.setback) || 0);
+    const remaining = setbackAfterRemovals(pool);
+    const cancelled = Math.max(0, total - remaining);
+    const automatic = Math.max(0, (Number(pool.setback) || 0) - remaining);
+    return {pool, total, cancelled, automatic};
+  }
+
+  _updatePreview(html, {pool, total, cancelled} = this._previewState()) {
     const poolDiv = html.find(".dice-pool-dialog .dice-pool")[0];
     poolDiv.innerHTML = "";
-    const pool=this._previewPool(),base=effectivePool(this.dicePool);
-    const total=Math.max(0,Number(base.setback)||0),remaining=Math.max(0,Number(pool.setback)||0);
-    const configuredRemoval=Math.max(0,remaining-setbackAfterRemovals(pool));
-    const cancelled=Math.max(0,Math.min(total,total-remaining+configuredRemoval));
-    // Rendering only: the original pool and the dice expression stay unchanged.
-    pool.renderPreview(poolDiv,{total,cancelled});
+    pool.renderPreview(poolDiv, {total, cancelled});
     this._updateSimulationPreview(pool);
   }
 
@@ -538,12 +546,11 @@ export default class RollBuilderFFG extends FormApplicationV2 {
     this._renderWeaponSummary(html);
     const config = gmDifficulty(this.dicePool);
     const personal = pilotageTotals(this.dicePool);
-    const pool = this._previewPool();
+    const preview = this._previewState(config);
+    const {pool, cancelled: removed, automatic} = preview;
     const activeTalents = this._talentSelections ?? [];
     let removals=html[0].querySelector('.ffg-reviewed-removals');
     if(!removals){removals=document.createElement('p');removals.className='ffg-reviewed-removals';removals.setAttribute('role','status');html[0].querySelector('.roll-button')?.before(removals);}
-    const base=effectivePool(this.dicePool),removed=Math.max(0,(Number(base.setback)||0)-setbackAfterRemovals(pool));
-    const automatic=Math.max(0,(Number(pool.setback)||0)-setbackAfterRemovals(pool));
     const details=[...(pool._reviewedRemovals??[]).filter(e=>e.removed>0).map(e=>`${e.name} : ${e.removed}`),...(automatic?[game.i18n.format('SWFFG.UI.Dice.SheetModifiers',{count:automatic})]:[])].join(', ');
     removals.hidden=!removed;removals.textContent=game.i18n.format('SWFFG.UI.Dice.SetbackRemoved',{count:removed,details:details?' ('+details+')':''});
 
@@ -553,7 +560,7 @@ export default class RollBuilderFFG extends FormApplicationV2 {
     notice.textContent = config.enabled ? game.i18n.localize("SWFFG.UI.Dice.GMControl") : "";
     notice.hidden = !config.enabled;
     html.find("#upgrade-difficulty, #downgrade-difficulty").prop("disabled", config.enabled);
-    html.find(".pool-value input").each((key, value) => {
+    html.find(".pool-value input").each((_index, value) => {
       const name = $(value).attr("name");
       value.value = pool[name];
       value.disabled = (config.enabled && NEGATIVE_DICE.includes(name)) || (name==="boost" && personal.boost>0) || (name==="setback" && personal.setback>0) ||
@@ -563,13 +570,13 @@ export default class RollBuilderFFG extends FormApplicationV2 {
         (name==='setback' && activeTalents.some(s=>['kill-with-kindness','plausible-deniability','convincing-demeanor','skilled-jockey','galaxy-mapper','bypass-security','researcher','forager','brace','precise-aim','outdoorsman'].includes(s.id)));
     });
 
-    html.find(".pool-additional input").each((key, value) => {
+    html.find(".pool-additional input").each((_index, value) => {
       const name = $(value).attr("name");
       value.value = this.dicePool[name];
       $(value).attr("allowNegative", true);
     });
 
-    this._updatePreview(html);
+    this._updatePreview(html, preview);
   }
 
   _activateInputs(html) {
@@ -642,13 +649,13 @@ export default class RollBuilderFFG extends FormApplicationV2 {
 
   _updateObject() {}
 
-  _previewPool() {
+  _previewPool(base = effectivePool(this.dicePool)) {
     const actor = this.weaponContext?.actor ?? this.roll.data?.document ?? resolveCrewActor(this.roll.data?.actor?._id);
     const skill = this.weaponContext?.skillKey ?? this.roll.skillName;
     let selected = [];
     try {selected = selectedRollTalents(actor,skill,this._talentSelections ?? [],{item:this.roll.item,precisePaid:this._preciseAimPaid,frenziedPaid:this._frenziedPaid?.selection});}
     catch (_) { /* Invalid/inapplicable choices are rejected again when posting. */ }
-    return rollTalentPool(applyTargetAdversary(effectivePool(this.dicePool),this.roll.targetAdversary),selected,actor,skill);
+    return rollTalentPool(applyTargetAdversary(base,this.roll.targetAdversary),selected,actor,skill);
   }
 
   /**

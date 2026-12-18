@@ -8,7 +8,7 @@ test('token sheet destinations are independent per user and keep GM pins separat
   const firstPlayer = {id: 'first', isGM: false};
   const secondPlayer = {id: 'second', isGM: false};
   const makeActor = (id, owners, type = 'character') => ({
-    id, name: id, type, flags: {}, system: {stats: {}, characteristics: {}},
+    id, name: id, type, flags: {}, items: [], system: {stats: {}, characteristics: {}},
     testUserPermission: (user, level) => level === 'OWNER' && (user.isGM || owners.includes(user.id)),
   });
   const owners = [firstPlayer.id, secondPlayer.id];
@@ -103,10 +103,26 @@ test('token sheet destinations are independent per user and keep GM pins separat
   const view = await firstTab._prepareContext({});
   assert.equal(view.tokenUuid, token.uuid);
   assert.equal(view.character.name, token.name);
+  assert.equal(view.hasTalents, false);
+  assert.equal(view.hasEquipment, false);
+  token.actor.items.push({type: 'weapon', system: {equippable: {equipped: false}}});
+  token.actor.items.get = id => token.actor.items.find(item => item.id === id);
+  token.actor.talentList = [{name: 'Increase a characteristic', itemId: 'creation'}];
+  const empty = await firstTab._prepareContext({});
+  assert.equal(empty.hasTalents, false);
+  assert.equal(empty.hasEquipment, false);
+  token.actor.talentList.push({name: 'Quick Draw', itemId: 'talent'});
+  token.actor.items[0].system.equippable.equipped = true;
+  firstTab.query = 'unmatched search';
+  const filled = await firstTab._prepareContext({});
+  assert.equal(filled.hasTalents, true);
+  assert.equal(filled.hasEquipment, true);
   tokens.delete(token.uuid);
   const fallback = await firstTab._prepareContext({});
   assert.equal(fallback.tokenUuid, undefined);
   assert.equal(fallback.character.name, base.name);
+  assert.equal(fallback.hasTalents, false);
+  assert.equal(fallback.hasEquipment, false);
 
   const secondTab = tabsFor(secondPlayer);
   assert.equal(secondTab.showSceneToken(token), false);

@@ -59,6 +59,12 @@
 .base-gallery-tools { display: flex; gap: .4rem; justify-content: end; }
 .base-gallery-tools > :is(a, button) { display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; margin: 0; }
 
+.ffg-storage-sections {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
 /* Match the character and vehicle sheets when a base inherits the dark theme. */
 :is(body.theme-dark .application.starwarsffg.sheet.actor.v2.homestead:not(.theme-light), .application.starwarsffg.sheet.actor.v2.homestead.theme-dark) {
   color: var(--ffg-ink);
@@ -179,7 +185,7 @@
 
   & .ffg-homestead-inventory :is(.items-header,.items-list > .item) {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(4.5rem, 18%) 4.5rem;
+    grid-template-columns: minmax(0, 1fr) minmax(4.5rem, 18%) 6rem;
     gap: .45rem;
     align-items: center;
   }
@@ -194,6 +200,7 @@
   }
 
   & .ffg-homestead-inventory .item-controls {
+    width: 100%;
     display: flex;
     min-width: 0;
     justify-content: end;

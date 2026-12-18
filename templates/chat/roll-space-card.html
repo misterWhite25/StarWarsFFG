@@ -2,7 +2,7 @@
   {{#if spaceCard.title}}
   <header class="ffg-space-heading">
     {{#if spaceCard.portrait}}
-    <img class="ffg-space-portrait" src="{{spaceCard.portrait}}" alt="" loading="lazy" />
+    <img class="ffg-space-portrait" src="{{spaceCard.portrait}}" alt="" loading="eager" />
     {{else}}
     <span class="ffg-space-portrait ffg-space-placeholder" aria-hidden="true"><i class="fa-solid {{spaceCard.icon}}"></i></span>
     {{/if}}
@@ -46,7 +46,7 @@
     {{#if spaceCard.powerUpgrades}}
     <div class="ffg-space-qualities">
       {{#each spaceCard.powerUpgrades}}
-      <span class="ffg-space-quality ffg-sendtochat hover-tooltip" data-tooltip="<section class=&quot;chat-msg-tooltip content&quot;><section class=&quot;description&quot;>{{{ffgDiceSymbols this.description}}}</section></section>">{{this.name}}{{#if this.rank}}<b>{{this.rank}}</b>{{/if}}</span>
+      <span class="ffg-space-quality ffg-sendtochat hover-tooltip" data-tooltip="<section class=&quot;chat-msg-tooltip content&quot;><section class=&quot;description&quot;>{{this.description}}</section></section>">{{this.name}}{{#if this.rank}}<b>{{this.rank}}</b>{{/if}}</span>
       {{/each}}
     </div>
     {{/if}}

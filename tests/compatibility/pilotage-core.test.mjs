@@ -26,3 +26,12 @@ test('centered roll is shifted slightly when two windows fit a narrow viewport',
  const p=core.adjacentPlacement({left:218,right:568,top:70,bottom:780},{width:787,height:1404});
  assert.equal(p.side,'right');assert.equal(p.jetLeft,12);assert.ok(p.left>=p.jetLeft+350+12);assert.ok(p.left+p.width<=775);
 });
+
+test('pilotage aliases preserve the original skill order, translated names and custom skills',()=>{
+ assert.deepEqual(core.modifierSkills,['RangedLight','RangedHeavy','Melee','Brawl','Gunnery','Medicine']);
+ for (const key of core.modifierSkills) assert.equal(core.skillKey('SWFFG.SkillsName'+key),key);
+ assert.equal(core.skillKey('Ranged: Heavy'),'RangedHeavy');
+ assert.equal(core.skillKey('Corps à corps'),'Melee');
+ assert.equal(core.skillKey('Médecine'),'Medicine');
+ assert.equal(core.skillKey('Compétence maison'),'competencemaison');
+});
