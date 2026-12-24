@@ -1,3 +1,4 @@
+import {superiorKitBonus} from './superior-kit.mjs';
 import {localizedSystemError} from "./system-localization.mjs";
 import {rollContext} from './roll-context.mjs';
 import {resolveCrewActor,integratedCrewVehicle,integratedCrewGroupSignature} from './integrated-crew.mjs';
@@ -346,6 +347,7 @@ export default class DiceHelpers {
     };
     if (item.type === "weapon" || item.type === "shipweapon") {
       dicePool = await ModifierHelpers.getDicePoolModifiers(dicePool, item, []);
+      if (superiorKitBonus(item)?.advantage) dicePool.advantage += 1;
 
       if (item?.system?.itemattachment) {
         await ImportHelpers.asyncForEach(item.system.itemattachment, async (attachment) => {

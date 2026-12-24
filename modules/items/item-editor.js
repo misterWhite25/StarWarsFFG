@@ -1,3 +1,4 @@
+import {kitDescription} from '../helpers/equipment-kits.mjs';
 import {modifierChoicesForSkills} from '../helpers/item-view-data.mjs';
 import { FormApplicationV2 } from "../applications/form-application-v2.js";
 import { deleteDataField } from "../compatibility/data-operators.js";
@@ -30,7 +31,7 @@ export class itemEditor extends FormApplicationV2  {
         submitOnClose: true,
         submitOnChange: true,
         resizable: true,
-        classes: ["starwarsffg", "flat_editor", "sheet"],
+        classes: ["starwarsffg", "flat_editor", "sheet", "ffg-embedded-editor"],
         tabs: [{ navSelector: ".tabs", contentSelector: ".content", initial: "tab1"}],
         scrollY: [".modification_container"],
       }
@@ -62,7 +63,7 @@ export class itemEditor extends FormApplicationV2  {
    */
   async _enrichData() {
     let enriched = this.data;
-    enriched.clickedObject.system.enrichedDescription = await foundry.applications.ux.TextEditor.enrichHTML(this.data.clickedObject.system.description);
+    enriched.clickedObject.system.enrichedDescription = await foundry.applications.ux.TextEditor.enrichHTML(kitDescription(this.data.clickedObject));
     for (let modification of enriched.clickedObject.system.itemmodifier) {
       modification.system.enrichedDescription = await foundry.applications.ux.TextEditor.enrichHTML(modification.system.description);
     }
@@ -72,7 +73,8 @@ export class itemEditor extends FormApplicationV2  {
   /** @override */
   activateListeners(html) {
     super.activateListeners(html);
-    html.find('[name="system.type"]').on("change", this._updateType.bind(this));
+    const editLabel = game.i18n.localize("SWFFG.Editor.EditDescription");
+    html.find(".ffg-description prose-mirror > button.toggle").attr({ title: editLabel, "aria-label": editLabel });
     html.find(".flat_editor.dropdown").on("change", this._updateDropdown.bind(this));
     html.find(".flat_editor.add-mod").on("click", this._modControl.bind(this));
     html.find(".flat_editor.add-modification").on("click", this._modificationControl.bind(this));
@@ -226,36 +228,53 @@ export class itemEditor extends FormApplicationV2  {
     }
   }
 
-  /**
-   * When an attachment or mod type is changed, update the dropdown choices
-   * @param event
-   * @returns {Promise<void>}
-   */
-  async _updateType(event) {
-    // update our local record of which "attachmentType" we're on so dropdowns render correctly
-    this.data.clickedObject.system.type = event.currentTarget.value;
-    // iterate over mods and update the modifier to be the first choice of the first modifierType
-    // this is done because the selected modifier type changes when the "attachmentType" is changed
-    for (let mod of Object.keys(this.data.clickedObject.system.attributes)) {
-      this.data.clickedObject.system.attributes[mod].modtype = Object.values(CONFIG.FFG.allowableModifierTypes[event.currentTarget.value])[0].value;
-      this.data.clickedObject.system.attributes[mod].mod = Object.values(CONFIG.FFG.allowableModifierTypes[Object.values(CONFIG.FFG.allowableModifierTypes[event.currentTarget.value])[0].value])[0].value;
-    }
+  /** Prepare changes on the submitted copy before updating the owned item or its effects. */
+  async _confirmTypeChange(system) {
+    const categories = {weapon: "Weapon Stat", armour: "Armor Stat", vehicle: "Vehicle Stat"};
+    const category = categories[system.type];
+    if (!category) return true; // Universal items accept every category.
 
-    // if the item is an attachment, we also need to update mods on modifications
-    if (this.data.clickedObject.type === "itemattachment") {
-      for (let modifier of Object.keys(this.data.clickedObject.system.itemmodifier)) {
-        // modifiers sometimes don't have the attributes in them...
-        if (Object.keys(this.data.clickedObject.system.itemmodifier[modifier].system).includes("attributes")) {
-          for (let mod of Object.keys(this.data.clickedObject.system.itemmodifier[modifier].system.attributes)) {
-            this.data.clickedObject.system.itemmodifier[modifier].system.attributes[mod].modtype = Object.values(CONFIG.FFG.allowableModifierTypes[event.currentTarget.value])[0].value;
-            this.data.clickedObject.system.itemmodifier[modifier].system.attributes[mod].mod = Object.values(CONFIG.FFG.allowableModifierTypes[Object.values(CONFIG.FFG.allowableModifierTypes[event.currentTarget.value])[0].value])[0].value;
-          }
+    const choices = CONFIG.FFG.allowableModifierChoices;
+    const available = Object.values(choices[category]);
+    const equipmentStats = Object.values(categories);
+    const resets = [];
+    const groups = [system, ...(system.itemmodifier ?? []).map(mod => mod.system)];
+    for (const group of groups) {
+      for (const attr of Object.values(group?.attributes ?? {})) {
+        if (!equipmentStats.includes(attr.modtype) || attr.modtype === category) continue;
+        // A shared stat (e.g. encumbrance) only needs its category changed.
+        if (!available.some(choice => choice.value === attr.mod)) {
+          const old = Object.values(choices[attr.modtype]).find(choice => choice.value === attr.mod);
+          const replacement = available[0];
+          resets.push([old ? game.i18n.localize(old.label) : attr.mod, game.i18n.localize(replacement.label)]);
+          attr.mod = replacement.value;
         }
+        attr.modtype = category;
       }
     }
+    if (!resets.length) return true;
 
-    // re-render the form so we see the updated dropdown selections/options
-    this.render(true);
+    // Keep the original value visible and safe for submitOnClose while the dialog is open.
+    const select = this.form.elements.namedItem("system.type");
+    select.value = this.data.clickedObject.system.type;
+    const message = document.createElement("p");
+    message.style.textAlign = "justify";
+    message.textContent = game.i18n.localize("SWFFG.Items.Popout.Type.Reset");
+    const list = document.createElement("ul");
+    for (const [before, after] of resets) {
+      const row = document.createElement("li");
+      row.textContent = before + " → " + after;
+      list.append(row);
+    }
+    const accepted = await foundry.applications.api.DialogV2.confirm({
+      classes: ["starwarsffg", "themed"],
+      window: {title: game.i18n.localize("SWFFG.Items.Popout.Type.Title")},
+      content: message.outerHTML + list.outerHTML,
+      yes: {label: "SWFFG.Items.Popout.Type.Confirm"},
+      no: {label: "SWFFG.Cancel", default: true},
+      rejectClose: false,
+    });
+    return accepted === true && select.isConnected;
   }
 
   /**
@@ -287,8 +306,10 @@ export class itemEditor extends FormApplicationV2  {
 
   /** @override */
   async _updateObject(event, initialFormData) {
-    let formData = initialFormData;
-    formData = ItemHelpers.explodeFormData(formData);
+    const formData = ItemHelpers.explodeFormData(initialFormData);
+    if (event?.target?.name === "system.type" && formData.system.type !== this.data.clickedObject.system.type) {
+      if (!await this._confirmTypeChange(formData.system)) return;
+    }
     const equipped = this.data.sourceObject.system?.equippable?.equipped;
 
     // removing all itemmodifiers removes them from the form entirely; add them back in as an empty array
@@ -424,6 +445,15 @@ export class itemEditor extends FormApplicationV2  {
                 }
               }
             }
+          }
+
+          // Arrays are replaced on save. Keep the identity and non-form fields of existing rows.
+          const previous = attachment.system.itemmodifier;
+          if (previous?.length && previous.length === formData.system.itemmodifier.length) {
+            formData.system.itemmodifier = formData.system.itemmodifier.map((row, i) => ({
+              ...previous[i], ...row,
+              system: {...previous[i].system, ...row.system, attributes: row.system.attributes ?? {}},
+            }));
           }
 
           // merge the existing data in so we end up with all fields present

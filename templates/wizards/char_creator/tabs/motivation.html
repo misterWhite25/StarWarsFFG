@@ -8,7 +8,10 @@
       <span>{{localize "SWFFG.CharacterCreator.Wizard.Motivation.Label"}}</span>
       <small class="wizard-setup-optional">{{localize "SWFFG.CharacterCreator.Motivation.Optional"}}</small>
     </div>
-    {{#if data.selected.motivations.length}}
+    <button type="button" class="motivation-manual">
+      <i class="fa-solid fa-pen" aria-hidden="true"></i> {{localize "SWFFG.UI.Actor.MotivationManual"}}
+    </button>
+    {{#if chosenMotivations.length}}
     <h3 id="wizard-selected-motivations-title">{{localize "SWFFG.CharacterCreator.Motivation.Selected"}}</h3>
     <table id="selected_motivations" aria-labelledby="wizard-selected-motivations-title">
       <thead><tr>
@@ -18,18 +21,18 @@
         <td>{{ localize "SWFFG.CharacterCreator.tables.labels.Description" }}</td>
       </tr></thead>
       <tbody>
-      {{#each data.selected.motivations as |motivation|}}
+      {{#each chosenMotivations as |motivation|}}
         <tr>
-          <td><button type="button" class="wizard-choose motivation-refund" data-source="{{motivation.item.uuid}}" aria-label="{{localize 'SWFFG.CharacterCreator.tooltips.motivation.deselect'}} {{motivation.item.name}}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button></td>
-          <td>{{lookup ../motivationTypes motivation.item.system.type}}</td>
+          <td><button type="button" class="wizard-choose motivation-refund" data-source="{{motivation.uuid}}" aria-label="{{localize 'SWFFG.CharacterCreator.tooltips.motivation.deselect'}} {{motivation.name}}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button></td>
+          <td>{{lookup ../motivationTypes motivation.type}}</td>
           <td>
-            {{#if motivation.item.pill}}
-              {{{ motivation.item.pill }}}
+            {{#if motivation.pill}}
+              {{{ motivation.pill }}}
             {{else}}
-              {{ motivation.item.name }}
+              {{ motivation.name }}
             {{/if}}
           </td>
-          <td>{{ motivation.item.system.description }}</td>
+          <td style="text-align:justify">{{ motivation.description }}</td>
         </tr>
       {{/each }}
       </tbody>
@@ -48,7 +51,7 @@
       {{#each availableMotivations as |motivation|}}
         <tr>
           <td><button type="button" class="wizard-choose motivation-spend" data-source="{{motivation.uuid}}" aria-label="{{localize 'SWFFG.CharacterCreator.tooltips.motivation.select'}} {{motivation.name}}" {{#if (lookup ../selectedMotivationUuids motivation.uuid)}}disabled{{/if}}><i class="fa-solid {{#if (lookup ../selectedMotivationUuids motivation.uuid)}}fa-check{{else}}fa-plus{{/if}}" aria-hidden="true"></i></button></td>
-          <td>{{lookup ../motivationTypes motivation.system.type}}</td>
+          <td>{{lookup ../motivationTypes motivation.type}}</td>
           <td>
             {{#if motivation.pill}}
               {{{ motivation.pill }}}
@@ -56,7 +59,7 @@
               {{ motivation.name }}
             {{/if}}
           </td>
-          <td>{{ motivation.system.description }}</td>
+          <td style="text-align:justify">{{ motivation.description }}</td>
         </tr>
       {{/each }}
       </tbody>

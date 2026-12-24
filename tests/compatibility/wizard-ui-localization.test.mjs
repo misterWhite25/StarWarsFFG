@@ -82,6 +82,50 @@ for(const lang of ['en','fr']){
  });
 }
 
+test('empty motivation sources offer localized choices for each game and keep configured catalogues', async () => {
+  for (const lang of ['fr', 'en']) {
+    const {wizard, context} = await fixture(lang);
+    let id = 0;
+    context.foundry.utils.randomID = () => String(++id);
+    wizard.getConfiguredCreationItems = async () => [];
+    for (const rules of ['aor', 'eote', 'fad']) {
+      wizard.data.selected.rules = rules;
+      const choices = await wizard.getAvailableMotivations();
+      assert.equal(new Set(choices.map(item => item.system.type)).size, 3);
+      assert.equal(new Set(choices.map(item => item.name)).size, choices.length);
+      for (const choice of choices) {
+        assert.doesNotMatch(choice.name + choice.system.description, /SWFFG\./);
+        assert.equal(Boolean(choice.system.metadata), rules === 'fad');
+      }
+    }
+    const source = {uuid: 'Item.world', toAnchor: () => ({outerHTML: 'Link'})};
+    wizard.getConfiguredCreationItems = async () => [source];
+    assert.deepEqual(Array.from(await wizard.getAvailableMotivations()), [source]);
+  }
+});
+
+test('Core motivations follow the ruleset, keep custom entries and prefer imported copies', async () => {
+  const {wizard, context} = await fixture('fr');
+  const id = 'swffg-compendium-bilingual-steelers-core_rule.en-talents';
+  const item = (uuid, rules, key) => ({type: 'motivation', uuid,
+    flags: {'swffg-compendium-bilingual': {motivationRules: rules, key}},
+    toAnchor: () => ({outerHTML: uuid})});
+  const custom = item('Item.custom'), copy = item('Item.copy', 'fad', 'motivation.fad.Justice');
+  const pack = {visible: true, documentName: 'Item', getDocuments: async () => [
+    item('Core.Justice', 'fad', 'motivation.fad.Justice'), item('Core.Free', 'eote', 'motivation.eote.Freedom'),
+  ]};
+  context.game.packs = new Map([[id, pack]]);
+  context.game.items = [custom, copy];
+  wizard.getSources = () => [];
+  const choices = async () => Array.from(await wizard.getAvailableMotivations(), entry => entry.uuid);
+  assert.deepEqual(await choices(), ['Item.copy', 'Item.custom']);
+  wizard.data.selected.rules = 'eote';
+  wizard.getSources = () => [id, id];
+  assert.deepEqual(await choices(), ['Core.Free', 'Item.custom', 'Item.copy']);
+  pack.visible = false;
+  assert.deepEqual(await choices(), ['Item.custom', 'Item.copy']);
+});
+
 test('creation suggestions become independent Foundry items only when chosen', async () => {
   const {wizard, context} = await fixture('fr');
   let serial = 0, created = 0;

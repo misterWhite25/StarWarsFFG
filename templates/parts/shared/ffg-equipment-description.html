@@ -1,0 +1,16 @@
+<div class="tab ffg-description" data-group="primary" data-tab="description">
+  <div class="ffg-description-heading">{{localize "SWFFG.TabDescription"}}</div>
+  {{#if (and owner editable)}}
+    {{#if popout}}
+      <button type="button" class="ffg-weapon-description-edit" data-action="ffgEditWeaponDescription"
+          title="{{localize 'SWFFG.Editor.EditDescription'}}" aria-label="{{localize 'SWFFG.Editor.EditDescription'}}">
+        <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
+      </button>
+      <div class="editor-content">{{{data.enrichedDescription}}}</div>
+    {{else}}
+      <prose-mirror name="system.description" value="{{data.description}}" toggled>{{{data.enrichedDescription}}}</prose-mirror>
+    {{/if}}
+  {{else}}
+    <div class="editor-content">{{{data.enrichedDescription}}}</div>
+  {{/if}}
+</div>

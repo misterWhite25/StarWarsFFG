@@ -4,6 +4,8 @@
 @import url("./vehicle-deck.css");
 @import url("./gm-toolbar.css");
 @import url("./npc-session-directory.css");
+@import url("./embedded-item-editor.css");
+@import url("./dialogs.css");
 /* Window chrome keeps its light controls on Foundry's dark title bars in either theme. */
 :is(.application,.window-app) > .window-header :is(.header-control,.header-button) {
   --button-text-color:#fff;
@@ -411,13 +413,13 @@
 
 /* Foundry v14 chooses application colors through body.theme-light/theme-dark.
    Interface/sidebar colors are a separate native preference. */
-.application.starwarsffg {
+.application:is(.starwarsffg, .dialog, .ffg-dialog) {
   --ffg-window-background:#e4e2d8;
   --ffg-panel:#f4f3ed;--ffg-muted-panel:#d0cfc7;--ffg-input:#fff;
   --ffg-ink:#24282e;--ffg-muted-ink:#505963;--ffg-link:#345c74;
   --ffg-accent-surface:#dce5e9;--ffg-line:#8c969d;
 }
-:is(body.theme-dark .application:not(.theme-light), .application.theme-dark):is(.starwarsffg, .ffg-dialog, :where(.ffg-banner-gallery, #ffg-trombinoscope, .sc-window, .sc-action-dialog, .sc-shield-dialog, .sc-shot-dialog)) {
+:is(body.theme-dark .application:not(.theme-light), .application.theme-dark):is(.starwarsffg, .dialog, .ffg-dialog, :where(.ffg-banner-gallery, #ffg-trombinoscope, .sc-window, .sc-action-dialog, .sc-shield-dialog, .sc-shot-dialog)) {
   --ffg-window-background:#1b2028;--ffg-panel:#29323c;--ffg-muted-panel:#333e49;--ffg-input:#17202a;
   --ffg-ink:#e5eaf0;--ffg-muted-ink:#b7c3ce;--ffg-link:#adcfe7;
   --ffg-accent-surface:#2d414f;--ffg-line:#687e90;
@@ -427,7 +429,7 @@
 .application.starwarsffg > .window-content {background:var(--ffg-window-background);color:var(--ffg-ink);}
 
 /* The system's dialogs and rich-text editor use the same dark palette as its sheets. */
-:is(body.theme-dark .application:not(.theme-light), .application.theme-dark):is(.starwarsffg.dialog, .ffg-dialog, .starwarsffg.ffg-popout-editor) {
+:is(body.theme-dark .application:not(.theme-light), .application.theme-dark):is(.dialog, .ffg-dialog, .starwarsffg.ffg-popout-editor) {
   --color-text-primary: var(--ffg-ink);
   --color-text-secondary: var(--ffg-muted-ink);
   --color-form-label: var(--ffg-ink);
@@ -510,8 +512,8 @@
 :is(body.theme-dark .application.starwarsffg:not(.theme-light),.application.starwarsffg.theme-dark) .ffg-book-header {color:var(--ffg-ink);}
 :is(body.theme-dark .application.starwarsffg:not(.theme-light),.application.starwarsffg.theme-dark) :is(.ffg-skill-information-window,.ffg-request-rules) :is(table td,tbody tr) {background:var(--ffg-panel);color:var(--ffg-ink);}
 
-:is(body.theme-dark .application.starwarsffg:not(.theme-light), .application.starwarsffg.theme-dark) .ffg-skill-information-content .dietype:is(.success,.advantage,.triumph) {color:#ffe268;}
-:is(body.theme-dark .application.starwarsffg:not(.theme-light), .application.starwarsffg.theme-dark) .ffg-skill-information-content .dietype:is(.failure,.threat,.despair) {color:#d1a5ff;}
+:is(body.theme-dark .application.starwarsffg:not(.theme-light), .application.starwarsffg.theme-dark) :is(.ffg-skill-information-content, .ffg-kit-description) .dietype:is(.success,.advantage,.triumph) {color:#ffe268;}
+:is(body.theme-dark .application.starwarsffg:not(.theme-light), .application.starwarsffg.theme-dark) :is(.ffg-skill-information-content, .ffg-kit-description) .dietype:is(.failure,.threat,.despair) {color:#d1a5ff;}
 
 /* Keep the Mandar column backing readable in the native dark palette. */
 :is(body.theme-dark .application.starwarsffg:not(.theme-light),.application.starwarsffg.theme-dark) .skillsGrid .skillTypeGrid.skillColumnGrid {background:var(--ffg-panel);}
@@ -525,7 +527,7 @@
  --ffg-ink:#dde3e6;--ffg-muted-ink:#b9c6cd;--ffg-link:#aac4d2;--ffg-accent-surface:#344751;--ffg-line:#526570;--color-scrollbar:#607e8c;scrollbar-color:#607e8c #252f37;}
 :is(body.theme-dark .application.starwarsffg.sheet.actor.v2.character:not(.theme-light), .application.starwarsffg.sheet.actor.v2.character.theme-dark) > .window-header {background:#28323b;color:#dde3e6;border-bottom:1px solid #43535e;}
 :is(body.theme-dark .application.starwarsffg.sheet.actor.v2.character:not(.theme-light), .application.starwarsffg.sheet.actor.v2.character.theme-dark) .sheet-body {background:#252f37;color:var(--ffg-ink);}
-:is(body.theme-dark .application.starwarsffg.sheet.actor.v2.character:not(.theme-light), .application.starwarsffg.sheet.actor.v2.character.theme-dark) .header-fields .header-name {background:#2c3740;}
+:is(body.theme-dark .application.starwarsffg.sheet.actor.v2.character:not(.theme-light), .application.starwarsffg.sheet.actor.v2.character.theme-dark) .header-fields .header-name:not(.ffg-identity-panel) {background:#2c3740;}
 :is(body.theme-dark .application.starwarsffg.sheet.actor.v2.character:not(.theme-light), .application.starwarsffg.sheet.actor.v2.character.theme-dark) .header-fields .header-name input[name="name"] {background:#25313a;color:#e4e9e9;border-color:#566a77;}
 :is(body.theme-dark .application.starwarsffg.sheet.actor.v2.character:not(.theme-light), .application.starwarsffg.sheet.actor.v2.character.theme-dark) .character-details-table tr {background:transparent;}
 :is(body.theme-dark .application.starwarsffg.sheet.actor.v2.character:not(.theme-light), .application.starwarsffg.sheet.actor.v2.character.theme-dark) .character-details-table tr:nth-child(even) {background:#ffffff05;}
@@ -647,14 +649,17 @@
 .application.starwarsffg.sheet.item.v2 .ffg-equipment-image-preview:hover {filter:brightness(1.12);}
 .application.starwarsffg.sheet.item.v2 .ffg-equipment-image-preview:focus-visible {outline:2px solid var(--ffg-link);outline-offset:2px;}
 
-/* Reduce glare in dark character skill lists; retain distinct dice hues. */
-:is(body.theme-dark .application.starwarsffg.sheet.actor.v2.character:not(.theme-light), .application.starwarsffg.sheet.actor.v2.character.theme-dark) .skillsGrid .skillTable .skill-name {color:#b8c6ce;font-weight:400;text-shadow:none;}
-:is(body.theme-dark .application.starwarsffg.sheet.actor.v2.character:not(.theme-light), .application.starwarsffg.sheet.actor.v2.character.theme-dark) .skillsGrid .skillTable .skill-name .ffg-purchase {color:#9db4c2;text-shadow:none;}
-:is(body.theme-dark .application.starwarsffg.sheet.actor.v2.character:not(.theme-light), .application.starwarsffg.sheet.actor.v2.character.theme-dark) .skillsGrid .skillTable .skill-characteristic {color:#9fafba;text-shadow:none;}
+/* Keep dark skill labels in sync between character sheets and guided creation. */
+:is(body.theme-dark .application:not(.theme-light), .application.theme-dark).starwarsffg:is(.sheet.actor.v2.character, .wizard.charCreator) .skillsGrid .skillTable {
+  & .skill-name {color:#b8c6ce;font-weight:400;text-shadow:none;}
+  & .skill-name :is(.ffg-purchase, [data-action="skill-control"]) {color:#9db4c2;text-shadow:none;}
+  & .skill-characteristic {color:#9fafba;text-shadow:none;}
+  & .skill:hover .skill-name {color:#cedae0;}
+  & .skill-name [data-action="skill-control"]:hover {color:inherit;}
+}
 :is(body.theme-dark .application.starwarsffg.sheet.actor.v2.character:not(.theme-light), .application.starwarsffg.sheet.actor.v2.character.theme-dark) .skillsGrid .skillTable .skillsHeader div {color:#b9c9d2;text-shadow:none;}
 :is(body.theme-dark .application.starwarsffg.sheet.actor.v2.character:not(.theme-light), .application.starwarsffg.sheet.actor.v2.character.theme-dark) .skillsGrid .skillTable .dice-pool > img {filter:brightness(.76) saturate(.65);}
 :is(body.theme-dark .application.starwarsffg.sheet.actor.v2.character:not(.theme-light), .application.starwarsffg.sheet.actor.v2.character.theme-dark) .skillsGrid .skillTable .dice-pool:hover > img {filter:brightness(.88) saturate(.8);}
-:is(body.theme-dark .application.starwarsffg.sheet.actor.v2.character:not(.theme-light), .application.starwarsffg.sheet.actor.v2.character.theme-dark) .skillsGrid .skillTable .skill:hover .skill-name {color:#cedae0;}
 
 /* Roll builder: match the soft slate dark character palette. */
 :is(body.theme-dark .application.starwarsffg.roll-builder-dialog:not(.theme-light), .application.starwarsffg.roll-builder-dialog.theme-dark) {--ffg-window-background:#222a31;--ffg-panel:#2b353e;--ffg-muted-panel:#34414b;--ffg-input:#26343e;--ffg-ink:#bfcdd5;--ffg-muted-ink:#a8bac5;--ffg-link:#abc5d4;--ffg-line:#506572;--color-text-primary:#bfcdd5;--color-text-secondary:#a8bac5;--color-scrollbar:#607e8c;color:var(--ffg-ink);text-shadow:none;}
@@ -1372,20 +1377,6 @@
   box-shadow: 0 1px 0 #b59342 !important;
 }
 
-/* Reserve compact widths for identity labels; share the remaining space
-   between species and career values instead of using four equal columns. */
-.application.starwarsffg.sheet.actor.v2 .ffg-character-identity col.ffg-identity-label-species {
-  width: 110px;
-}
-.application.starwarsffg.sheet.actor.v2 .ffg-character-identity col.ffg-identity-label-career {
-  width: 74px;
-}
-
-.application.starwarsffg.sheet.actor.v2 .ffg-character-identity td:first-child,
-.application.starwarsffg.sheet.actor.v2 .ffg-character-identity tr:first-child td:nth-child(3) {
-  white-space: nowrap;
-}
-
 /* Align every skill cell on a shared vertical center, including the smaller
    characteristic label and controls with different native line heights. */
 .application.starwarsffg.sheet.actor.v2 .skillsGrid .skillTable div.skill {
@@ -1427,19 +1418,6 @@
 button.ffg-gm-difficulty.ui-control:not(:disabled),
 button.ffg-gm-difficulty.ui-control:not(:disabled)::before {
   cursor: pointer;
-}
-
-/* Keep acquired specializations on one line until the cell is full. */
-.application.starwarsffg.sheet.actor.v2 .ffg-specialization-labels {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 8px;
-  padding-block: 3px;
-}
-.application.starwarsffg.sheet.actor.v2 .character-details-table .ffg-specialization-labels .specialization-pill {
-  flex: 0 0 auto;
-  margin: 0;
 }
 
 :is(#actors,#npcs) .ffg-npc-directory-entry .entry-name {
@@ -2253,15 +2231,6 @@ body.theme-dark #scene-controls button.fa-cubes::before {
   font-weight: 600;
 }
 
-.ffg-starting-ranks-button { width: auto; margin-block: 4px; }
-.ffg-starting-ranks > p { text-align: justify; }
-.ffg-starting-ranks [data-count] { margin: 0 0 6px; }
-.ffg-starting-rank-options {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
-  gap: 4px 12px;
-}
-.ffg-starting-rank-options label { display: flex; align-items: center; gap: 5px; }
 .starwarsffg.ffg-specialization-tree .specialization-talent button.ffg-book-cost {
   width: auto;
   min-height: 0;
@@ -2378,32 +2347,90 @@ body.theme-dark #scene-controls button.fa-cubes::before {
   text-align: center;
 }
 
-.application.starwarsffg.sheet.item.v2 .ffg-weapon-description {
-  display: grid;
-  align-content: start;
-  gap: 6px;
-  min-height: 240px;
-  padding: 8px 12px;
+.application.starwarsffg.sheet.item.v2 .sheet-body:is(
+  .weapon, .shipweapon, .armour, .gear, .itemattachment, .shipattachment, .itemmodifier
+) > .attributes > .attributes-header > span {
+  font: 400 13px/1.35 Arial, sans-serif;
 }
-.application.starwarsffg.sheet.item.v2 .ffg-weapon-description-edit {
-  display: grid;
-  place-items: center;
-  justify-self: end;
-  width: 28px;
-  min-height: 28px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--ffg-link);
-  box-shadow: none;
-}
-.application.starwarsffg.sheet.item.v2 .ffg-weapon-description-edit:hover {
-  background: transparent;
+
+/* Equipment sheets and the embedded item editor share one description panel. */
+.application.starwarsffg .ffg-description {
+  --description-line: color-mix(in srgb, var(--ffg-line) 60%, transparent);
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--description-line);
+  border-radius: 6px;
+  background: var(--ffg-panel);
   color: var(--ffg-ink);
-  box-shadow: none;
+  font: 400 14px/1.5 Arial, sans-serif;
+
+  &.tab.active {
+    display: grid;
+    min-height: 120px;
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  &.tab.active:has(prose-mirror.active) { min-height: 175px; }
+  &.tab.active > prose-mirror.editor { height: 100%; }
+
+  & .ffg-description-heading {
+    padding: 0 42px 0 12px;
+    line-height: 34px;
+    border-bottom: 1px solid var(--description-line);
+    color: var(--ffg-link);
+  }
+
+  & prose-mirror {
+    --menu-background: var(--ffg-panel);
+    --color-control-hover: var(--ffg-accent-surface);
+    font: inherit;
+    color: var(--ffg-ink);
+  }
+
+  & prose-mirror.inactive {
+    height: auto;
+    position: static;
+    overflow: visible;
+  }
+
+  & :is(.ffg-weapon-description-edit, prose-mirror.inactive > button.toggle) {
+    position: absolute;
+    inset: 3px 5px auto auto;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ffg-link);
+    opacity: 1;
+    box-shadow: none;
+
+    & i { margin: 0; }
+    &:hover { background: var(--ffg-accent-surface); color: var(--ffg-ink); }
+  }
+
+  & prose-mirror.active { min-height: 136px; background: var(--ffg-input); }
+  & prose-mirror.active > button.toggle { display: none; }
+  & .editor-content {
+    padding: 10px 12px;
+    font: 400 14px/1.5 Arial, sans-serif;
+    overflow-wrap: anywhere;
+    color: var(--ffg-ink);
+  }
+
+  & > .editor-content, & prose-mirror.inactive > .editor-content {
+    position: static;
+    overflow: auto;
+  }
+
+  & .editor-content p { margin: 0; text-align: justify; }
+  & .editor-content p + p { margin-top: .6em; }
 }
-.application.starwarsffg.sheet.item.v2 .ffg-weapon-description-edit i { margin: 0; }
-.application.starwarsffg.sheet.item.v2 .ffg-weapon-description .editor-content { text-align: justify; }
+
 .application.starwarsffg.ffg-compendium-preview .window-content :is(
   .editor-edit, .popout-editor-button, .ffg-weapon-description-edit, [data-popout-editor],
   .item-add, .item-edit, .edit-item, .item-create, .item-delete, .remove-item, .talent-delete,
@@ -2644,6 +2671,20 @@ body.theme-dark #scene-controls button.fa-cubes::before {
 .application.starwarsffg.ffg-kit-workshop .ffg-kit-detail .ffg-kit-sheet-link:is(:hover, :focus-visible) {
   text-decoration: underline;
 }
+.ffg-edit-mode-notice {
+  flex: none;
+  margin: 0;
+  padding: 5px 12px;
+  font-size: 12px;
+  text-align: justify;
+  background: rgba(207, 145, 35, .18);
+}
+
+/* Keep the black and blue dice legible on both equipment panel backgrounds. */
+.application.starwarsffg :is(.ffg-kit-description, .ffg-description, .attachments .item-details) .dietype:is(.boost, .setback) {
+  -webkit-text-stroke: 0.8px var(--ffg-muted-ink);
+}
+
 .ffg-kit-description {
   display: grid;
   gap: 8px;

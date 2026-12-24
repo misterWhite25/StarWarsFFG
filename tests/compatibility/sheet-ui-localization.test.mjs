@@ -19,6 +19,19 @@ for(const lang of ['en','fr']) {
     const controls=sheet._getHeaderControls();
     assert.equal(controls.find(control=>control.action==='ffgCalculationDetails').label,lang==='en'?'Calculation details':'Détail des calculs');
     assert.equal(controls.find(control=>control.action==='ffgCreationGuide').label,lang==='en'?'Creation and XP':'Création et XP');
+    assert.ok(!controls.some(control => control.action === 'ffgRecalculateStats'));
+    sheet.actor.items = [{type: 'specialization'}];
+    const refresh = () => sheet._getHeaderControls().find(control => control.action === 'ffgRefreshTrees');
+    assert.equal(refresh(), undefined);
+    sheet.actor.isOwner = true;
+    assert.equal(refresh().label, lang === 'en' ? 'Refresh from compendium' : 'Actualiser depuis le compendium');
+    sheet.actor.items = [];
+    assert.equal(refresh(), undefined);
+    const recalculate = () => sheet._getHeaderControls().find(control => control.action === 'ffgRecalculateStats');
+    assert.equal(recalculate().label, lang === 'en' ? 'Recalculate stats' : 'Recalculer les valeurs');
+    sheet.document = {pack: 'example.actors'};
+    assert.equal(recalculate(), undefined);
+    sheet.document = undefined;
     const creation = controls.findIndex(control=>control.action==='ffgCreationGuide');
     assert.equal(controls[creation+1].action,'ffgExportPdf');
     assert.equal(controls[creation+1].label,i18n.localize('SWFFG.UI.Pdf.Export'));
@@ -26,6 +39,7 @@ for(const lang of ['en','fr']) {
     assert.ok(!sheet._getHeaderControls().some(control=>control.action==='ffgExportPdf'));
     sheet.actor.limited=false;
     sheet.actor.type='vehicle';
+    assert.equal(recalculate(), undefined);
     sheet.actor.system={stats:{silhouette:{value:3}}};
     assert.ok(!sheet._getHeaderControls().some(control=>control.action==='ffgVehiclePlanSettings'));
     sheet.actor.system.stats.silhouette.value=4;

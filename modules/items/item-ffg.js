@@ -1,3 +1,5 @@
+import {applyStrippedDown} from '../helpers/equipment-kits.mjs';
+import {applySuperiorKit} from '../helpers/superior-kit.mjs';
 import {applyJuryItemData, talentChoiceDescription} from '../helpers/reviewed-talent-state.js';
 import { getActiveEffectChanges, activeEffectChangesUpdate } from "../compatibility/active-effects.js";
 import EffectHelpers from "../helpers/effects.js";
@@ -527,6 +529,8 @@ export class ItemFFG extends ItemBaseFFG {
     }
 
     if (["weapon", "armour", "shipweapon"].includes(this.type)) {
+      applySuperiorKit(this);
+      applyStrippedDown(this);
       // get all item attachments
       let totalHPUsed = 0;
 

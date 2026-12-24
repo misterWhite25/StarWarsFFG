@@ -9,10 +9,10 @@ const widths = {single: 1, double: 2, triple: 3, full: 4};
 
 const normalized = value => String(value ?? '').normalize('NFKC').trim().toLocaleLowerCase();
 const lastId = source => typeof source === 'string' ? source.split('.').at(-1) : undefined;
-const identities = item => [item?.id, item?._id, lastId(item?.source), lastId(item?._stats?.compendiumSource), lastId(item?.flags?.core?.sourceId), item?.flags?.['swffg-compendium-bilingual']?.key].filter(Boolean);
+export const advancementIdentities = item => [item?.id, item?._id, lastId(item?.source), lastId(item?._stats?.compendiumSource), lastId(item?.flags?.core?.sourceId), item?.flags?.['swffg-compendium-bilingual']?.key].filter(Boolean);
 export function sharesAdvancementIdentity(first, second) {
-  const ids = new Set(identities(first));
-  return identities(second).some(id => ids.has(id));
+  const ids = new Set(advancementIdentities(first));
+  return advancementIdentities(second).some(id => ids.has(id));
 }
 
 export function sameAdvancementItem(first, second) {
@@ -34,11 +34,11 @@ export function skillCost(rank, inCareer) {
   return 5 * rank + (inCareer ? 0 : 5);
 }
 
-export function startingRanks(career, species, rules) {
+export function startingRanks(career, species, rules, skillCount) {
   const droid = normalized(species?.name) === 'droid' || species?.flags?.['swffg-compendium-bilingual']?.startingGrants?.key === 'csg-81-0';
   if (droid && rules !== 'fad') return {career: 6, specialization: 3};
-  const skills = Object.values(career?.system?.careerSkills ?? {}).filter(skill => skill && skill !== '(none)');
-  return {career: rules === 'fad' || skills.length === 6 ? 3 : 4, specialization: 2};
+  const count = skillCount ?? Object.values(career?.system?.careerSkills ?? {}).filter(skill => skill && skill !== '(none)').length;
+  return {career: rules === 'fad' || count === 6 ? 3 : 4, specialization: 2};
 }
 
 export function forceRatingRequirement(actor, item) {

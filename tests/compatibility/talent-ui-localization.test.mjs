@@ -43,6 +43,42 @@ for(const lang of ['en','fr']){
   assert.match(option.blockedReason,lang==='en'?/Already used this session/:/Déjà utilisé cette session/);
  });
 
+ test(`${lang}: calculation tables distinguish additions from replacements and keep the real totals`, async () => {
+  const i18n = await systemI18n(lang);
+  const created = [];
+  const context = vm.createContext({
+    game: {i18n},
+    document: {createElement(tag) {
+      const node = {tag, children: [], append(child) { this.children.push(child); }};
+      created.push(node);
+      return node;
+    }},
+    foundry: {applications: {api: {DialogV2: {wait: async options => options}}}},
+  });
+  const api = (await loadSystemModule('helpers/stat-calculation-dialog.js', context)).namespace;
+  const stats = {wounds: {max: 10}, strain: {max: 12}, soak: {value: 2}, defence: {melee: 0, ranged: 0}, encumbrance: {max: 7}};
+  const effect = (name, field, type, value) => ({name, active: true,
+    system: {changes: [{key: 'system.stats.' + field, type, value}]}});
+  const effects = [effect('A', 'wounds.max', 'add', 3), effect('B', 'wounds.max', 'add', -1),
+    effect('C', 'strain.max', 'multiply', 2), effect('D', 'strain.max', 'override', 0)];
+  const actor = {name: 'Test', _source: {system: {stats}}, allApplicableEffects: () => effects,
+    system: {stats: {...stats, wounds: {max: 12}, strain: {max: 0}}}};
+  await api.showCalculationDetails(actor);
+  const tables = created.filter(node => node.tag === 'table');
+  assert.equal(tables.length, 2);
+  const [wounds, strain, soak] = tables[0].children[1].children;
+  assert.equal(wounds.children[1].textContent, 10);
+  assert.equal(wounds.children[3].textContent, 12);
+  assert.equal(strain.children[3].textContent, 0);
+  assert.equal(soak.children[2].children[0].textContent, '-');
+  const texts = created.map(node => node.textContent);
+  for (const value of ['+2', '+3', '-1', '×2', i18n.localize('SWFFG.UI.Calculation.Data.OperationOverride') + ' 0']) {
+    assert.ok(texts.includes(value), value);
+  }
+  assert.equal(created.filter(node => node.className === 'calc-breakdown').length, 2);
+  assert.ok(!texts.includes(i18n.localize('SWFFG.UI.Calculation.Data.NoActiveModifier')));
+ });
+
  test(`${lang}: calculation details deduplicate the recorded-base note using its localized value`,async()=>{
   const i18n=await systemI18n(lang),created=[];let dialog;
   const element=tag=>({tag,children:[],style:{},append(...nodes){this.children.push(...nodes);}});

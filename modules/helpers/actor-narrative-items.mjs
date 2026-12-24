@@ -34,9 +34,19 @@ async function catalogueSources(itemType) {
   const sources = [{label: tr('MotivationWorldItems'), entries: world.map(({name, uuid}) => ({name, uuid}))}];
   for (const {pack, index} of indexes) {
     const entries = Array.from(index).filter(item => item.type === itemType).map(item => ({
-      name: item.name, uuid: pack.getUuid(item._id)
+      name: item.name, uuid: pack.getUuid(item._id), folder: item.folder
     }));
-    if (entries.length) sources.push({label: pack.title, entries});
+    if (itemType === 'motivation' && pack.collection === 'swffg-compendium-bilingual-steelers-core_rule.en-talents') {
+      // Several games share the same motivation name with different types.
+      const groups = new Map();
+      for (const entry of entries) {
+        const folder = pack.folders.get(entry.folder);
+        const label = folder?.name ?? pack.title;
+        if (!groups.has(label)) groups.set(label, []);
+        groups.get(label).push(entry);
+      }
+      for (const [label, rows] of groups) sources.push({label, entries: rows});
+    } else if (entries.length) sources.push({label: pack.title, entries});
   }
   return sources.filter(source => source.entries.length);
 }
@@ -116,10 +126,21 @@ function obligationFields(doc) {
 export async function addActorNarrativeItem(sheet, itemType) {
   const actor = sheet.actor;
   if (!sheet.isEditable || !actor.isOwner) return;
-  const [title, sourceLabel, notFound] = labels[itemType];
   const sources = await catalogueSources(itemType);
   if (!sheet.rendered || !sheet.isEditable || !actor.isOwner) return;
 
+  return narrativeDialog(sheet, itemType, sources, async item => {
+    if (!sheet.isEditable || !actor.isOwner) return;
+    await actor.createEmbeddedDocuments('Item', [item]);
+  });
+}
+
+export function promptWizardMotivation(wizard, onAdd) {
+  return narrativeDialog(wizard, 'motivation', [], onAdd);
+}
+
+async function narrativeDialog(sheet, itemType, sources, onAdd) {
+  const [title, sourceLabel, notFound] = labels[itemType];
   const doc = sheet.element.ownerDocument;
   const content = doc.createElement('div');
   const source = doc.createElement('select');
@@ -206,8 +227,7 @@ export async function addActorNarrativeItem(sheet, itemType) {
             system: {...details.read(form), description: createDescription(doc, form.elements[description.name].value)}
           };
         }
-        if (!sheet.isEditable || !actor.isOwner) return;
-        await actor.createEmbeddedDocuments('Item', [item]);
+        if (sheet.rendered) await onAdd(item);
       }
     }, {action: 'cancel', label: localize('SWFFG.Cancel')}]
   });

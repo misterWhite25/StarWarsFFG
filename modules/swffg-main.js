@@ -1200,6 +1200,22 @@ async function migrateV14ActorSheets() {
   }
 }
 
+// Core Rule opens the species picker as a native DialogV2 without system classes.
+Hooks.on("renderDialogV2", dialog => {
+  if (dialog.title !== game.i18n.localize("SWFFG_CORE.UI.Pair045")) return;
+  const fields = dialog.element.querySelectorAll(".dialog-content > label > select[required]");
+  if (!fields.length) return;
+  dialog.element.classList.add("starwarsffg", "themed", "ffg-species-choices-dialog");
+  const skills = [...fields].filter(field => field.name.startsWith("skill-"));
+  for (const field of fields) {
+    const empty = field.querySelector('option[value=""]');
+    if (!empty || empty.textContent) continue;
+    empty.textContent = game.i18n.localize("SWFFG.CharacterCreator.tables.labels.Select") + "…";
+    const index = skills.indexOf(field);
+    if (skills.length > 1 && index >= 0) field.before(" " + (index + 1));
+  }
+});
+
 // The Equipment module's market rules open an unclassified Foundry dialog.
 Hooks.on("renderDialogV2", dialog => {
   if (dialog.title !== "Trouver des objets") return;
@@ -1653,11 +1669,10 @@ Hooks.once("ready", async () => {
       }
       if (!message.requestId) return;
       const preview = message.event === "createCharacterRequest";
-      const actor = preview ? await updateWizardPreview(player, message.wizardId) : await Actor.create({
-        name: `${player.name}'s new PC!`,
-        type: "character",
-        ownership: {[player.id]: foundry.CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER},
-      }, {renderSheet: false});
+      // A final draft remains disposable until the player commits it. Use a
+      // separate queue so a late preview refresh cannot remove the draft.
+      const id = preview ? message.wizardId : message.wizardId + ':' + message.requestId;
+      const actor = await updateWizardPreview(player, id, false, {final: !preview});
       game.socket.emit("system.starwarsffg", {
         eventType: "pcWizard",
         event: preview ? "createCharacterResponse" : "createFinalActorResponse",

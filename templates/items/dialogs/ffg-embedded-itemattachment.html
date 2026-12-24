@@ -1,20 +1,20 @@
 <form>
   <nav class="tabs" data-group="myGroup">
-    <a class="item" data-tab="basics">{{ localize "SWFFG.Items.Popout.Tabs.Basics" }}</a>
-    <a class="item" data-tab="base-mods">{{ localize "SWFFG.Items.Popout.Tabs.BaseMods"}}</a>
-    <a class="item" data-tab="modifications">{{ localize "SWFFG.Items.Popout.Tabs.Modifications" }}</a>
+    <button type="button" data-tab="basics">{{ localize "SWFFG.Items.Popout.Tabs.Basics" }}</button>
+    <button type="button" data-tab="base-mods">{{ localize "SWFFG.Items.Popout.Tabs.BaseMods"}}</button>
+    <button type="button" data-tab="modifications">{{ localize "SWFFG.Items.Popout.Tabs.Modifications" }}</button>
   </nav>
 
   <section class="content">
     {{!-- Basics Tab --}}
-    <div class="tab" data-tab="basics" data-group="myGroup">
-      <div class="form-group">
+    <div class="tab ffg-itemattachment" data-tab="basics" data-group="myGroup">
+      <div class="form-group ffg-name">
         <label for="name">{{ localize "SWFFG.Name" }}</label>
         <input name="name" type="text" value="{{ data.clickedObject.name }}" placeholder="{{ localize "SWFFG.Name" }}">
       </div>
-      <div class="form-group">
-        <label for="description">{{ localize "SWFFG.TabDescription" }}</label>
-        {{editor data.clickedObject.system.enrichedDescription target="system.description"  button=true owner=true editable=true}}
+      <div class="ffg-description">
+        <div class="ffg-description-heading">{{ localize "SWFFG.TabDescription" }}</div>
+        <prose-mirror name="system.description" value="{{data.clickedObject.system.description}}" toggled>{{{data.clickedObject.system.enrichedDescription}}}</prose-mirror>
       </div>
       <div class="form-group">
         <label for="system.hardpoints.value">{{ localize "SWFFG.Labels.HardPoints" }}</label>
@@ -32,13 +32,8 @@
         <label for="system.rarity.isrestricted">{{ localize "SWFFG.IsRestricted" }}</label>
         <input name="system.rarity.isrestricted" type="checkbox" {{ checked data.clickedObject.system.rarity.isrestricted }}>
       </div>
-      <div class="form-group">
-        <label for="system.type">
-          {{ localize "SWFFG.Type" }}&nbsp;
-          <span data-tooltip="{{ localize "SWFFG.Items.Popout.Type.Warning" }}" data-tooltip-direction="DOWN">
-            <i class="fa-regular fa-triangle-exclamation"></i>
-          </span>
-        </label>
+      <div class="form-group ffg-type">
+        <label for="system.type">{{ localize "SWFFG.Type" }}</label>
         <select name="system.type">
           {{ selectOptions data.typeChoices selected=data.clickedObject.system.type }}
         </select>

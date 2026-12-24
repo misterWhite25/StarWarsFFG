@@ -26,7 +26,8 @@ async function finish(target,{cancelled=false,restore=true}={}){
  }
 }
 export async function chooseGroundTarget(sheet,source,onChange,options={}){
- if(!canvas.ready||!options.sourceOptional&&(!source?.object||!source.actor.isOwner))throw Error(game.i18n.localize("SWFFG.UI.Ground.ActorTokenRequired"));
+ if(!canvas.ready||!canvas.scene||!canvas.tokens)throw Error(game.i18n.localize('SWFFG.UI.Dice.OpenASceneToSelectATarget'));
+ if(!options.sourceOptional&&(!source?.object||!source.actor.isOwner))throw Error(game.i18n.localize("SWFFG.UI.Ground.ActorTokenRequired"));
  if(pending)await finish(null,{cancelled:true});
  const pick={sheet,sourceUuid:source?.uuid??null,canTarget:options.canTarget??isGroundToken,sceneId:canvas.scene.id,control:ui.controls.control?.name??'tokens',tool:game.activeTool??'select',previousTargets:[...game.user.targets].map(token=>token.id),docs:docsFor(sheet),onChange};
  pick.escape=event=>{if(event.key!=='Escape')return;event.preventDefault();event.stopImmediatePropagation();void finish(null,{cancelled:true}).catch(error=>ui.notifications.warn(error.message));};

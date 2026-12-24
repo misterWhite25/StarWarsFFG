@@ -1,21 +1,12 @@
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
+import {loadSystemModule} from '../load-system-module.mjs';
 import test from 'node:test';
 import vm from 'node:vm';
 
-const context = vm.createContext();
-async function moduleFrom(file) {
-  const source = await readFile(new URL('../../modules/helpers/' + file, import.meta.url), 'utf8');
-  return new vm.SourceTextModule(source, {context});
-}
-const ranks = await moduleFrom('starting-skill-ranks.js');
-await ranks.link(async specifier => specifier.endsWith('advancement.js') ? moduleFrom('advancement.js')
-  : new vm.SyntheticModule(['xpLogEarn', 'xpLogSpend'], function () {
-    this.setExport('xpLogEarn', () => {});
-    this.setExport('xpLogSpend', () => {});
-  }, {context}));
-await ranks.evaluate();
-const {startingRankUpdates} = ranks.namespace;
+const api = await loadSystemModule('helpers/starting-skill-ranks.js', vm.createContext(), {
+  'helpers/actor-helpers.js': {xpLogEarn() {}, xpLogSpend() {}},
+});
+const {startingRankUpdates} = api.namespace;
 
 function character({priorGrant = false, existing = 0, completed = false} = {}) {
   const careerSkills = {first:'A', second:'B', third:'C', fourth:'D', fifth:'E', sixth:'F'};
@@ -35,6 +26,13 @@ function character({priorGrant = false, existing = 0, completed = false} = {}) {
   };
 }
 
+test('an empty skill list cannot consume the one-time starting choices', () => {
+  const actor = character();
+  actor.items[0].system.careerSkills = {};
+  actor.items[1].system.careerSkills = {first: '(none)', second: 'Unrecognized'};
+  assert.equal(startingRankUpdates(actor, 'eote', {career: [], specialization: []}), null);
+});
+
 test('career and specialization may each contribute one rank, and saving records both selections', () => {
   const changes = startingRankUpdates(character(), 'fad', {career:['A','B','C'], specialization:['A','B']});
   assert.equal(changes['system.skills.A.rank'], 2);
@@ -53,4 +51,20 @@ test('starting ranks respect the creation cap and a previous award is counted on
   assert.equal(changes['system.skills.A.rank'], 1);
   assert.deepEqual(Array.from(changes['flags.starwarsffg.startingSkillRanks'].career), ['A','B','C']);
   assert.equal(startingRankUpdates(character({completed:true}), 'fad', choices), null);
+});
+
+test('legacy career and specialization attributes work with empty slots, duplicates and false flags', () => {
+  const actor = character();
+  const [career, spec] = actor.items;
+  const legacy = (mod, value) => ({modtype:'Career Skill', mod, value});
+  career.system.attributes = [...'ABCDEFA'].map(skill => legacy(skill, null));
+  spec.system.attributes = [...'ABG'].map(skill => legacy(skill, false));
+  career.system.careerSkills = spec.system.careerSkills = {first:'(none)'};
+  const [first, second] = api.namespace.startingSkillChoices(actor, 'eote');
+  assert.deepEqual([...first.skills], [...'ABCDEF']);
+  assert.deepEqual([...second.skills], [...'ABG']);
+  assert.equal(first.limit, 3);
+  assert.equal(startingRankUpdates(actor, 'eote', {career:['A','B','C'], specialization:['A','G']})['system.skills.A.rank'], 2);
+  spec.system.careerSkills = {first:'C'};
+  assert.deepEqual([...api.namespace.startingSkillChoices(actor, 'eote')[1].skills], ['C']);
 });

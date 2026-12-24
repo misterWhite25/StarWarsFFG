@@ -1,7 +1,7 @@
 <div class="sheet-options-dialog flexcol">
   {{#each options as |option id|}}
   <div class="form-group">
-    <label>{{option.name}}</label>
+    <label for="{{id}}">{{option.name}}</label>
     <div class="form-fields">
       {{#if (eq option.type "Boolean")}}
       <input type="checkbox" name="config.{{id}}" id="{{id}}" data-dtype="Boolean" {{checked option.value}} />
@@ -17,7 +17,7 @@
       </select>
       {{/if}}
     </div>
-    <p class="notes">{{option.hint}}</p>
+    {{#if option.hint}}<p class="notes">{{option.hint}}</p>{{/if}}
   </div>
   {{/each}}
 </div>

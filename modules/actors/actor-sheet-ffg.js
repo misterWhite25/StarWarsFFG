@@ -937,6 +937,7 @@ export class ActorSheetFFG extends foundry.appv1.sheets.ActorSheet {
       event.preventDefault();event.stopPropagation();
       if(!this.isEditable||!this.actor.isOwner||!this.actor.verifyEditModeIsNotEnabled())return;
       const control=event.currentTarget;if(control.dataset.deleting)return;
+      if (control.closest(".ffg-character-identity") && !this._manualEditMode) return;
       const item=this.actor.items.get(control.closest('.item')?.dataset.itemId);if(!item)return;
       control.dataset.deleting='true';control.setAttribute('aria-disabled','true');
       try{await item.delete();}catch(error){ui.notifications.error(error.message);}

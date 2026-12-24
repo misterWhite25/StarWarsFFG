@@ -1,5 +1,5 @@
 import {openKitWorkshop} from '../helpers/kit-workshop-catalogue.js';
-import {isCompendiumDocument, prepareLegacySheetContext, revealSheetFrame} from '../applications/legacy-sheet-layout.js';
+import {sheetHeaderButtons, sheetHeaderEntries, isCompendiumDocument, prepareLegacySheetContext, revealSheetFrame} from '../applications/legacy-sheet-layout.js';
 import {installBookTreeConnections} from '../helpers/book-tree-presentation.js';
 import { activateSheetPortrait, activateEquipmentImagePreview } from "../helpers/sheet-portrait.js";
 import { ItemSheetFFG } from "./item-sheet-ffg.js";
@@ -57,18 +57,11 @@ export class ItemSheetFFGV2 extends HandlebarsApplicationMixin(ItemSheetV2) {
   }
 
   *_headerControlButtons() {
-    // Run all native/module hooks before placing system controls last.
-    const controls = Array.from(super._headerControlButtons());
-    this._ffgSystemHeaderLabels = new Set(controls
-      .filter(control => control.action?.startsWith("ffg")).map(control => control.label));
-    yield* controls.filter(control => !control.action?.startsWith('ffg'));
-    yield* controls.filter(control => control.action?.startsWith('ffg'));
+    yield* sheetHeaderButtons(this, super._headerControlButtons());
   }
 
   *_headerControlContextEntries() {
-    for (const entry of super._headerControlContextEntries()) {
-      yield {...entry, group: this._ffgSystemHeaderLabels.has(entry.label) ? 'starwarsffg-header' : (entry.group ?? 'standard-header')};
-    }
+    yield* sheetHeaderEntries(this, super._headerControlContextEntries());
   }
 
   _getHeaderControls() {

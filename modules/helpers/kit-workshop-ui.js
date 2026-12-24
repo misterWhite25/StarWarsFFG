@@ -1,3 +1,5 @@
+import {renderDiceTokens} from './journal.js';
+import {kitDescription} from './equipment-kits.mjs';
 import {requestStockInstallation} from './kit-workshop-stock.mjs';
 import {loadKitCatalogue, marketKitIndex} from './kit-workshop-catalogue.js';
 export {openKitWorkshop} from './kit-workshop-catalogue.js';
@@ -236,7 +238,7 @@ class KitWorkshop extends ApplicationV2 {
       if (!weaponSlots.has(linked)) weaponSlots.set(linked, minimumSlots(this.target, kit));
       return weaponSlots.get(linked);
     };
-    const fits = (kit, sourceUuid) => slotsFor(kit) <= Math.max(0, free) && !['RequiresHyperdrive','HyperdriveAlreadyInstalled','Incompatible','UnknownSlots']
+    const fits = (kit, sourceUuid) => slotsFor(kit) <= Math.max(0, free) && !['RequiresHyperdrive','HyperdriveAlreadyInstalled','AlreadySuperior','Incompatible','UnknownSlots']
       .includes(installationPlan(this.target, kit, {sourceUuid}).reason);
     const matchesCategory = kit => !this.type || this.type === kit.type || (kit.type === 'itemattachment' && this.type === kit.system?.type);
     const display = [];
@@ -402,12 +404,15 @@ class KitWorkshop extends ApplicationV2 {
     const restricted = Boolean(kit.system.rarity?.isrestricted);
     const arcChoices = [['', tr('ChooseArc')], ...(weapon ? FIRING_ARCS : ARCS).map(arc => [arc, arcLabel(arc)])];
     const translated = game.i18n.lang === 'fr' ? this.marketRows?.get(this.entry?.id)?.description : undefined;
-    const descriptionMarkup = (translated ?? kit.system.description ?? '').replace(/\s+/g, ' ')
+    const descriptionText = plan.profile === 'superior'
+      ? tr(this.target.type === 'armour' ? 'SuperiorArmour' : 'SuperiorWeapon')
+      : kitDescription(kit, translated ?? kit.system.description, this.entry?.id);
+    const descriptionMarkup = descriptionText.replace(/\s+/g, ' ')
       .replace(/<\/(?:p|li|div|h[1-6])>|<br\s*\/?>/gi, '$&\n');
     const description = new DOMParser().parseFromString(descriptionMarkup, 'text/html').body.textContent.trim();
     const excerpt = description.length > 900 ? description.slice(0, 900).trimEnd() + '…' : description;
     const paragraphs = excerpt.split('\n').map(line => line.trim()).filter(Boolean)
-      .map(line => '<p>' + escape(line) + '</p>').join('');
+      .map(line => '<p>' + renderDiceTokens(escape(line)) + '</p>').join('');
     const knownPrice = Number.isFinite(price) && price > 0;
     const formattedPrice = this.quote || knownPrice ? tr('Price', {price: money(this.quote?.price ?? price)}) : tr('OnQuote');
     const cannotInstall = this.busy || Boolean(plan.reason || (plan.needsArc && !this.pickers.arc) || (plan.requiresReview && !this.reviewed));
@@ -423,14 +428,16 @@ class KitWorkshop extends ApplicationV2 {
       .map(item => [item.id, tr('ReplaceWeapon', {name: item.name})])], this.pickers.replaceId) +
       inputLabel(tr('Combined'), '<input name="combined" type="checkbox" ' + checked(this.pickers.combined || combinedWeapon(kit)) + ' ' + disabled(combinedWeapon(kit)) + '>', tr('CombinedHint')) : '') +
       (plan.needsArc ? select('arc', tr('Arc'), arcChoices, this.pickers.arc) : '');
+    const installButton = stock ? action('install', tr('Install'), cannotInstall)
+      : game.user.isGM ? action('grant', tr('GMGrant'), cannotInstall) : '';
     const mounting = '<section class="ffg-kit-section"><h4>' + escape(tr('Installation')) + '</h4>' +
       (mountingFields ? '<div class="ffg-kit-mounting-fields">' + mountingFields + '</div>' : '') +
       '<p class="ffg-kit-plan">' + escape(plan.reason ? tr(plan.reason) : tr('Plan', {slots, before: plan.remaining, after: plan.after})) + '</p>' +
       (plan.effects.length ? '<ul>' + plan.effects.map(effect => '<li>' + escape(effectLabel(effect)) + '</li>').join('') + '</ul>' : '') +
       (workshopState(stowedKitData(stock))?.outOfService ? '<p>' + escape(tr('Broken')) + '</p>' : '') +
       (plan.requiresReview ? inputLabel(tr('Review'), '<input type="checkbox" name="reviewed" ' + checked(this.reviewed) + '>') : '') +
-      (stock ? '<p>' + escape(tr('ReadyStock', {name: stock.parent.name})) + '</p><div class="ffg-kit-detail-actions">' +
-        action('install', tr('Install'), cannotInstall) + '</div>' : '') + '</section>';
+      (stock ? '<p>' + escape(tr('ReadyStock', {name: stock.parent.name})) + '</p>' : '') +
+      (installButton ? '<div class="ffg-kit-detail-actions">' + installButton + '</div>' : '') + '</section>';
     if (stock) return summary + mounting;
 
     const list = 'ffg-kit-planets-' + escape(this.id);
@@ -448,8 +455,7 @@ class KitWorkshop extends ApplicationV2 {
       (actor ? '<p class="ffg-kit-balance">' + escape(tr('Balance', {credits: money(actor.system.stats?.credits?.value ?? 0)})) + '</p>' : '') +
       '<div class="ffg-kit-detail-actions">' +
       action('search', tr('FindSeller'), !this.canSearch) +
-      action('buy', tr('Buy'), !this.canBuy) +
-      (game.user.isGM ? action('grant', tr('GMGrant'), cannotInstall) : '') + '</div></section>';
+      action('buy', tr('Buy'), !this.canBuy) + '</div></section>';
   }
 
   change(control) {

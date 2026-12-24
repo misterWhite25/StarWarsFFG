@@ -51,3 +51,28 @@ export function renderPanelWhenActive(root, render) {
   observer.observe(tab, {attributes: true, attributeFilter: ['class']});
   void load();
 }
+
+/** Foundry drops the action ID when converting controls to context entries.
+ * Collect native and module controls once, then keep options between the groups. */
+export function* sheetHeaderButtons(sheet, controls) {
+  const options = [], system = [];
+  sheet._ffgHeaderGroups = new Map();
+  for (const control of controls) {
+    if (!control.action?.startsWith('ffg')) {
+      yield control;
+      continue;
+    }
+    const isOptions = control.action === 'ffgSheetOptions';
+    sheet._ffgHeaderGroups.set(control.label, isOptions ? 'ffg-sheet-options' : 'starwarsffg-header');
+    if (isOptions) options.push(control);
+    else system.push(control);
+  }
+  yield* options;
+  yield* system;
+}
+
+export function* sheetHeaderEntries(sheet, entries) {
+  for (const entry of entries) {
+    yield {...entry, group: sheet._ffgHeaderGroups.get(entry.label) ?? entry.group ?? 'standard-header'};
+  }
+}

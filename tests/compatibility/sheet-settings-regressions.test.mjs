@@ -50,6 +50,7 @@ for (const kind of ['actor','item']) test(`${kind} header menu collects module c
     *_headerControlButtons() {
       this.hookCalls = (this.hookCalls??0)+1;
       yield {action:'ffgSystem',label:'System '+this.hookCalls,onClick:()=>this.clicked='system'};
+      yield {action:'ffgSheetOptions',label:'Options',onClick:()=>this.clicked='options'};
       yield {action:'moduleAction',label:'Module '+this.hookCalls,onClick:()=>this.clicked='module'};
     }
     *_headerControlContextEntries() {
@@ -63,8 +64,9 @@ for (const kind of ['actor','item']) test(`${kind} header menu collects module c
   const sheet = Object.create(mod.namespace[name+'SheetFFGV2'].prototype);
   const entries = Array.from(sheet._headerControlContextEntries());
   assert.equal(sheet.hookCalls,1);
-  assert.deepEqual(entries.map(row=>row.label),['Module 1','System 1']);
-  assert.deepEqual(entries.map(row=>row.group),['standard-header','starwarsffg-header']);
+  assert.deepEqual(entries.map(row=>row.label),['Module 1','Options','System 1']);
+  assert.deepEqual(entries.map(row=>row.group),['standard-header','ffg-sheet-options','starwarsffg-header']);
   entries[0].onClick();assert.equal(sheet.clicked,'module');
-  entries[1].onClick();assert.equal(sheet.clicked,'system');
+  entries[1].onClick();assert.equal(sheet.clicked,'options');
+  entries[2].onClick();assert.equal(sheet.clicked,'system');
 });

@@ -25,7 +25,10 @@
         {{> wizardArtworkPreview src=reviewPortrait icon="fa-user"}}
       </div>
       <div class="wizard-review-profile-body">
-        <h3>{{localize "TYPES.Actor.character"}}</h3>
+        <label class="wizard-review-name">
+          <span>{{localize "SWFFG.CharacterCreator.review.CharacterName"}}</span>
+          <input type="text" name="characterName" autocomplete="off" value="{{data.selected.characterName}}" placeholder="{{reviewDefaultName}}">
+        </label>
         <dl class="wizard-review-identity">
           <div><dt>{{localize "SWFFG.CharacterCreator.review.species"}}</dt><dd>{{data.selected.species.name}}</dd></div>
           <div><dt>{{localize "SWFFG.CharacterCreator.review.career"}}</dt><dd>{{data.selected.career.name}}</dd></div>
@@ -106,14 +109,14 @@
         </article>
       {{/if}}
 
-      {{#if data.selected.motivations.length}}
+      {{#if chosenMotivations.length}}
         <article class="wizard-review-card">
           <h4><i class="fa-solid fa-compass" aria-hidden="true"></i>{{localize "SWFFG.CharacterCreator.review.motivation"}}</h4>
           <ul class="wizard-review-choices wizard-review-motivations" role="list">
-            {{#each data.selected.motivations as |motivation|}}
+            {{#each chosenMotivations as |motivation|}}
               <li>
-                <strong>{{motivation.item.name}}</strong>
-                {{#if motivation.item.system.description}}<p>{{motivation.item.system.description}}</p>{{/if}}
+                <strong>{{motivation.name}}</strong>
+                {{#if motivation.description}}<p style="text-align:justify">{{motivation.description}}</p>{{/if}}
               </li>
             {{/each}}
           </ul>

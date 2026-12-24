@@ -1,21 +1,39 @@
 <div class="ffg-starting-ranks">
-  <p>{{localize "SWFFG.Advancement.StartingRanks.Hint"}}</p>
-  <label class="form-group">
+  <label class="rank-rules">
     <span>{{localize "SWFFG.Advancement.StartingRanks.Rules"}}</span>
     <select name="rules">
       {{selectOptions rules valueAttr="value" labelAttr="label" localize=true}}
     </select>
   </label>
+  <p>{{localize "SWFFG.Advancement.StartingRanks.Hint"}}</p>
+  {{#if hasRanks}}
+    <p class="rank-warning">{{localize "SWFFG.Advancement.StartingRanks.Existing"}}</p>
+  {{/if}}
   {{#each groups}}
-    <fieldset>
-      <legend>{{name}}</legend>
-      <p data-count="{{key}}" aria-live="polite"></p>
+    <section class="rank-group" role="group" aria-label="{{name}}">
+      <header>
+        <div class="rank-title">
+          <span><i class="fa-solid {{icon}}" aria-hidden="true"></i>{{localize title}}</span>
+          <strong>{{name}}</strong>
+        </div>
+        {{#if skills.length}}
+          <span class="rank-count" aria-live="polite">
+            <span data-count="{{key}}"></span>
+            <i class="fa-solid fa-check" aria-hidden="true"></i>
+          </span>
+        {{/if}}
+      </header>
       <div class="ffg-starting-rank-options">
         {{#each skills}}
-          <label><input type="checkbox" name="{{../key}}" value="{{value}}" data-skill
-            {{#if legacy}}data-legacy="true" checked disabled{{/if}}> {{localize label}}</label>
+          <label>
+            <input type="checkbox" name="{{../key}}" value="{{value}}" data-skill
+              {{#if legacy}}data-legacy="true" checked disabled{{/if}}>
+            <span>{{localize label}}</span>
+          </label>
+        {{else}}
+          <p>{{localize "SWFFG.Advancement.StartingRanks.Empty"}}</p>
         {{/each}}
       </div>
-    </fieldset>
+    </section>
   {{/each}}
 </div>
