@@ -1,3 +1,5 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
+import {linkSystemModule} from '../load-system-module.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import test from 'node:test';
@@ -28,7 +30,7 @@ async function setup(version, report = null, user = {id: 'gm', isGM: true}, modi
     ui: {notifications: {warn() {}, error: (...args) => errors.push(args)}}
   });
   const mod = new vm.SourceTextModule(await readFile(new URL('../../modules/swffg-migration.js', import.meta.url), 'utf8'), {context});
-  await mod.link(spec => {
+  await linkSystemModule(mod, spec => {
     const exports = spec.includes('active-effects-v14') ? {ensureActiveEffectsV14: async () => report}
       : spec.includes('legacy-tree-effects') ? {migrateLegacyTreeEffects: async () => {}}
       : spec.includes('data-operators') ? {deleteDataField() {}} : {default: spec.includes('modifiers') ? modifiers : {}};
@@ -44,7 +46,7 @@ for (const version of ['0.0.1', '2.3.0', '', '1.907']) {
   test(`world ${version || 'new'} updates to Tonio without unsupported prompt or obsolete conversions`, async () => {
     const run = await setup(version);
     await run.update();
-    assert.deepEqual(run.saved, [['starwarsffg', 'systemMigrationVersion', '0.0.2']]);
+    assert.deepEqual(run.saved, [[SYSTEM_ID, 'systemMigrationVersion', '0.0.2']]);
     assert.equal(run.messages.length, 1);
   });
 }
@@ -138,9 +140,9 @@ test('legacy migration waits for XP writes and retries a rejected or vetoed hist
 function oldCampaign(failure) {
   const base = {characteristics: {Brawn: {value: 2}}, skills: {Vigilance: {rank: 1}},
     stats: {soak: {value: 2}, wounds: {max: 8}, defence: {melee: 0, ranged: 0}, encumbrance: {max: 6}}};
-  const itemSource = id => ({id, flags: {starwarsffg: {}}, effects: [], attempts: 0});
+  const itemSource = id => ({id, flags: {[SYSTEM_ID]: {}}, effects: [], attempts: 0});
   const actors = ['first', 'second'].map(id => ({
-    id, flags: {starwarsffg: {xpLog: [legacyPurchase]}}, system: structuredClone(base),
+    id, flags: {[SYSTEM_ID]: {xpLog: [legacyPurchase]}}, system: structuredClone(base),
     gear: itemSource(id + '-gear'), statWrites: 0,
   }));
   const world = itemSource('world');
@@ -256,7 +258,7 @@ for (const failure of ['world-item', 'owned-effect-saved', 'stat-saved']) {
       assert.equal(actor.system.skills.Vigilance.rank, 0);
       assert.equal(actor.system.characteristics.Brawn.value, 1);
       assert.equal(actor.system.stats.encumbrance.max, 6);
-      assert.equal(actor.flags.starwarsffg.xpLog[0].action, 'purchased');
+      assert.equal(actor.flags[SYSTEM_ID].xpLog[0].action, 'purchased');
     }
     assert.deepEqual(campaign.world.effects, ['inherent', 'modifier']);
     const after = structuredClone(campaign.actors);

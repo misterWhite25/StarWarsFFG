@@ -1,3 +1,5 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
+import {linkSystemModule} from '../load-system-module.mjs';
 import {linkWithSystemLocalization} from '../load-system-module.mjs';
 import {loadActorModule,loadSystemModule} from '../load-system-module.mjs';
 import assert from 'node:assert/strict';
@@ -30,13 +32,13 @@ test('minions fall only above each threshold and incomplete groups stay finite',
 test('skill and situational setback removals add together',async()=>{
  const actor={system:{skills:{Pilot:{rank:2,characteristic:'Agility',remsetback:1}},characteristics:{Agility:{value:3}}}};
  const context=vm.createContext({game:{actors:{get:()=>actor},i18n:{localize:s=>s}},CONFIG:{logger:{debug(){}},FFG:{skills:{Pilot:{label:'Pilot'}}}}});
- const core=new vm.SourceTextModule(await read('helpers/pilotage-core.js'),{context});await core.link(()=>{});await core.evaluate();
- const vitality=new vm.SourceTextModule(await read('helpers/pilotage-vitality.js'),{context});await vitality.link(()=>{});await vitality.evaluate();
- const pilotage=new vm.SourceTextModule(await read('helpers/pilotage-mj.js'),{context});await pilotage.link(spec=>spec.includes('pilotage-assets')||spec.includes('pilotage-tabs')?new vm.SyntheticModule([spec.includes('pilotage-assets')?'setupPilotageAssets':'setupPilotageTabs'],function(){this.setExport(spec.includes('pilotage-assets')?'setupPilotageAssets':'setupPilotageTabs',()=>{});},{context}):spec.includes('vitality')?vitality:core);await pilotage.evaluate();
- const gm=new vm.SourceTextModule(await read('helpers/gm-difficulty.js'),{context});await gm.link(()=>pilotage);await gm.evaluate();
- const removal=new vm.SourceTextModule(await read('helpers/setback-removal.mjs'),{context});await removal.link(()=>{});await removal.evaluate();
- const pool=new vm.SourceTextModule(await read('dice/pool.js'),{context});await pool.link(spec=>spec.includes('setback-removal')?removal:gm);await pool.evaluate();
- const selection=new vm.SourceTextModule(await read('helpers/weapon-selection.js'),{context});await selection.link(()=>{});await selection.evaluate();
+ const core=new vm.SourceTextModule(await read('helpers/pilotage-core.js'),{context});await linkSystemModule(core, ()=>{});await core.evaluate();
+ const vitality=new vm.SourceTextModule(await read('helpers/pilotage-vitality.js'),{context});await linkSystemModule(vitality, ()=>{});await vitality.evaluate();
+ const pilotage=new vm.SourceTextModule(await read('helpers/pilotage-mj.js'),{context});await linkSystemModule(pilotage, spec=>spec.includes('pilotage-assets')||spec.includes('pilotage-tabs')?new vm.SyntheticModule([spec.includes('pilotage-assets')?'setupPilotageAssets':'setupPilotageTabs'],function(){this.setExport(spec.includes('pilotage-assets')?'setupPilotageAssets':'setupPilotageTabs',()=>{});},{context}):spec.includes('vitality')?vitality:core);await pilotage.evaluate();
+ const gm=new vm.SourceTextModule(await read('helpers/gm-difficulty.js'),{context});await linkSystemModule(gm, ()=>pilotage);await gm.evaluate();
+ const removal=new vm.SourceTextModule(await read('helpers/setback-removal.mjs'),{context});await linkSystemModule(removal, ()=>{});await removal.evaluate();
+ const pool=new vm.SourceTextModule(await read('dice/pool.js'),{context});await linkSystemModule(pool, spec=>spec.includes('setback-removal')?removal:gm);await pool.evaluate();
+ const selection=new vm.SourceTextModule(await read('helpers/weapon-selection.js'),{context});await linkSystemModule(selection, ()=>{});await selection.evaluate();
  const targetStart=await loadSystemModule('helpers/roll-target-start.mjs',context),groups=await loadSystemModule('helpers/vehicle-minion-group.mjs',context);
  const crew=new vm.SyntheticModule(['resolveCrewActor','integratedCrewVehicle','integratedCrewGroupSignature'],function(){this.setExport('resolveCrewActor',id=>context.game.actors.get(id));this.setExport('integratedCrewVehicle',()=>null);this.setExport('integratedCrewGroupSignature',()=>null);},{context});
  const superior=await loadSystemModule('helpers/superior-kit.mjs',context);
@@ -61,7 +63,7 @@ test('skill sources ignore removed skills and disabled effects and preserve impo
   ];
   actor.items = [
     {name:'Tool', type:'gear', getEmbeddedCollection:() => [{system:changes('customSkill.boost')}]},
-    {flags:{starwarsffg:{inventoryLocation:'possession'}}, getEmbeddedCollection:assert.fail},
+    {flags:{[SYSTEM_ID]:{inventoryLocation:'possession'}}, getEmbeddedCollection:assert.fail},
   ];
   actor._prepareSources(actor);
   assert.deepEqual(Array.from(actor.system.skills.Astrogation.ranksource, s => s.type), ['XP Purchase']);
@@ -82,7 +84,7 @@ test('encumbrance is calculated once when either automatic stats or the global s
   let passes;
   actor._calculateDerivedValues = () => {passes++;};
   for (const automatic of [false, true]) {
-    actor.flags = {starwarsffg:{automaticStats:{enabled:automatic}}};
+    actor.flags = {[SYSTEM_ID]:{automaticStats:{enabled:automatic}}};
     for (globalEnabled of [false, true]) {
       passes = 0;
       actor.prepareDerivedData();

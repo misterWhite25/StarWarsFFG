@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import vm from 'node:vm';
@@ -22,7 +23,7 @@ async function fixture() {
 
 function vehicle(crew = [], definitions) {
   const flags = {crew, crewRoleDefinitions: definitions};
-  return {type: 'vehicle', uuid: 'Actor.test-crew', items: [], getFlag: (_scope, key) => flags[key], flags: {starwarsffg: flags}};
+  return {type: 'vehicle', uuid: 'Actor.test-crew', items: [], getFlag: (_scope, key) => flags[key], flags: {[SYSTEM_ID]: flags}};
 }
 
 test('standard stations work without the former global crew settings', async () => {
@@ -92,26 +93,26 @@ test('array-shaped legacy per-vehicle definitions are still readable', async () 
 test('migration snapshots old mechanics on world and unlinked vehicle actors without changing assignments', async () => {
   const makeActor = (uuid, crew) => {
     const actor = vehicle(crew);actor.uuid = uuid;
-    actor.setFlag = async (_scope,key,value) => {actor.flags.starwarsffg[key] = value;};
+    actor.setFlag = async (_scope,key,value) => {actor.flags[SYSTEM_ID][key] = value;};
     return actor;
   };
   const world = makeActor('Actor.ship', [{actor_id:'pilot',role:'Pilote',link:'Pilot link'},{actor_id:'captain',role:'Coordination du capitaine'}]);
   const synthetic = makeActor('Scene.scene.Token.ship.Actor.ship', [{actor_id:'tech',role:'Technicien de bord',weapon_id:'weapon-old'}]);synthetic.isToken = true;
   const tokenFlags = {}, token = {uuid:'Scene.scene.Token.ship',actorLink:false,actor:synthetic,getFlag:(_s,key)=>tokenFlags[key],setFlag:async(_s,key,value)=>{tokenFlags[key]=value;}};
-  const worldBefore = JSON.stringify(world.flags.starwarsffg.crew), syntheticBefore = JSON.stringify(synthetic.flags.starwarsffg.crew), reads = [];
+  const worldBefore = JSON.stringify(world.flags[SYSTEM_ID].crew), syntheticBefore = JSON.stringify(synthetic.flags[SYSTEM_ID].crew), reads = [];
   const old = {
-    'starwarsffg.arrayCrewRoles': [{role_name:'Pilote',role_skill:'Piloting: Space',use_handling:true,use_weapons:false},{role_name:'Technicien de bord',role_skill:'Mécanique',use_handling:true,use_weapons:false},{role_name:'Poste inutilisé',role_skill:'Computers'}],
-    'starwarsffg.initiativeCrewRole': {role_name:'Coordination du capitaine'},
+    [`${SYSTEM_ID}.arrayCrewRoles`]: [{role_name:'Pilote',role_skill:'Piloting: Space',use_handling:true,use_weapons:false},{role_name:'Technicien de bord',role_skill:'Mécanique',use_handling:true,use_weapons:false},{role_name:'Poste inutilisé',role_skill:'Computers'}],
+    [`${SYSTEM_ID}.initiativeCrewRole`]: {role_name:'Coordination du capitaine'},
   };
   const context = vm.createContext({console,game:{user:{id:'gm',isGM:true},users:{activeGM:{id:'gm'}},actors:[world],scenes:[{tokens:[token]}],settings:{storage:new Map([['world',{getSetting:key=>{reads.push(key);return {_source:{value:JSON.stringify(old[key])}};}}]])}}});
   const api = (await loadSystemModule('helpers/crew-role-migration.mjs', context)).namespace;
   const first = await api.migrateCrewRoleDefinitions();assert.equal(first.migrated,2);assert.equal(first.failures.length,0);
-  assert.equal(JSON.stringify(world.flags.starwarsffg.crew),worldBefore);assert.equal(JSON.stringify(synthetic.flags.starwarsffg.crew),syntheticBefore);
-  const worldDefs=world.flags.starwarsffg.crewRoleDefinitions,tokenDefs=synthetic.flags.starwarsffg.crewRoleDefinitions;
+  assert.equal(JSON.stringify(world.flags[SYSTEM_ID].crew),worldBefore);assert.equal(JSON.stringify(synthetic.flags[SYSTEM_ID].crew),syntheticBefore);
+  const worldDefs=world.flags[SYSTEM_ID].crewRoleDefinitions,tokenDefs=synthetic.flags[SYSTEM_ID].crewRoleDefinitions;
   assert.equal(worldDefs.version,1);assert.equal(worldDefs.roles.find(role=>role.role_name==='Pilote').use_handling,true);assert.equal(worldDefs.roles.find(role=>role.role_name==='Coordination du capitaine').kind,'initiative');
   assert.equal(tokenDefs.roles[0].role_skill,'Mechanics');assert.ok(!worldDefs.roles.some(role=>role.role_name==='Poste inutilisé'));
-  const snapshot=JSON.stringify([worldDefs,tokenDefs,tokenFlags]);assert.equal((await api.migrateCrewRoleDefinitions()).migrated,0);assert.equal(JSON.stringify([world.flags.starwarsffg.crewRoleDefinitions,synthetic.flags.starwarsffg.crewRoleDefinitions,tokenFlags]),snapshot);
-  assert.ok(reads.includes('starwarsffg.arrayCrewRoles'));assert.ok(reads.includes('starwarsffg.initiativeCrewRole'));
+  const snapshot=JSON.stringify([worldDefs,tokenDefs,tokenFlags]);assert.equal((await api.migrateCrewRoleDefinitions()).migrated,0);assert.equal(JSON.stringify([world.flags[SYSTEM_ID].crewRoleDefinitions,synthetic.flags[SYSTEM_ID].crewRoleDefinitions,tokenFlags]),snapshot);
+  assert.ok(reads.includes(`${SYSTEM_ID}.arrayCrewRoles`));assert.ok(reads.includes(`${SYSTEM_ID}.initiativeCrewRole`));
 });
 
 test('compatibility migration does not write when the current user is not the primary GM', async () => {

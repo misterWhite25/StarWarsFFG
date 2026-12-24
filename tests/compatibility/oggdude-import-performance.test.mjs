@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -52,7 +53,7 @@ test('OggDude specialization imports singleton XML nodes and resolves repeated t
     $: () => bar, JXON: {xmlToJs: value => value},
     CONFIG: {temporary: {skills: {BRAWL: 'Brawl'}}, logger: {error: (...args) => errors.push(args)}},
     game: {items: [{flags: {}}, {
-      name: 'Parry', _id: 'personal', flags: {starwarsffg: {ffgimportid: 'PARRY'}},
+      name: 'Parry', _id: 'personal', flags: {[SYSTEM_ID]: {ffgimportid: 'PARRY'}},
       system: {activation: {value: 'passive'}},
     }]},
   });

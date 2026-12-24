@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {localizeSystem, localizedSystemError} from "../helpers/system-localization.mjs";
 import {createSharedWindowSession} from "../helpers/shared-window-session.mjs";
 
@@ -9,7 +10,7 @@ export function registerSharing({show, hide, refresh, report}) {
   let session, started, visible = false, displayedSession = null;
   let preserveEpoch = null, transitionEpoch = null;
   let dismissedSession=null;
-  const dismissalKey=()=>"starwarsffg.spaceCombatDismissed."+game.world.id+"."+game.user.id;
+  const dismissalKey=()=>`${SYSTEM_ID}.spaceCombatDismissed.`+game.world.id+"."+game.user.id;
   function clearDismissal(){dismissedSession=null;sessionStorage.removeItem(dismissalKey());}
   let modeWork = Promise.resolve(), uiWork = Promise.resolve();
   const mode = () => game.settings.get(game.system.id, SETTING) ?? DEFAULT_MODE;

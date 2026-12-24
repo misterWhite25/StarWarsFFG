@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 export const SHIP_ICONS = Object.freeze([
   ['yt-1300', 'YT-1300'], ['yt-2400', 'YT-2400'], ['ghtroc-720', 'Ghtroc 720'],
   ['vcx-100', 'VCX-100'], ['hwk-290', 'HWK-290'], ['x-wing', 'X-wing'],
@@ -6,7 +7,7 @@ export const SHIP_ICONS = Object.freeze([
   ['imperial-class-i', 'SWFFG.UI.Vehicle.ImperialClassICruiser']
 ].map(([id, label]) => Object.freeze({id, get label(){return label.startsWith('SWFFG.')?game.i18n.localize(label):label;}})));
 const choices = [{id:'default', get label(){return game.i18n.localize("SWFFG.UI.Vehicle.GenericIcon");}}, ...SHIP_ICONS];
-const selected = ship => choices.find(choice => choice.id === ship.getFlag('starwarsffg', 'vehicleDeck')?.icon) ?? choices[0];
+const selected = ship => choices.find(choice => choice.id === ship.getFlag(SYSTEM_ID, 'vehicleDeck')?.icon) ?? choices[0];
 const image = id => new URL('../../images/ship-icons/'+id+'.svg', import.meta.url).href;
 
 function glyph(choice) {
@@ -46,7 +47,7 @@ function drawPicker(app) {
       if (!ship.isOwner || !app.isEditable) return;
       for (const option of grid.querySelectorAll('button')) option.disabled = true;
       let saved=false;
-      try { await ship.setFlag('starwarsffg', 'vehicleDeck.icon', choice.id); saved=true; }
+      try { await ship.setFlag(SYSTEM_ID, 'vehicleDeck.icon', choice.id); saved=true; }
       catch (error) { ui.notifications.warn(error.message); }
       finally { if(saved && app.onIconSaved)app.onIconSaved();else drawPicker(app); }
     });

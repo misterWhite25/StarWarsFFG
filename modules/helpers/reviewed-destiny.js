@@ -1,4 +1,4 @@
-const scope = "starwarsffg";
+import { SYSTEM_ID as scope } from "../system-id.mjs";
 let tail = Promise.resolve();
 
 function serial(work) {

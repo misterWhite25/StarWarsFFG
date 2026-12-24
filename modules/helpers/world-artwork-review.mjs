@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {compendiumIndexLoader} from './compendium-index-loader.mjs';
 import {localizeSystem} from './system-localization.mjs';
 
@@ -8,7 +9,7 @@ const sourcePattern = /^Compendium\.([^.]+\.[^.]+)\.(?:(Actor|Item)\.)?([^.]+)$/
 const normalize = value => String(value ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
 export function artworkSource(document) {
-  const sources = [document._stats?.compendiumSource, document.flags?.core?.sourceId, document.flags?.starwarsffg?.ffgUuid];
+  const sources = [document._stats?.compendiumSource, document.flags?.core?.sourceId, document.flags?.[SYSTEM_ID]?.ffgUuid];
   for (const uuid of sources) {
     const match = typeof uuid === 'string' && uuid.match(sourcePattern);
     if (!match) continue;

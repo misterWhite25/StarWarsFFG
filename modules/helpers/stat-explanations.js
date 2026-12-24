@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {
   calculateStats, calculationText, readStat, statChange, statChangeOrder, statFields, statNumber,
 } from './automatic-stats.js';
@@ -15,7 +16,7 @@ export function explainStats(actor, i18n=globalThis.game?.i18n) {
   const operationLabels={add:text("OperationAdd"),multiply:text("OperationMultiply"),upgrade:text("OperationUpgrade"),downgrade:text("OperationDowngrade"),override:text("OperationOverride"),base:text("Base"),"+":text("OperationAdd"),"=":text("OperationLimit")};
   const rows = fields.map(([path,label,id])=>({path,label:text(label),id,total:readStat(actor.system,path),
     base:readStat(actor._source?.system,path),sources:[],notes:[]}));
-  const auto = actor.flags?.starwarsffg?.automaticStats?.enabled ? calculateStats(actor, undefined, i18n) : null;
+  const auto = actor.flags?.[SYSTEM_ID]?.automaticStats?.enabled ? calculateStats(actor, undefined, i18n) : null;
   const calculatedRows = new Map(auto?.errors.length === 0 ? auto.rows.map(row => [row.id, row]) : []);
   // Automatic rows already have an effect breakdown. Only collect manual changes for the rest.
   const changes = new Map(rows.filter(row => !calculatedRows.has(row.id)).map(row => ['system.' + row.path, []]));

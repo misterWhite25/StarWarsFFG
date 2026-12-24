@@ -7,7 +7,7 @@
   </header>
 
   {{!-- Sheet Tab Navigation --}}
-    {{> "systems/starwarsffg/templates/parts/shared/ffg-tabs.html" displayLimited=true limited=limited items=(array
+    {{> (ffgTemplate "parts/shared/ffg-tabs.html") displayLimited=true limited=limited items=(array
       (object tab="talents" label="SWFFG.TabTalents" icon="fab fa-superpowers" cls=classType)
       (object tab="overview" label="SWFFG.Tree.Overview" icon="fas fa-book-open" cls=classType)
       (object tab="skills" label="SWFFG.TabClassSkills" icon="fas fa-cog" cls=classType)
@@ -17,9 +17,9 @@
   <section class="sheet-body">
     {{!-- Talent Tab --}}
     <div class="tab" data-group="primary" data-tab="talents">
-      {{> "systems/starwarsffg/templates/parts/shared/ffg-specialization-tree.html"}}
+      {{> (ffgTemplate "parts/shared/ffg-specialization-tree.html")}}
       <div class="hidden-content">
-        {{> "systems/starwarsffg/templates/parts/shared/ffg-modifiers.html"}}
+        {{> (ffgTemplate "parts/shared/ffg-modifiers.html")}}
       </div>
     </div>
     <div class="tab ffg-book-overview" data-group="primary" data-tab="overview">
@@ -61,7 +61,7 @@
     </div>
 
     <div class="tab sources" data-group="primary" data-tab="sources">
-      {{> "systems/starwarsffg/templates/parts/shared/ffg-sheet-metadata.html" data=data showLongDescription=true}}
+      {{> (ffgTemplate "parts/shared/ffg-sheet-metadata.html") data=data showLongDescription=true}}
     </div>
   </section>
 </form>

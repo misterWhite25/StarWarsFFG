@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {duplicateSuperiorKit} from './superior-kit.mjs';
 import ItemHelpers from './item-helpers.js';
 
@@ -23,9 +24,9 @@ export async function applyItemAttachment(target, source, {applyOptionalMods = t
   let ranked = false;
   if (type === 'itemmodifier') {
     if (Number.parseInt(system.rank, 10) === 0) system.rank = 1;
-    const sourceId = attachment.flags?.starwarsffg?.ffgimportid;
+    const sourceId = attachment.flags?.[SYSTEM_ID]?.ffgimportid;
     const match = items.find(item => item?.name === attachment.name
-      || (sourceId && item?.flags?.starwarsffg?.ffgimportid === sourceId));
+      || (sourceId && item?.flags?.[SYSTEM_ID]?.ffgimportid === sourceId));
     if (match && target.type !== 'itemattachment') {
       ranked = true;
       match.system.rank = String(Number.parseInt(match.system.rank, 10) + Number.parseInt(system.rank, 10));

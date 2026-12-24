@@ -29,18 +29,18 @@ test("the Foundry language setting applies to system screens and content", async
     }
     await expect(page.locator("[data-open-space-combat]")).toHaveAttribute("aria-label", expected.space);
     expect(await page.evaluate(async () => {
-      const {ACTIONS} = await import("/systems/starwarsffg/modules/space-combat/combat-rules.mjs");
+      const {ACTIONS} = await import(`/systems/${game.system.id}/modules/space-combat/combat-rules.mjs`);
       return [game.settings.get("core", "language"), game.i18n.localize("SWFFG.UI.SpaceCombat.NoDestination"),
         ACTIONS.find(action => action.id === "attack").label];
     })).toEqual([language, expected.instructions, expected.attack]);
     const reference = await page.evaluate(async lang => {
       const journal = await JournalEntry.create({
         name: "Combat and healing tables",
-        flags: {starwarsffg: {language: lang === "fr" ? "en" : "fr", referenceTables: true}},
+        flags: {[game.system.id]: {language: lang === "fr" ? "en" : "fr", referenceTables: true}},
         pages: [{type:"text", name:"6-1 · Wrong language", text:{content:"<p>Wrong language</p>"}}],
       });
       try {
-        const {skillReferenceHTML} = await import("/systems/starwarsffg/modules/helpers/skill-information-ui.js");
+        const {skillReferenceHTML} = await import(`/systems/${game.system.id}/modules/helpers/skill-information-ui.js`);
         return await skillReferenceHTML({key:"Ranged: Light",label:"Ranged: Light"}, {scale:"personal",includeCombatSpending:false});
       } finally {
         await journal.delete();
@@ -64,7 +64,7 @@ test("the Foundry language setting applies to system screens and content", async
       }, actorId);
     }
     await page.evaluate(async () => {
-      const {chooseVehicleMode} = await import("/systems/starwarsffg/modules/helpers/npc-vehicle-ui.mjs");
+      const {chooseVehicleMode} = await import(`/systems/${game.system.id}/modules/helpers/npc-vehicle-ui.mjs`);
       void chooseVehicleMode();
     });
     const vehicle = page.locator(".ffg-vehicle-mode");

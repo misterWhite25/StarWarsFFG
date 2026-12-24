@@ -7,7 +7,7 @@ test('Stripped Down updates the weapon and carried load until removed', async ({
   const pack = 'swffg-compendium-bilingual-steelers-equipment.en-items';
   test.skip(!await page.evaluate(id => game.packs.has(id), pack), 'Requires the bilingual equipment pack');
   const results = await page.evaluate(async id => {
-    const {installEquipmentKit} = await import('/systems/starwarsffg/modules/helpers/kit-workshop.js');
+    const {installEquipmentKit} = await import(`/systems/${game.system.id}/modules/helpers/kit-workshop.js`);
     const kit = await game.packs.get(id).getDocument('378d8455fdb09af1');
     const actor = await Actor.create({type: 'character', name: 'Stripped Down QA'}, {renderSheet: false});
     try {

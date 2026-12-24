@@ -1,7 +1,7 @@
+import { SYSTEM_ID as scope, SYSTEM_PATH } from "../system-id.mjs";
 import {formatQuantity} from './system-localization.mjs';
 import {collectMalfunctions,malfunctionModifier,repairQuote,buildMalfunction,instantMalfunctionUpdates,vehicleMalfunctionEffects,malfunctionNavigation,ruleFor} from './vehicle-malfunction-engine.js';
 export {malfunctionModifier,vehicleMalfunctionEffects,malfunctionNavigation};
-const scope = 'starwarsffg';
 const flag = 'vehicleMalfunctions';
 const voyageScope = 'swffg-compendium-bilingual-steelers-core_rule';
 const tableUuid = 'Compendium.' + voyageScope + '.en-tables-steelers.RollTable.0a15c1b507abd55d';
@@ -176,7 +176,7 @@ export async function prepareVehicleMalfunctions(actor) {
 }
 
 export async function renderVehicleMalfunctions(sheet) {
-  return foundry.applications.handlebars.renderTemplate('systems/starwarsffg/templates/parts/actor/ffg-vehicle-malfunctions.html', {
+  return foundry.applications.handlebars.renderTemplate(`${SYSTEM_PATH}/templates/parts/actor/ffg-vehicle-malfunctions.html`, {
     vehicleMalfunctions: await prepareVehicleMalfunctions(sheet.actor),
     canEditVehicle: sheet.isEditable && sheet.actor.isOwner,
   });

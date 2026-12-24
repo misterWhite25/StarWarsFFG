@@ -1,7 +1,7 @@
+import { SYSTEM_ID as SYSTEM, SYSTEM_PATH } from "../system-id.mjs";
 import {registerGMHotbar} from "./gm-hotbar-page.mjs";
 import {showCombatReference} from "./combat-quick-reference.mjs";
 
-const SYSTEM = "starwarsffg";
 const t = key => game.i18n.localize("SWFFG.GMToolbar." + key);
 const defaults = {activePage:"native"};
 const references = {
@@ -71,11 +71,11 @@ async function openReference(key) {
 const fixedSlots=Object.freeze(['injury','vehicle','combat','personal-turn','space-turn','','','','','']);
 export function gmToolbarSlots(){return [...fixedSlots];}
 const builtins={
-  'personal-turn':{label:"SWFFG.UI.Interface.PersonalCombatTurn",img:'systems/starwarsffg/images/table-icons/combat-turn.svg'},
-  'space-turn':{label:"SWFFG.UI.Interface.VehicleCombatTurn",img:'systems/starwarsffg/images/table-icons/space-turn.svg'},
-  injury:{key:'injury',img:'systems/starwarsffg/images/table-icons/critical-injuries.svg'},
-  vehicle:{key:'vehicle',img:'systems/starwarsffg/images/table-icons/critical-ship.svg'},
-  combat:{key:'CombatAndCare',img:'systems/starwarsffg/images/table-icons/rules-book.svg'}
+  'personal-turn':{label:"SWFFG.UI.Interface.PersonalCombatTurn",img:`${SYSTEM_PATH}/images/table-icons/combat-turn.svg`},
+  'space-turn':{label:"SWFFG.UI.Interface.VehicleCombatTurn",img:`${SYSTEM_PATH}/images/table-icons/space-turn.svg`},
+  injury:{key:'injury',img:`${SYSTEM_PATH}/images/table-icons/critical-injuries.svg`},
+  vehicle:{key:'vehicle',img:`${SYSTEM_PATH}/images/table-icons/critical-ship.svg`},
+  combat:{key:'CombatAndCare',img:`${SYSTEM_PATH}/images/table-icons/rules-book.svg`}
 };
 async function describeShortcut(value){
   const entry=builtins[value];

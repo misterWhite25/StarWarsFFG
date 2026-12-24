@@ -1,9 +1,10 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {vehicleMinionGroup,vehicleMinionCriticalChange} from './vehicle-minion-group.mjs';
 import { chooseTokenTarget } from './token-target-picker.js';
 import { talentRank } from './roll-talents.js';
 import { captureCriticalTarget, locateCriticalTarget, criticalItemForUndo } from './critical-target.js';
 
-const scope='starwarsffg', key='combatActions';
+const scope=SYSTEM_ID, key='combatActions';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const number=value=>Number.isFinite(Number(value))?Number(value):0;
 const getState=message=>foundry.utils.deepClone(message.getFlag(scope,key)??{entries:[]});
@@ -20,17 +21,17 @@ export function criticalModifiers(actor,attacker,item,activations=1,extra=0,useL
   const lethal=vehicle||!useLethal?0:10*talentRank(attacker,['Lethal Blows','Coup mortel','Coups mortels']);
   const durable=vehicle?0:-10*talentRank(actor,['Durable','Dur au Mal']);
   const additional=Math.max(0,activations-1)*10;
-  const hunt=item?.flags?.starwarsffg?.hunterCritical,hunter=!vehicle&&hunt&&typeof actor.uuid==='string'&&hunt.targetUuid===actor.uuid?Math.max(0,number(hunt.amount)):0;
+  const hunt=item?.flags?.[SYSTEM_ID]?.hunterCritical,hunter=!vehicle&&hunt&&typeof actor.uuid==='string'&&hunt.targetUuid===actor.uuid?Math.max(0,number(hunt.amount)):0;
   return {previous,vicious,lethal,durable,additional,extra,...(hunter?{hunter}:{}),total:previous+vicious+lethal+durable+additional+extra+hunter};
 }
 
 export function criticalItemData(result,total,origin) {
   const data=result.toObject?result.toObject():result;
-  const severity=number(result.getFlag?.(scope,'severity')??data.flags?.starwarsffg?.severity??data.flags?.['swffg-reference-tables-fr']?.severity);
+  const severity=number(result.getFlag?.(scope,'severity')??data.flags?.[SYSTEM_ID]?.severity??data.flags?.['swffg-reference-tables-fr']?.severity);
   if(!data.name||!Number.isInteger(severity)||severity<1||severity>4) throw Error(game.i18n.localize("SWFFG.UI.Medical.CriticalActions.ThisTableResultHasNoValidNameAnd"));
   return {name:data.name,type:origin.kind==='vehicle'?'criticaldamage':'criticalinjury',img:data.img||'icons/svg/blood.svg',
     system:{description:data.description??data.text??'',min:number(data.range?.[0]),max:number(data.range?.[1]),severity},
-    flags:{starwarsffg:{criticalOrigin:{...origin,total}}}};
+    flags:{[SYSTEM_ID]:{criticalOrigin:{...origin,total}}}};
 }
 
 async function tablesFor(kind) {
@@ -41,9 +42,9 @@ async function tablesFor(kind) {
   }
   for(const pack of game.packs) {
     if(pack.documentName!=='RollTable'||pack.visible===false)continue;
-    const index=await pack.getIndex({fields:['flags.starwarsffg']});
+    const index=await pack.getIndex({fields:[`flags.${SYSTEM_ID}`]});
     for(const table of index) {
-      const flags=table.flags?.starwarsffg;
+      const flags=table.flags?.[SYSTEM_ID];
       if(flags?.criticalTable===true&&(flags.criticalKind??'character')===kind)
         options.push({uuid:`Compendium.${pack.collection}.RollTable.${table._id}`,name:table.name,language:flags.language});
     }
@@ -163,7 +164,7 @@ export async function applyRolledCritical(message,ids,resolution) {
   const entries=groupEntries(message,ids);
   if(entries[0].criticalResolution?.status==='applied')return entries[0].criticalResolution;
   let applied={...resolution,status:'applied'};
-  if(!resolution.minion&&unstoppablePreventsCritical(actor,resolution.data?.flags?.starwarsffg?.criticalOrigin?.total)){
+  if(!resolution.minion&&unstoppablePreventsCritical(actor,resolution.data?.flags?.[SYSTEM_ID]?.criticalOrigin?.total)){
     applied={...applied,negated:true,summary:game.i18n.localize("SWFFG.UI.Medical.CriticalActions.UnstoppablePrevented")};await setResolution(message,ids,applied);return applied;
   }
 
@@ -176,7 +177,7 @@ export async function applyRolledCritical(message,ids,resolution) {
     }
   } else {
     await locateCriticalTarget(resolution.targetIdentity,fromUuid);
-    const origin=resolution.data.flags.starwarsffg.criticalOrigin;
+    const origin=resolution.data.flags[SYSTEM_ID].criticalOrigin;
     let injury=actor.items.contents.find(item=>item.getFlag?.(scope,'criticalOrigin')?.message===origin.message&&item.getFlag?.(scope,'criticalOrigin')?.group===origin.group);
     if(!injury) [injury]=await actor.createEmbeddedDocuments('Item',[resolution.data]);
     applied.itemId=injury.id;

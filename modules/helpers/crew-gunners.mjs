@@ -1,6 +1,7 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {assignCrewRoles} from './crew-assignments.mjs';
 export const isGunner=role=>['gunner','artilleur'].includes(String(role??'').trim().toLowerCase());
-export const gunnerWeapons=items=>Array.from(items??[]).filter(w=>w.type==='shipweapon'&&w.flags?.starwarsffg?.weaponCrew?.gunner===true);
+export const gunnerWeapons=items=>Array.from(items??[]).filter(w=>w.type==='shipweapon'&&w.flags?.[SYSTEM_ID]?.weaponCrew?.gunner===true);
 const id=w=>w.id??w._id;
 const tr=k=>game.i18n.localize(`SWFFG.Crew.WeaponAssignment.${k}`);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -22,7 +23,7 @@ export function bindGunners(crew,items){
   return result;
 }
 export function vehicleCrew(vehicle) {
-  return bindGunners(vehicle.getFlag('starwarsffg', 'crew') ?? [], vehicle.items);
+  return bindGunners(vehicle.getFlag(SYSTEM_ID, 'crew') ?? [], vehicle.items);
 }
 
 async function chooseReplacement(choices,{targeted=false}={}){
@@ -43,11 +44,11 @@ export async function assignArmedCrew(vehicle,current,member,roles,link,{choose=
     const occupied=next.some(e=>isGunner(e.role)&&e.actor_id!==member.id&&e.weapon_id===weaponId);
     if(!occupied){own.weapon_id=weaponId;return next;}
   }
-  const snapshot=JSON.stringify(vehicle.getFlag('starwarsffg','crew')??[]),weaponSnapshot=weapons.map(id).join('|');
+  const snapshot=JSON.stringify(vehicle.getFlag(SYSTEM_ID,'crew')??[]),weaponSnapshot=weapons.map(id).join('|');
   const choices=weapons.filter(w=>!weaponId||id(w)===weaponId).map(w=>({weaponId:id(w),weaponName:w.name,occupantName:next.find(e=>isGunner(e.role)&&e.weapon_id===id(w))?.actor_name??''}));
   const selected=await choose(choices,{targeted:Boolean(weaponId)});
   if(!selected)return null;
-  if(JSON.stringify(vehicle.getFlag('starwarsffg','crew')??[])!==snapshot||gunnerWeapons(vehicle.items).map(id).join('|')!==weaponSnapshot){notify('Stale');return null;}
+  if(JSON.stringify(vehicle.getFlag(SYSTEM_ID,'crew')??[])!==snapshot||gunnerWeapons(vehicle.items).map(id).join('|')!==weaponSnapshot){notify('Stale');return null;}
   if(!choices.some(c=>c.weaponId===selected)){notify('Stale');return null;}
   next=next.filter(e=>!isGunner(e.role)||e.weapon_id!==selected||e.actor_id===member.id);
   next.find(e=>e.actor_id===member.id&&isGunner(e.role)).weapon_id=selected;

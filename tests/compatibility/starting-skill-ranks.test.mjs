@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
 import assert from 'node:assert/strict';
 import {loadSystemModule} from '../load-system-module.mjs';
 import test from 'node:test';
@@ -38,8 +39,8 @@ test('career and specialization may each contribute one rank, and saving records
   assert.equal(changes['system.skills.A.rank'], 2);
   assert.equal(changes['system.skills.B.rank'], 2);
   assert.equal(changes['system.skills.C.rank'], 1);
-  assert.deepEqual(Array.from(changes['flags.starwarsffg.startingSkillRanks'].career), ['A','B','C']);
-  assert.deepEqual(Array.from(changes['flags.starwarsffg.startingSkillRanks'].specialization), ['A','B']);
+  assert.deepEqual(Array.from(changes[`flags.${SYSTEM_ID}.startingSkillRanks`].career), ['A','B','C']);
+  assert.deepEqual(Array.from(changes[`flags.${SYSTEM_ID}.startingSkillRanks`].specialization), ['A','B']);
 });
 
 test('starting ranks respect the creation cap and a previous award is counted once', () => {
@@ -49,7 +50,7 @@ test('starting ranks respect the creation cap and a previous award is counted on
   old._source.system.skills.A.rank = 0;
   const changes = startingRankUpdates(old, 'fad', {career:['B','C'], specialization:['A','G']});
   assert.equal(changes['system.skills.A.rank'], 1);
-  assert.deepEqual(Array.from(changes['flags.starwarsffg.startingSkillRanks'].career), ['A','B','C']);
+  assert.deepEqual(Array.from(changes[`flags.${SYSTEM_ID}.startingSkillRanks`].career), ['A','B','C']);
   assert.equal(startingRankUpdates(character({completed:true}), 'fad', choices), null);
 });
 

@@ -1,9 +1,10 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import './ground-automatic-movement.mjs';
 import './ground-range-settings.mjs';
 import {metricUnit,toMetric,fromMetric,metricRulerContext,feetDistance,hasDualUnits} from './metric-distances.mjs';
 import {modes,calibration,validateCalibration} from './ground-movement-model.mjs';
 import {battlemapMovementLimited,enabledMovementModes,migrateMovementModes,stateFor,isGroundToken,recordNativeMovement} from './ground-movement-state.mjs';
-const scope='starwarsffg',el=(tag,css,text)=>{const node=document.createElement(tag);if(css)node.className=css;if(text!==undefined)node.textContent=text;return node;};
+const scope=SYSTEM_ID,el=(tag,css,text)=>{const node=document.createElement(tag);if(css)node.className=css;if(text!==undefined)node.textContent=text;return node;};
 import {refreshGroundSheets,loadGroundMovementStyles as loadStyles} from './ground-movement-sheet.mjs';
 function refreshControls(){refreshGroundSheets();}
 function sceneFields(app){
@@ -17,9 +18,9 @@ function sceneFields(app){
  for(const [key,title]of [['movement',game.i18n.localize("SWFFG.UI.Ground.DistancePerManeuver")]]){
   const input=el('input');input.type='number';input.step='any';input.min='0.001';input.value=String(Math.round(toMetric(config[key],scene)*1e9)/1e9);input.style.textAlign='center';
   const stored=el('input');stored.type='hidden';stored.value=String(config[key]);
-  const fieldName='flags.starwarsffg.groundMovement.'+key;
+  const fieldName=`flags.${SYSTEM_ID}.groundMovement.`+key;
   // Opening and saving SceneConfig must not turn inherited defaults into overrides.
-  if(Object.hasOwn(scene.getFlag('starwarsffg','groundMovement')??{},key))stored.name=fieldName;
+  if(Object.hasOwn(scene.getFlag(SYSTEM_ID,'groundMovement')??{},key))stored.name=fieldName;
   const equivalent=el('span','hint ffg-distance-equivalent',feetDistance(config[key],scene));equivalent.hidden=!hasDualUnits(scene);equivalent.style.whiteSpace='nowrap';equivalent.setAttribute('aria-live','polite');
   input.addEventListener('input',()=>{stored.name=fieldName;stored.value=input.value===''?'':String(fromMetric(Number(input.value),scene));equivalent.textContent=input.value===''?'':feetDistance(Number(stored.value),scene);});
   row(title+' ('+metricUnit(scene)+')',input,equivalent);group.append(stored);

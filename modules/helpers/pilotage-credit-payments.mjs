@@ -1,5 +1,6 @@
+import { SYSTEM_ID as scope } from "../system-id.mjs";
 import {formatQuantity} from './system-localization.mjs';
-const scope='starwarsffg',ledger='pilotagePayments',windows=new Map();
+const ledger='pilotagePayments',windows=new Map();
 let queue=Promise.resolve();
 function guard(){if(!game.user.isGM)throw Error(game.i18n.localize("SWFFG.UI.Pilotage.GMOnlyPayments"));}
 function cents(value){

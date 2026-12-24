@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {xpLogEarn, xpLogSpend} from './actor-helpers.js';
 
 export const CREATION_CHARACTERISTIC_MAX = 5;
@@ -49,7 +50,7 @@ export function forceRatingRequirement(actor, item) {
 }
 
 export async function advancementCatalogue(type, setting) {
-  const sources = new Set([CORE_ADVANCEMENT_PACK, ...game.settings.get('starwarsffg', setting).split(',').map(source => source.trim()).filter(Boolean)]);
+  const sources = new Set([CORE_ADVANCEMENT_PACK, ...game.settings.get(SYSTEM_ID, setting).split(',').map(source => source.trim()).filter(Boolean)]);
   const items = game.items.filter(item => item.type === type);
   for (const source of sources) {
     const pack = game.packs.get(source);
@@ -106,7 +107,7 @@ export function specializationLinkChoices(item, specializations, standaloneTalen
   const used = new Map();
   const currentLinks = new Map();
   for (const tree of specializations) {
-    for (const [slot, id] of Object.entries(tree.flags?.starwarsffg?.existingTalentSlots ?? {})) {
+    for (const [slot, id] of Object.entries(tree.flags?.[SYSTEM_ID]?.existingTalentSlots ?? {})) {
       const talent = sources.get(id);
       if (!talent || !matchesDirectTalent(talent, tree.system.talents?.[slot])) continue;
       used.set(id, (used.get(id) ?? 0) + 1);
@@ -132,7 +133,7 @@ export function specializationTalentLinkOptions(item, key, specializations, stan
 
 // A direct acquisition can supply a tree slot without adding a second talent rank or effect.
 export function linkedTalentSlots(item, standaloneTalents, entries = Object.entries(item.system.talents ?? {})) {
-  const links = item.flags?.starwarsffg?.existingTalentSlots;
+  const links = item.flags?.[SYSTEM_ID]?.existingTalentSlots;
   const slots = new Set();
   if (!links) return slots;
   const sources = new Map(standaloneTalents.map(talent => [talent.id ?? talent._id, {talent, remaining: directTalentRanks(talent)}]));

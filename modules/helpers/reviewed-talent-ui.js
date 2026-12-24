@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {pilotItemAffectsVehicles,pilotVehicleRefresher} from './pilot-vehicle-refresh.mjs';
 import {choiceKinds,ownedTalentSources,talentChoiceKind,validateTalentChoice,juryCapacity,juryEffectChoices,validateJuryAssignment,activeJuryAssignments} from './reviewed-talent-state.js';
 const busy=new Set();
@@ -40,7 +41,7 @@ export async function configureTalentDrop(actor,data){
   const kind=talentChoiceKind(data.name);if(!kind||kind==='dedication')return data;
   // A fresh acquisition needs a local choice, even when copied from another actor.
   const choice=await chooseTalentSkills(actor,kind,null,null,kind==='deadlyAccuracy'?Math.max(1,Number(data.system?.ranks?.current)||1):null);if(!choice)return null;
-  const next=structuredClone(data);next.flags??={};next.flags.starwarsffg??={};next.flags.starwarsffg.reviewedTalentChoices={_self:choice};return next;
+  const next=structuredClone(data);next.flags??={};next.flags[SYSTEM_ID]??={};next.flags[SYSTEM_ID].reviewedTalentChoices={_self:choice};return next;
 }
 export async function reconcileTalentChoices(actor){
   if(!actor?.isOwner||busy.has(actor.uuid))return;
@@ -49,12 +50,12 @@ export async function reconcileTalentChoices(actor){
     if(src.choice||kind==='dedication')continue;const choice=await chooseTalentSkills(actor,kind,null,null,kind==='deadlyAccuracy'?src.rank:null);if(!choice)continue;
     // Recheck after a modal: the talent may have been unlearned meanwhile.
     if(!ownedTalentSources(actor,names).some(s=>s.item.id===src.item.id&&s.slot===src.slot))continue;
-    await src.item.update({[`flags.starwarsffg.reviewedTalentChoices.${src.slot}`]:choice});
+    await src.item.update({[`flags.${SYSTEM_ID}.reviewedTalentChoices.${src.slot}`]:choice});
   }}catch(error){ui.notifications.error(error.message);}finally{busy.delete(actor.uuid);}
 }
 export function installReviewedTalentHooks(){
   installRemainingTalentHooks();
-  const expireStim=async combat=>{if(!game.user?.isGM)return;for(const actor of game.actors?.contents??[]){const bonuses=actor.getFlag?.('starwarsffg','stimBonuses')??[];if(bonuses.some(b=>!b.expired&&b.encounterId===combat.id))await actor.update({'flags.starwarsffg.stimBonuses':bonuses.map(b=>b.encounterId===combat.id?{...b,expired:true}:b)});}};
+  const expireStim=async combat=>{if(!game.user?.isGM)return;for(const actor of game.actors?.contents??[]){const bonuses=actor.getFlag?.(SYSTEM_ID,'stimBonuses')??[];if(bonuses.some(b=>!b.expired&&b.encounterId===combat.id))await actor.update({[`flags.${SYSTEM_ID}.stimBonuses`]:bonuses.map(b=>b.encounterId===combat.id?{...b,expired:true}:b)});}};
   Hooks.on('deleteCombat',combat=>expireStim(combat));
   Hooks.on('updateCombat',(combat,changes)=>{if(Object.hasOwn(changes,'round')&&Number(changes.round)===0)void expireStim(combat);});
   const refreshVehicles=pilotVehicleRefresher();
@@ -64,9 +65,9 @@ export function installReviewedTalentHooks(){
     if(pilotItemAffectsVehicles(changes))refreshVehicles(ownerOf(item));
     const actor=ownerOf(item);if(!actor?.isOwner)return;
     const flat=foundry.utils.flattenObject(changes);
-    const choices=item.flags?.starwarsffg?.reviewedTalentChoices??{};
+    const choices=item.flags?.[SYSTEM_ID]?.reviewedTalentChoices??{};
     for(const [slot,choice]of Object.entries(choices))if(slot!=='_self'&&flat[`system.talents.${slot}.islearned`]===false){
-      await item.update({[`flags.starwarsffg.reviewedTalentChoices.-=${slot}`]:null});
+      await item.update({[`flags.${SYSTEM_ID}.reviewedTalentChoices.-=${slot}`]:null});
       await foundry.applications.api.DialogV2.wait({window:{title:game.i18n.localize("SWFFG.UI.Talent.TalentDeactivated")},classes:['starwarsffg','themed'],content:`<p>${esc((choice.skills??[]).map(k=>label(k,actor)).join(', '))} : ${choice.kind==='wellRounded'?game.i18n.localize("SWFFG.UI.Talent.CareerBonusRemoved"):game.i18n.localize("SWFFG.UI.Talent.SkillLinkRemoved")}</p>`,buttons:[{action:'ok',label:game.i18n.localize("SWFFG.UI.Talent.Understood")}]});
     }
     if(Object.keys(flat).some(k=>k.endsWith('.islearned')||k==='system.ranks.current'))await reconcileTalentChoices(actor);
@@ -74,12 +75,12 @@ export function installReviewedTalentHooks(){
 }
 export async function openJuryRigging(actor,item){
   if(!actor.isOwner)return;
-  const current=item.flags?.starwarsffg?.juryRigged;
+  const current=item.flags?.[SYSTEM_ID]?.juryRigged;
   const effects=juryEffectChoices(item),labels={damage:game.i18n.localize("SWFFG.UI.Talent.JuryDamage"),critical:game.i18n.localize("SWFFG.UI.Talent.JuryCriticalMinimum"),quality:game.i18n.localize("SWFFG.UI.Talent.JuryQualityMinimum"),encumbrance:game.i18n.localize("SWFFG.UI.Talent.JuryEncumbranceMinimum"),'defence-melee':game.i18n.localize("SWFFG.UI.Talent.JuryMeleeDefense"),'defence-ranged':game.i18n.localize("SWFFG.UI.Talent.JuryRangedDefense")};
   const choice=await foundry.applications.api.DialogV2.wait({window:{title:game.i18n.format("SWFFG.UI.Talent.JuryItemTitle", {name:item.name})},classes:['starwarsffg','themed'],content:`<p>${game.i18n.localize("SWFFG.UI.Talent.OneItemPerRank")} ${esc(current?labels[current.effect]:game.i18n.localize("SWFFG.UI.Talent.NoJuryRigging"))}</p><label>${game.i18n.localize("SWFFG.UI.Talent.Improvement")}<select name="effect">${effects.filter(e=>e!=='quality').map(e=>`<option value="${e}">${esc(labels[e])}</option>`).join('')}</select></label>`,buttons:[{action:'use',label:game.i18n.localize("SWFFG.UI.Talent.Apply"),callback:(_e,_b,app)=>({effect:app.element.querySelector('[name=effect]').value})},...(current?[{action:'remove',label:game.i18n.localize("SWFFG.UI.Talent.RemoveJuryRigging"),callback:()=>({remove:true})}]:[]),{action:'cancel',label:game.i18n.localize('SWFFG.Cancel')}],rejectClose:false});
   if(!choice||typeof choice!=='object')return;
-  if(choice.remove)await item.update({'flags.starwarsffg.-=juryRigged':null});
-  else await item.update({'flags.starwarsffg.juryRigged':validateJuryAssignment(actor,item,choice.effect,choice.quality)});
+  if(choice.remove)await item.update({[`flags.${SYSTEM_ID}.-=juryRigged`]:null});
+  else await item.update({[`flags.${SYSTEM_ID}.juryRigged`]:validateJuryAssignment(actor,item,choice.effect,choice.quality)});
 }
 export function renderReviewedTalentControls(sheet,root=sheet.element){
   const actor=sheet.actor;if(!root||!actor?.isOwner)return;
@@ -94,7 +95,7 @@ export function renderReviewedTalentControls(sheet,root=sheet.element){
       input.checked=true;input.disabled=true;input.title=game.i18n.localize("SWFFG.UI.Talent.CareerSkillGranted");
     }
   }
-  const capacity=juryCapacity(actor),assigned=Array.from(actor.items).filter(i=>i.flags?.starwarsffg?.juryRigged).length;
+  const capacity=juryCapacity(actor),assigned=Array.from(actor.items).filter(i=>i.flags?.[SYSTEM_ID]?.juryRigged).length;
   const skills=root.querySelector('.skillsTablesGrid');
   if(capacity||assigned){
     const notice=document.createElement('aside');notice.className='ffg-reviewed-talent-control ffg-jury-counter';notice.setAttribute('role','note');
@@ -106,9 +107,9 @@ export function renderReviewedTalentControls(sheet,root=sheet.element){
   const applied=new Map(activeJuryAssignments(actor).map(entry=>[entry.item.id,entry.assignment]));
   const effects={damage:game.i18n.localize("SWFFG.UI.Talent.JuryDamage"),critical:game.i18n.localize("SWFFG.UI.Talent.JuryCritical"),quality:game.i18n.localize("SWFFG.UI.Talent.JuryQuality"),encumbrance:game.i18n.localize("SWFFG.UI.Talent.JuryEncumbrance"),'defence-melee':game.i18n.localize("SWFFG.UI.Talent.JuryMeleeDefense"),'defence-ranged':game.i18n.localize("SWFFG.UI.Talent.JuryRangedDefense")};
   for(const row of root.querySelectorAll('.items-list > .item[data-item-id]')){
-    const item=actor.items.get(row.dataset.itemId);if(!item||!['weapon','armour'].includes(item.type)||(!capacity&&!item.flags?.starwarsffg?.juryRigged))continue;
+    const item=actor.items.get(row.dataset.itemId);if(!item||!['weapon','armour'].includes(item.type)||(!capacity&&!item.flags?.[SYSTEM_ID]?.juryRigged))continue;
     const controls=row.querySelector('.item-controls');if(!controls)continue;
-    const assignment=applied.get(item.id),configured=item.flags?.starwarsffg?.juryRigged,active=Boolean(assignment);
+    const assignment=applied.get(item.id),configured=item.flags?.[SYSTEM_ID]?.juryRigged,active=Boolean(assignment);
     const state=active?game.i18n.localize("SWFFG.UI.Talent.JuryAppliedPrefix")+(effects[assignment.effect]??game.i18n.localize("SWFFG.UI.Talent.JuryConfiguredEffect"))+(assignment.quality?' ('+assignment.quality+')':''):configured?game.i18n.localize("SWFFG.UI.Talent.JuryInactive"):game.i18n.localize("SWFFG.UI.Talent.JuryNone");
     const button=document.createElement('button');button.type='button';button.className='item-control ffg-reviewed-talent-control ffg-jury-control'+(active?' active':'');button.dataset.juryState=active?'applied':configured?'inactive':'none';button.title=state+' - '+game.i18n.localize("SWFFG.UI.Talent.Configure");button.setAttribute('aria-label',item.name+' : '+state);button.setAttribute('aria-pressed',String(active));
     const icon=document.createElement('span');icon.className='ffg-jury-icon';icon.setAttribute('aria-hidden','true');
@@ -131,15 +132,15 @@ export async function configureSpecificTalent(actor,itemId,slot){
   let saved=false;
   const persist=async choice=>{
     if(!find())throw Error(game.i18n.localize("SWFFG.UI.Talent.RemovedDuringChoice"));
-    const data={_id:src.item.id,[`flags.starwarsffg.reviewedTalentChoices.${slot}`]:choice};
+    const data={_id:src.item.id,[`flags.${SYSTEM_ID}.reviewedTalentChoices.${slot}`]:choice};
     if(src.kind==='dedication'){
      const attrs=src.node.attributes??{},keys=Object.entries(attrs).filter(([,v])=>v.modtype==='Characteristic').map(([k])=>k);
      for(const k of keys)data[(slot==='_self'?'system.attributes.':'system.talents.'+slot+'.attributes.')+'-='+k]=null;
-     const effects=Array.from(src.item.effects??[]).filter(e=>e.flags?.starwarsffg?.characteristicIncrease||keys.some(k=>e.name===k||e.name?.endsWith('.'+k)));
+     const effects=Array.from(src.item.effects??[]).filter(e=>e.flags?.[SYSTEM_ID]?.characteristicIncrease||keys.some(k=>e.name===k||e.name?.endsWith('.'+k)));
      if(effects.length)await src.item.updateEmbeddedDocuments('ActiveEffect',effects.map(e=>({_id:e.id,disabled:true})));
     }
     if(actor.updateEmbeddedDocuments)await actor.updateEmbeddedDocuments('Item',[data]);
-    else await src.item.update({[`flags.starwarsffg.reviewedTalentChoices.${slot}`]:choice});
+    else await src.item.update({[`flags.${SYSTEM_ID}.reviewedTalentChoices.${slot}`]:choice});
     const stored=find()?.choice;
     if(!stored||JSON.stringify(stored.skills)!==JSON.stringify(choice.skills))throw Error(game.i18n.localize("SWFFG.UI.Talent.ChoicesNotSaved"));
     saved=true;
@@ -166,16 +167,16 @@ async function chooseDedication(actor,src,onConfirm){
 
 let remainingTalentHooksInstalled=false;
 function installRemainingTalentHooks(){if(remainingTalentHooksInstalled)return;remainingTalentHooksInstalled=true;
-Hooks.on('updateCombat',()=>{for(const actor of game.actors?.contents??[])if(actor.type==='vehicle'&&actor.getFlag?.('starwarsffg','fullThrottle')){actor.reset?.();actor.prepareData?.();if(actor.sheet?.rendered)actor.sheet.render(false);}});
-Hooks.on('deleteCombat',()=>{for(const actor of game.actors?.contents??[])if(actor.type==='vehicle'&&actor.getFlag?.('starwarsffg','fullThrottle')){actor.reset?.();actor.prepareData?.();if(actor.sheet?.rendered)actor.sheet.render(false);}});
+Hooks.on('updateCombat',()=>{for(const actor of game.actors?.contents??[])if(actor.type==='vehicle'&&actor.getFlag?.(SYSTEM_ID,'fullThrottle')){actor.reset?.();actor.prepareData?.();if(actor.sheet?.rendered)actor.sheet.render(false);}});
+Hooks.on('deleteCombat',()=>{for(const actor of game.actors?.contents??[])if(actor.type==='vehicle'&&actor.getFlag?.(SYSTEM_ID,'fullThrottle')){actor.reset?.();actor.prepareData?.();if(actor.sheet?.rendered)actor.sheet.render(false);}});
 
-Hooks.on('updateCombat',()=>{const actors=new Set([...(game.actors?.contents??[]),...(canvas.tokens?.placeables??[]).map(t=>t.actor)]);for(const actor of actors)if(actor?.getFlag?.('starwarsffg','timedTalentModifiers')?.length){actor.reset?.();actor.prepareData?.();if(actor.sheet?.rendered)actor.sheet.render(false);}});
-Hooks.on('deleteCombat',()=>{for(const actor of game.actors?.contents??[])if(actor.getFlag?.('starwarsffg','timedTalentModifiers')?.length){actor.reset?.();actor.prepareData?.();if(actor.sheet?.rendered)actor.sheet.render(false);}});
+Hooks.on('updateCombat',()=>{const actors=new Set([...(game.actors?.contents??[]),...(canvas.tokens?.placeables??[]).map(t=>t.actor)]);for(const actor of actors)if(actor?.getFlag?.(SYSTEM_ID,'timedTalentModifiers')?.length){actor.reset?.();actor.prepareData?.();if(actor.sheet?.rendered)actor.sheet.render(false);}});
+Hooks.on('deleteCombat',()=>{for(const actor of game.actors?.contents??[])if(actor.getFlag?.(SYSTEM_ID,'timedTalentModifiers')?.length){actor.reset?.();actor.prepareData?.();if(actor.sheet?.rendered)actor.sheet.render(false);}});
 
 async function recordEndedTalentEncounter(combat){
  if(!game.user?.isGM||!(Number(combat.round)>0))return;
  const actors=new Set(Array.from(combat.combatants?.contents??combat.combatants??[]).map(c=>c.actor).filter(Boolean));
- for(const actor of actors)if(actor.isOwner)await actor.update({'flags.starwarsffg.lastCompletedEncounter':combat.id});
+ for(const actor of actors)if(actor.isOwner)await actor.update({[`flags.${SYSTEM_ID}.lastCompletedEncounter`]:combat.id});
 }
 Hooks.on('deleteCombat',recordEndedTalentEncounter);
 Hooks.on('preUpdateCombat',async(combat,changes)=>{if(changes.round===0&&Number(combat.round)>0)await recordEndedTalentEncounter(combat);});

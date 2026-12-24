@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {localizeSystem, localizedSystemError} from "../helpers/system-localization.mjs";
 import {renderScheduler} from '../helpers/render-scheduler.mjs';
 import {actorAffectsSpaceCombat,combatAffectsSpaceCombat} from './refresh-policy.mjs';
@@ -421,7 +422,7 @@ async function recoverSceneView() {
 Hooks.once("ready",recoverSceneView);
 Hooks.on("canvasReady",recoverSceneView);
 Hooks.on("canvasReady",()=>{
-  if(app?.rendered&&hasCombatSceneReturn()&&!canvas.scene?.getFlag("starwarsffg","spaceCombatScene"))app.close().catch(report);
+  if(app?.rendered&&hasCombatSceneReturn()&&!canvas.scene?.getFlag(SYSTEM_ID,"spaceCombatScene"))app.close().catch(report);
 });
 Hooks.on("ffgSpaceCombatControlsReady",refresh);
 function refreshForActor(actor) {

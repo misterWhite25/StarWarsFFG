@@ -1,9 +1,10 @@
+import { SYSTEM_ID, SYSTEM_PATH } from "./system-id.mjs";
 import { FormApplicationV2 } from "./applications/form-application-v2.js";
 import { getRollMessageOptions } from "./helpers/chat.js";
 import {grantXp} from "./helpers/advancement.js";
 import {changeDestinyPool, setDestinyPoolSide} from "./helpers/reviewed-destiny.js";
 
-const setting = key => game.settings.get("starwarsffg", key);
+const setting = key => game.settings.get(SYSTEM_ID, key);
 const localize = key => game.i18n.localize(key);
 const searchKey = text => String(text).normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase();
 
@@ -53,7 +54,7 @@ export class GroupManager extends FormApplicationV2 {
       resizable: true,
       width: Math.min(780, window.innerWidth - 24),
       height: "auto",
-      template: "systems/starwarsffg/templates/group-manager.html",
+      template: `${SYSTEM_PATH}/templates/group-manager.html`,
       id: "group-manager",
       title: game.i18n.localize("SWFFG.UI.Root.GroupManager"),
     });
@@ -139,7 +140,7 @@ export class GroupManager extends FormApplicationV2 {
       if (!["v", "c"].includes(rule)) return;
       const mode = select.selectedOptions[0]?.textContent.trim();
       return run(async () => {
-        await game.settings.set("starwarsffg", "initiativeRule", rule);
+        await game.settings.set(SYSTEM_ID, "initiativeRule", rule);
         ui.notifications.info(game.i18n.format("SWFFG.UI.Root.InitiativeModeChanged", {mode}));
       });
     });
@@ -202,7 +203,7 @@ export class GroupManager extends FormApplicationV2 {
   async _rollTable(table, type) {
     let r = new Roll("1d100");
     await r.evaluate();
-    const rollOptions = game.settings.get("starwarsffg", "privateTriggers") ? getRollMessageOptions("gm") : {};
+    const rollOptions = game.settings.get(SYSTEM_ID, "privateTriggers") ? getRollMessageOptions("gm") : {};
     r.toMessage(
       {
         flavor: `${game.i18n.localize("SWFFG.Rolling")} ${type}...`,
@@ -215,7 +216,7 @@ export class GroupManager extends FormApplicationV2 {
       author: game.user.id,
       content: tableResult,
     };
-    if (game.settings.get("starwarsffg", "privateTriggers")) {
+    if (game.settings.get(SYSTEM_ID, "privateTriggers")) {
       messageOptions.whisper = ChatMessage.getWhisperRecipients("GM");
     }
     ChatMessage.create(messageOptions);
@@ -227,7 +228,7 @@ export class GroupManager extends FormApplicationV2 {
     if (!recipients.length) return;
     this._xpGrantOpen = true;
     try {
-      const content = await foundry.applications.handlebars.renderTemplate("systems/starwarsffg/templates/grant-xp.html", {
+      const content = await foundry.applications.handlebars.renderTemplate(`${SYSTEM_PATH}/templates/grant-xp.html`, {
         recipients: recipients.map(actor => ({name: actor.name, available: actor.system.experience.available})),
       });
       const grant = await foundry.applications.api.DialogV2.wait({
@@ -284,6 +285,6 @@ for (const hook of ["renderPlayerList", "createActor", "updateActor", "deleteAct
 for (const hook of ["createSetting", "updateSetting"]) {
   Hooks.on(hook, document => {
     if (["dPoolLight", "dPoolDark", "destiny-pool-light", "destiny-pool-dark", "pcListMode", "GMCharactersInGroupManager", "initiativeRule"]
-      .some(key => document.key === "starwarsffg." + key)) refreshGroupManager();
+      .some(key => document.key === `${SYSTEM_ID}.` + key)) refreshGroupManager();
   });
 }

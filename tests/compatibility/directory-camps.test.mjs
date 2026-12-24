@@ -1,18 +1,19 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {actorDirectoryGroup} from '../../modules/helpers/actor-directory-group.mjs';
 import {usesAlliedDirectoryDefault,hasCampOverride} from '../../modules/helpers/directory-camps.mjs';
 test('all characters and vehicles classified in Actors use the allied default',()=>{
-  for(const actor of [{type:'character'},{type:'rival',flags:{starwarsffg:{npcDirectory:false}}},{type:'vehicle',flags:{starwarsffg:{vehicleDirectory:'actors'}}},{type:'vehicle',flags:{starwarsffg:{vehicleInActors:true}}}]){
+  for(const actor of [{type:'character'},{type:'rival',flags:{[SYSTEM_ID]:{npcDirectory:false}}},{type:'vehicle',flags:{[SYSTEM_ID]:{vehicleDirectory:'actors'}}},{type:'vehicle',flags:{[SYSTEM_ID]:{vehicleInActors:true}}}]){
     assert.equal(actorDirectoryGroup(actor),'actors');assert.equal(usesAlliedDirectoryDefault(actor),true);
   }
 });
 test('NPC and vehicle directories keep their native disposition defaults',()=>{
-  for(const actor of [{type:'nemesis'},{type:'minion'},{type:'character',flags:{starwarsffg:{npcDirectory:true}}},{type:'vehicle',flags:{starwarsffg:{vehicleDirectory:'npcs'}}},{type:'vehicle',flags:{starwarsffg:{vehicleDirectory:'vehicles'}}}])assert.equal(usesAlliedDirectoryDefault(actor),false);
+  for(const actor of [{type:'nemesis'},{type:'minion'},{type:'character',flags:{[SYSTEM_ID]:{npcDirectory:true}}},{type:'vehicle',flags:{[SYSTEM_ID]:{vehicleDirectory:'npcs'}}},{type:'vehicle',flags:{[SYSTEM_ID]:{vehicleDirectory:'vehicles'}}}])assert.equal(usesAlliedDirectoryDefault(actor),false);
 });
 test('explicit choices survive defaults, including zero for neutral tokens',()=>{
   for(const value of [-2,-1,0,1]){
-    const flags={starwarsffg:{campOverride:value}};assert.equal(hasCampOverride({flags}),true);
+    const flags={[SYSTEM_ID]:{campOverride:value}};assert.equal(hasCampOverride({flags}),true);
     assert.equal(usesAlliedDirectoryDefault({type:'character',flags}),false);
     assert.equal(usesAlliedDirectoryDefault({type:'character'},{flags}),false);
   }

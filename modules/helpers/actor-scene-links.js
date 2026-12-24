@@ -1,4 +1,4 @@
-const SYSTEM = "starwarsffg";
+import { SYSTEM_ID as SYSTEM } from "../system-id.mjs";
 const FLAG = "directorySceneLinks";
 const ACTOR_TABS = new Set(["actors", "npcs", "vehicles"]);
 

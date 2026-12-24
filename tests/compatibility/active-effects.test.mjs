@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -82,7 +83,7 @@ test("preserves direct, transferred, disabled, status, skill, force, and inheren
     disabled: true,
     transfer: true,
     statuses: ["stunned"],
-    flags: {starwarsffg: {inherent: true}},
+    flags: {[SYSTEM_ID]: {inherent: true}},
     changes: [
       {key: "system.skills.astrogation.rank", mode: 2, value: 1},
       {key: "system.forceRating.max", type: "upgrade", value: 2},
@@ -91,6 +92,6 @@ test("preserves direct, transferred, disabled, status, skill, force, and inheren
   assert.equal(effect.transfer, true);
   assert.equal(effect.disabled, true);
   assert.deepEqual(effect.statuses, ["stunned"]);
-  assert.equal(effect.flags.starwarsffg.inherent, true);
+  assert.equal(effect.flags[SYSTEM_ID].inherent, true);
   assert.deepEqual(effect.system.changes.map(change => change.type), ["add", "upgrade"]);
 });

@@ -1,4 +1,4 @@
-const SYSTEM='starwarsffg';
+import { SYSTEM_ID as SYSTEM } from "../system-id.mjs";
 let application;
 
 export class BannerGallery extends foundry.applications.api.ApplicationV2 {

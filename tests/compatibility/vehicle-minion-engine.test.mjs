@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -5,7 +6,7 @@ import {loadSystemModule} from '../load-system-module.mjs';
 
 async function fixture(damage=14){
   const actor={id:'mechanic',uuid:'Actor.mechanic',name:'Mécanicien',system:{skills:{Mechanics:{rank:2}},stats:{strain:{value:0,max:12}}}};
-  const vehicle={id:'ship',uuid:'Actor.ship',type:'vehicle',name:'Groupe',flags:{starwarsffg:{vehicleMinionGroup:{enabled:true,count:3}}},system:{stats:{hullTrauma:{value:damage,max:6},systemStrain:{value:0,max:8}}},getFlag:(_scope,key)=>key==='crew'?[{actor_id:'mechanic',role:'Engineer'}]:undefined};
+  const vehicle={id:'ship',uuid:'Actor.ship',type:'vehicle',name:'Groupe',flags:{[SYSTEM_ID]:{vehicleMinionGroup:{enabled:true,count:3}}},system:{stats:{hullTrauma:{value:damage,max:6},systemStrain:{value:0,max:8}}},getFlag:(_scope,key)=>key==='crew'?[{actor_id:'mechanic',role:'Engineer'}]:undefined};
   const actors=new Map([['mechanic',actor],['ship',vehicle]]),game={actors,user:{isGM:true},settings:{get:()=> 'starwars'}},context=vm.createContext({game,structuredClone,foundry:{utils:{randomID:()=> 'id'}}});
   const {executeCombat}=(await loadSystemModule('space-combat/combat-engine.mjs',context,{
     'helpers/integrated-crew.mjs':{resolveCrewActor:member=>actors.get(typeof member==='string'?member:member?.actor_id)},

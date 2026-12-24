@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
 import {foundryFile} from '../foundry-runtime.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -22,22 +23,22 @@ async function load(){
 test('real Foundry expansion demonstrates why an appended empty flags block discards a possession update',async(t)=>{
  const runtime=await load();if(!runtime)return t.skip('Local Foundry runtime unavailable');
  const broken=runtime.expandObject({...possessionUpdate(true),flags:{}});
- assert.equal(broken.flags.starwarsffg,undefined);
+ assert.equal(broken.flags[SYSTEM_ID],undefined);
 });
 test('real item wrapper preserves flattened possession flags, quantities, metadata and update return value',async(t)=>{
  const runtime=await load();if(!runtime)return t.skip('Local Foundry runtime unavailable');
  const item=new runtime.ItemBase(),data=possessionUpdate(true),before=structuredClone(data),options={render:false};
  assert.equal(await item.update(data,options),item);
- assert.equal(item.flags.starwarsffg.inventoryLocation,'possession');assert.equal(item.system.equippable.equipped,false);assert.equal(item.system.quantity.value,5);
+ assert.equal(item.flags[SYSTEM_ID].inventoryLocation,'possession');assert.equal(item.system.equippable.equipped,false);assert.equal(item.system.quantity.value,5);
  assert.equal(item.flags.clickfromparent,'legacy');assert.equal(item.flags.custom.preserve,true);assert.equal(item.options,options);assert.deepEqual(data,before);
- await item.update(possessionUpdate(false));assert.equal(item.flags.starwarsffg.inventoryLocation,'carried');assert.equal(item.system.quantity.value,5);
+ await item.update(possessionUpdate(false));assert.equal(item.flags[SYSTEM_ID].inventoryLocation,'carried');assert.equal(item.system.quantity.value,5);
 });
 test('talent and other dotted flags survive the same wrapper without overwriting an explicit click flag',async(t)=>{
  const runtime=await load();if(!runtime)return t.skip('Local Foundry runtime unavailable');
  const item=new runtime.ItemBase();
- await item.update({'flags.starwarsffg.juryRigged':{effect:'damage'},'flags.clickfromparent':false});
- assert.equal(item.flags.starwarsffg.juryRigged.effect,'damage');assert.equal(item.flags.clickfromparent,false);
- await item.update({flags:{starwarsffg:{reviewedTalentChoices:{_self:{skills:['Charm']}}}}});
- assert.deepEqual(item.flags.starwarsffg.reviewedTalentChoices._self.skills,['Charm']);assert.equal(item.flags.custom.preserve,true);
- await item.update({'system.quantity.value':4});assert.equal(item.system.quantity.value,4);assert.equal(item.flags.starwarsffg.juryRigged.effect,'damage');
+ await item.update({[`flags.${SYSTEM_ID}.juryRigged`]:{effect:'damage'},'flags.clickfromparent':false});
+ assert.equal(item.flags[SYSTEM_ID].juryRigged.effect,'damage');assert.equal(item.flags.clickfromparent,false);
+ await item.update({flags:{[SYSTEM_ID]:{reviewedTalentChoices:{_self:{skills:['Charm']}}}}});
+ assert.deepEqual(item.flags[SYSTEM_ID].reviewedTalentChoices._self.skills,['Charm']);assert.equal(item.flags.custom.preserve,true);
+ await item.update({'system.quantity.value':4});assert.equal(item.system.quantity.value,4);assert.equal(item.flags[SYSTEM_ID].juryRigged.effect,'damage');
 });

@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {localizeSystem, localizedSystemError} from "../helpers/system-localization.mjs";
 import {CREW_ACTION_ORDER,REPAIR_ACTIONS,DAMAGE_CONTROL} from './barrage-rules.mjs';
 import {performBarrage} from './barrage-dialog.mjs';
@@ -75,7 +76,7 @@ export function renderCombatControls(ship,report,{targetId,onTarget,onFly}={}) {
       const personal=characterActionState(board().ships,member.actor_id,board().round);
       if(!includeSpent&&!game.user.isGM&&(turn.ended||personal.ended))return false;
       if(definition?.pilot&&!crew.some(entry=>entry.actor_id===member.actor_id&&(maneuver?isNavigationRole(entry):isPilotRole(entry))))return false;
-      const character=crewActor(member),skills=definition?.skills??(definition?.skill?[definition.skill==="pilot"?pilotSkill(vehicle,game.settings.get("starwarsffg","skilltheme")):definition.skill]:[]);
+      const character=crewActor(member),skills=definition?.skills??(definition?.skill?[definition.skill==="pilot"?pilotSkill(vehicle,game.settings.get(SYSTEM_ID,"skilltheme")):definition.skill]:[]);
       if(skills.length&&!skills.some(key=>character?.system.skills?.[key]))return false;
       return includeSpent|| (maneuver?turn.maneuvers<2:game.user.isGM||id==="endTurn"||!personal.action);
     });

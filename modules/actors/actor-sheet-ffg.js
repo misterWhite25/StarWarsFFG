@@ -1,3 +1,4 @@
+import { SYSTEM_ID, SYSTEM_PATH } from "../system-id.mjs";
 import {adjustXp, characteristicRankQuote, findRankPurchase, itemPurchaseCost, purchaseActorItem, purchaseRank, refundRankPurchase, skillRankQuote} from '../helpers/actor-xp-purchases.js';
 import {specializationPurchaseOptions, talentPurchaseOptions} from '../helpers/actor-purchase-options.mjs';
 import {forcePowerPurchaseOptions} from "../helpers/force-power-purchases.mjs";
@@ -65,7 +66,7 @@ export class ActorSheetFFG extends foundry.appv1.sheets.ActorSheet {
   static get defaultOptions() {
     return foundry.utils.mergeObject(super.defaultOptions, {
       classes: ["starwarsffg", "sheet", "actor"],
-      template: "systems/starwarsffg/templates/actors/ffg-character-sheet.html",
+      template: `${SYSTEM_PATH}/templates/actors/ffg-character-sheet.html`,
       width: 710,
       height: 650,
       tabs: [{ navSelector: ".sheet-tabs", contentSelector: ".sheet-body", initial: "characteristics" }],
@@ -75,7 +76,7 @@ export class ActorSheetFFG extends foundry.appv1.sheets.ActorSheet {
 
   /** @override */
   get template() {
-    const path = "systems/starwarsffg/templates/actors";
+    const path = `${SYSTEM_PATH}/templates/actors`;
     return `${path}/ffg-${actorSheetType(this.actor.type)}-sheet.html`;
   }
 
@@ -234,15 +235,15 @@ export class ActorSheetFFG extends foundry.appv1.sheets.ActorSheet {
 
     let autoSoakCalculation = true;
 
-    if (typeof this.actor.flags?.starwarsffg?.config?.enableAutoSoakCalculation === "undefined") {
-      autoSoakCalculation = game.settings.get("starwarsffg", "enableSoakCalc");
+    if (typeof this.actor.flags?.[SYSTEM_ID]?.config?.enableAutoSoakCalculation === "undefined") {
+      autoSoakCalculation = game.settings.get(SYSTEM_ID, "enableSoakCalc");
     } else {
-      autoSoakCalculation = this.actor.flags?.starwarsffg?.config?.enableAutoSoakCalculation;
+      autoSoakCalculation = this.actor.flags?.[SYSTEM_ID]?.config?.enableAutoSoakCalculation;
     }
 
     data.settings = {
       enableSoakCalculation: autoSoakCalculation,
-      enableCriticalInjuries: this.actor.flags?.starwarsffg?.config?.enableCriticalInjuries,
+      enableCriticalInjuries: this.actor.flags?.[SYSTEM_ID]?.config?.enableCriticalInjuries,
     };
 
     // Establish sheet width and height using either saved persistent values or default values defined in swffg-config.js
@@ -275,7 +276,7 @@ export class ActorSheetFFG extends foundry.appv1.sheets.ActorSheet {
           this._ffgCombatMode ? {} : actorItemDescriptions(this.actor.type === 'character' ? data.items : motivations,
             this.actor, (description, actor) => PopoutEditor.renderDiceImages(description, actor, {secrets: actor.isOwner})),
         ]);
-        data.maxAttribute = game.settings.get("starwarsffg", "maxAttribute");
+        data.maxAttribute = game.settings.get(SYSTEM_ID, "maxAttribute");
         data.obligationSubtypes = Object.fromEntries(Object.values(CONFIG.FFG.characterCreator.obligationSubTypes)
           .map(({value, label}) => [value, label]));
         data.obligationItems = {
@@ -375,8 +376,8 @@ export class ActorSheetFFG extends foundry.appv1.sheets.ActorSheet {
       data.data.skilllist = this._createSkillColumns(data);
     }
 
-    if (this.actor.flags?.starwarsffg?.xpLog) {
-      data.xpLog = this.object.getFlag("starwarsffg", "xpLog") || [];
+    if (this.actor.flags?.[SYSTEM_ID]?.xpLog) {
+      data.xpLog = this.object.getFlag(SYSTEM_ID, "xpLog") || [];
     }
 
     data.actor.items = ActorSheetFFG.sortForActorSheet(data.actor.items);
@@ -676,7 +677,7 @@ export class ActorSheetFFG extends foundry.appv1.sheets.ActorSheet {
         name: game.i18n.localize("SWFFG.MedicalItemName"),
         hint: game.i18n.localize("SWFFG.MedicalItemNameHint"),
         type: "String",
-        default: game.settings.get("starwarsffg", "medItemName"),
+        default: game.settings.get(SYSTEM_ID, "medItemName"),
       });
       this.sheetoptions.register("enableForcePool", {
         name: game.i18n.localize("SWFFG.EnableForcePool"),
@@ -1053,7 +1054,7 @@ export class ActorSheetFFG extends foundry.appv1.sheets.ActorSheet {
         },
         {
           classes: ["dialog", "starwarsffg"],
-          template: "systems/starwarsffg/templates/actors/dialogs/ffg-talent-selector.html",
+          template: `${SYSTEM_PATH}/templates/actors/dialogs/ffg-talent-selector.html`,
         }
       ).render(true);
     });
@@ -1418,7 +1419,7 @@ export class ActorSheetFFG extends foundry.appv1.sheets.ActorSheet {
 
     html.find(".force-conflict .enable-dice-pool").on("click", async (event) => {
       event.preventDefault();
-      await this.actor.setFlag('starwarsffg', 'config', {enableForcePool: true});
+      await this.actor.setFlag(SYSTEM_ID, 'config', {enableForcePool: true});
     });
 
     html.find(".force-conflict .remove-force-powers").on("click", async (event) => {
@@ -1608,7 +1609,7 @@ export class ActorSheetFFG extends foundry.appv1.sheets.ActorSheet {
       itemDetails.prettyDesc = item.system.longDesc;
     }
 
-    const template = "systems/starwarsffg/templates/chat/item-card.html";
+    const template = `${SYSTEM_PATH}/templates/chat/item-card.html`;
     const html = await foundry.applications.handlebars.renderTemplate(template, { itemDetails, item });
 
     const messageData = {
@@ -1638,7 +1639,7 @@ export class ActorSheetFFG extends foundry.appv1.sheets.ActorSheet {
     }
 
     const itemDetails = { "desc": desc, "name": name };
-    const template = "systems/starwarsffg/templates/chat/force-power-card.html";
+    const template = `${SYSTEM_PATH}/templates/chat/force-power-card.html`;
     const html = await foundry.applications.handlebars.renderTemplate(template, { itemDetails, item });
 
     const messageData = {
@@ -1697,7 +1698,7 @@ export class ActorSheetFFG extends foundry.appv1.sheets.ActorSheet {
       },
       {
         classes: ["dialog", "starwarsffg"],
-        template: "systems/starwarsffg/templates/actors/dialogs/ffg-skill-characteristic-selector.html",
+        template: `${SYSTEM_PATH}/templates/actors/dialogs/ffg-skill-characteristic-selector.html`,
       }
     ).render(true);
   }
@@ -1729,7 +1730,7 @@ export class ActorSheetFFG extends foundry.appv1.sheets.ActorSheet {
                 characteristic,
                 groupskill: false,
                 label: name,
-                max: game.settings.get("starwarsffg", "maxSkill"),
+                max: game.settings.get(SYSTEM_ID, "maxSkill"),
                 rank: 0,
                 type: group,
                 custom: true,
@@ -1753,7 +1754,7 @@ export class ActorSheetFFG extends foundry.appv1.sheets.ActorSheet {
       },
       {
         classes: ["dialog", "starwarsffg"],
-        template: "systems/starwarsffg/templates/actors/dialogs/ffg-skill-new.html",
+        template: `${SYSTEM_PATH}/templates/actors/dialogs/ffg-skill-new.html`,
       }
     ).render(true);
   }
@@ -2030,7 +2031,7 @@ export class ActorSheetFFG extends foundry.appv1.sheets.ActorSheet {
       if (!byType.has(type)) byType.set(type, []);
       byType.get(type).push(key);
     }
-    const compare = game.settings.get("starwarsffg", "skillSorting")
+    const compare = game.settings.get(SYSTEM_ID, "skillSorting")
       ? (a, b) => skills[a].label.localeCompare(skills[b].label, game.i18n.lang)
       : (a, b) => {
         const first = a.toLowerCase(), second = b.toLowerCase();
@@ -2080,7 +2081,7 @@ export class ActorSheetFFG extends foundry.appv1.sheets.ActorSheet {
 
     const action = signatureAbility ? 'signatureability'
       : $(event.currentTarget).data("buy-action") ?? $(event.target).data("buy-action");
-    const template = "systems/starwarsffg/templates/dialogs/ffg-confirm-purchase.html";
+    const template = `${SYSTEM_PATH}/templates/dialogs/ffg-confirm-purchase.html`;
     let content;
     const availableXP = this.object.system.experience.available;
     let itemType;
@@ -2277,7 +2278,7 @@ export class ActorSheetFFG extends foundry.appv1.sheets.ActorSheet {
   async _xpExport(event) {
     event.preventDefault();
     event.stopPropagation();
-    const existingLog = this.actor.getFlag("starwarsffg", "xpLog");
+    const existingLog = this.actor.getFlag(SYSTEM_ID, "xpLog");
     const downloadLog = [];
     for (const entry of existingLog) {
       if (Object.keys(entry).includes("id")) {
@@ -2320,7 +2321,7 @@ export class ActorSheetFFG extends foundry.appv1.sheets.ActorSheet {
             reader.onload = async ({ target }) => {
               const parsedLog = JSON.parse(target.result);
               
-              await this.actor.setFlag("starwarsffg", "xpLog", parsedLog);
+              await this.actor.setFlag(SYSTEM_ID, "xpLog", parsedLog);
             }
             reader.onerror = function() {
               ui.notifications.error(game.i18n.localize("SWFFG.UI.Import.FileReadFailed"));

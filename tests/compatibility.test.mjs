@@ -1,3 +1,4 @@
+import {linkSystemModule} from './load-system-module.mjs';
 import {loadActorModule} from './load-system-module.mjs';
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -47,17 +48,17 @@ async function loadSystem(defaultMode = "blind") {
     Hooks: { call() {} },
   });
   const chat = new vm.SourceTextModule(await readFile(new URL('../modules/helpers/chat.js', import.meta.url), 'utf8'), { context });
-  await chat.link(() => { throw new Error('Unexpected chat helper import'); });
+  await linkSystemModule(chat, () => { throw new Error('Unexpected chat helper import'); });
   await chat.evaluate();
   const effects = new vm.SourceTextModule(await readFile(new URL('../modules/helpers/effects.js', import.meta.url), 'utf8'), { context });
-  await effects.link(() => { throw new Error('Unexpected effect helper import'); });
+  await linkSystemModule(effects, () => { throw new Error('Unexpected effect helper import'); });
   await effects.evaluate();
   const rollModule = new vm.SourceTextModule(await readFile(new URL('../modules/dice/roll.js', import.meta.url), 'utf8'), { context });
-  await rollModule.link(async (specifier) => {
+  await linkSystemModule(rollModule, async (specifier) => {
     if (specifier === '../helpers/chat.js') return chat;
     if (specifier === '../helpers/space-roll-presentation.mjs') {
       const presentation = new vm.SourceTextModule(await readFile(new URL('../modules/helpers/space-roll-presentation.mjs', import.meta.url), 'utf8'), { context });
-      await presentation.link(() => { throw new Error('Unexpected roll presentation import'); });
+      await linkSystemModule(presentation, () => { throw new Error('Unexpected roll presentation import'); });
       await presentation.evaluate();
       return presentation;
     }

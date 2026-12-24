@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 const supported = new Set(['Brawl', 'Gunnery', 'Lightsaber', 'Melee', 'RangedLight', 'RangedHeavy', 'Ranged: Light', 'Ranged: Heavy']);
 // Presentation only: keep imported Item names intact for rules/import matching.
 const qualityLabels = [
@@ -83,22 +84,22 @@ export function supportsWeaponSelection(key, skill) {
   return supported.has(key) || supported.has(skill?.value);
 }
 export function matchingWeapons(actor, key) {
-  return (actor?.items?.contents ?? []).filter(item => !(item?.flags?.starwarsffg?.inventoryLocation==='possession') && item.type === 'weapon' && item.system?.skill?.value === key);
+  return (actor?.items?.contents ?? []).filter(item => !(item?.flags?.[SYSTEM_ID]?.inventoryLocation==='possession') && item.type === 'weapon' && item.system?.skill?.value === key);
 }
 
 // Actor flags survive closing a dialog, reconnecting and switching clients.
 // Keep a separate choice per skill so a lightsaber never replaces a blaster.
 const weaponMemoryKey = key => `lastWeapons.${encodeURIComponent(key)}`;
 export function rememberedWeapon(actor, key) {
-  const id = actor?.getFlag?.('starwarsffg', weaponMemoryKey(key));
+  const id = actor?.getFlag?.(SYSTEM_ID, weaponMemoryKey(key));
   return matchingWeapons(actor, key).find(item => item.id === id) ?? null;
 }
 export async function rememberWeapon(actor, key, item) {
   if (!actor?.isOwner || !actor.setFlag || !supportsWeaponSelection(key)) return;
   const id = item?.id ?? '';
   if (id && !matchingWeapons(actor, key).some(weapon => weapon.id === id)) return;
-  if (actor.getFlag?.('starwarsffg', weaponMemoryKey(key)) !== id) {
-    await actor.setFlag('starwarsffg', weaponMemoryKey(key), id);
+  if (actor.getFlag?.(SYSTEM_ID, weaponMemoryKey(key)) !== id) {
+    await actor.setFlag(SYSTEM_ID, weaponMemoryKey(key), id);
   }
 }
 
@@ -112,7 +113,7 @@ export async function prepareRememberedWeapon(context, item, pool, usable = () =
   const {actor, skillKey} = context;
   const remembered = rememberedWeapon(actor, skillKey);
   const available = weapon => {
-    if (weapon.getFlag?.('starwarsffg', 'config.enableAmmo') && !(Number(weapon.system.ammo?.value) > 0)) return false;
+    if (weapon.getFlag?.(SYSTEM_ID, 'config.enableAmmo') && !(Number(weapon.system.ammo?.value) > 0)) return false;
     return usable(weapon);
   };
   // Older weapons without equipment data can still be recalled explicitly.
@@ -211,6 +212,6 @@ export function brawlAttackProfile(actor,skill,item={}){
   if(!current)qualityList.push({name,system:{rank,rank_current:rank}});
  }
  data.adjusteditemmodifier=qualityList;
- profile.flags??={};profile.flags.starwarsffg??={};profile.flags.starwarsffg.rollWeaponSnapshot=true;profile.flags.starwarsffg.brawlAttack={unarmed:!armed,brawn:Number.isFinite(brawn)?brawn:null,source:'SWR02 p.212 / PDF223 ; AoR p.224 / PDF225'};
+ profile.flags??={};profile.flags[SYSTEM_ID]??={};profile.flags[SYSTEM_ID].rollWeaponSnapshot=true;profile.flags[SYSTEM_ID].brawlAttack={unarmed:!armed,brawn:Number.isFinite(brawn)?brawn:null,source:'SWR02 p.212 / PDF223 ; AoR p.224 / PDF225'};
  return profile;
 }

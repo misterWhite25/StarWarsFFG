@@ -6,7 +6,7 @@ test('Character identity stays compact and only allows removal in edit mode', as
   await page.addInitScript(() => localStorage.setItem('core.noCanvas', 'true'));
   await openGame(page);
   const id = await page.evaluate(async () => (await Actor.create({
-    name: 'Identity QA', type: 'character', flags: {starwarsffg: {speciesWizardManaged: true}},
+    name: 'Identity QA', type: 'character', flags: {[game.system.id]: {speciesWizardManaged: true}},
   }, {renderSheet: false})).id);
   try {
     await page.evaluate(async id => {

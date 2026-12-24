@@ -1,4 +1,5 @@
 // @ts-check
+import manifest from '../system.json';
 import { test, expect } from '@playwright/test';
 
 // Document and chat scenarios can run without a WebGL scene in software-rendered CI.
@@ -32,7 +33,7 @@ test.beforeEach(async ({ page }, testInfo) => {
   await page.goto('/game');
   await expect(page.locator('#destinyDark')).toBeVisible({ timeout: 30_000 });
   const identity = await page.evaluate(() => ({ world: game.world.id, system: game.system.id, isGM: game.user.isGM }));
-  expect(identity).toEqual({ world: process.env.FOUNDRY_TEST_WORLD, system: 'starwarsffg', isGM: true });
+  expect(identity).toEqual({ world: process.env.FOUNDRY_TEST_WORLD, system: manifest.id, isGM: true });
 });
 
 test('runtime: all narrative dice, standard dice and mixed pools serialize', async ({ page }) => {
@@ -126,7 +127,7 @@ test('runtime: character, minion, rival, nemesis and vehicle sheets persist edit
 
 test('runtime: active effect source data renders with v14 phases and duration', async ({ page }) => {
   const result = await page.evaluate(async () => {
-    const { default: EffectHelpers } = await import('/systems/starwarsffg/modules/helpers/effects.js');
+    const { default: EffectHelpers } = await import(`/systems/${game.system.id}/modules/helpers/effects.js`);
     const actor = new game.ffg.ActorFFG({ name: 'Transient runtime effect test', type: 'character' });
     const effect = new game.ffg.ActiveEffectFFG({ name: 'Runtime defense',
       duration: { value: 2, units: 'rounds' },
@@ -359,18 +360,18 @@ test('runtime: hidden initiative remains private and combat advances', {tag: '@c
 
 test('runtime: destiny rolls and spending synchronize between player and GM', async ({ page, browser }) => {
   test.setTimeout(120_000);
-  const previous = await page.evaluate(() => ({ light: game.settings.get('starwarsffg', 'dPoolLight'),
-    dark: game.settings.get('starwarsffg', 'dPoolDark'), messages: game.messages.map(m => m.id) }));
+  const previous = await page.evaluate(() => ({ light: game.settings.get(game.system.id, 'dPoolLight'),
+    dark: game.settings.get(game.system.id, 'dPoolDark'), messages: game.messages.map(m => m.id) }));
   const context = await browser.newContext({ storageState: { cookies: [], origins: [] }, viewport: { width: 1440, height: 900 } });
   try {
     const player = await context.newPage();
     await joinPlayer(player);
     await page.evaluate(async () => {
-      await game.settings.set('starwarsffg', 'dPoolLight', 2);
-      await game.settings.set('starwarsffg', 'dPoolDark', 1);
+      await game.settings.set(game.system.id, 'dPoolLight', 2);
+      await game.settings.set(game.system.id, 'dPoolDark', 1);
     });
-    const readPool = client => client.evaluate(() => ({ light: game.settings.get('starwarsffg', 'dPoolLight'),
-      dark: game.settings.get('starwarsffg', 'dPoolDark') }));
+    const readPool = client => client.evaluate(() => ({ light: game.settings.get(game.system.id, 'dPoolLight'),
+      dark: game.settings.get(game.system.id, 'dPoolDark') }));
     await expect.poll(() => readPool(player)).toEqual({ light: 2, dark: 1 });
     await player.locator('#destinyLight').click();
     await expect.poll(() => readPool(page)).toEqual({ light: 1, dark: 2 });
@@ -394,8 +395,8 @@ test('runtime: destiny rolls and spending synchronize between player and GM', as
     await expect.poll(() => readPool(player)).toEqual(await readPool(page));
   } finally {
     await page.evaluate(async previous => {
-      await game.settings.set('starwarsffg', 'dPoolLight', previous.light);
-      await game.settings.set('starwarsffg', 'dPoolDark', previous.dark);
+      await game.settings.set(game.system.id, 'dPoolLight', previous.light);
+      await game.settings.set(game.system.id, 'dPoolDark', previous.dark);
       const ids = game.messages.filter(m => !previous.messages.includes(m.id)).map(m => m.id);
       if (ids.length) await ChatMessage.deleteDocuments(ids);
     }, previous);
@@ -436,18 +437,18 @@ test('runtime: skill previews use one actor sheet context per render', async ({p
 test('runtime: ground range labels follow the token through pans, zooms and range changes', {tag: '@canvas'}, async ({page}) => {
   await page.waitForFunction(() => canvas.initialized && !canvas.loading && (!game.scenes.current || canvas.ready));
   const result = await page.evaluate(async () => {
-    const {setGroundRangeOverlay, clearGroundRangeOverlay} = await import('/systems/starwarsffg/modules/helpers/ground-range-overlay.mjs');
-    const oldMode = game.settings.get('starwarsffg', 'enableBattlemapMovement');
-    const oldRanges = game.settings.get('starwarsffg', 'groundRangeDistances');
+    const {setGroundRangeOverlay, clearGroundRangeOverlay} = await import(`/systems/${game.system.id}/modules/helpers/ground-range-overlay.mjs`);
+    const oldMode = game.settings.get(game.system.id, 'enableBattlemapMovement');
+    const oldRanges = game.settings.get(game.system.id, 'groundRangeDistances');
     const oldScene = game.scenes.current;
     const nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve));
     let scene, actor;
     try {
-      await game.settings.set('starwarsffg', 'enableBattlemapMovement', true);
-      await game.settings.set('starwarsffg', 'groundRangeDistances', {contact: 1, short: 2, medium: 4, long: 6, extreme: 8});
+      await game.settings.set(game.system.id, 'enableBattlemapMovement', true);
+      await game.settings.set(game.system.id, 'groundRangeDistances', {contact: 1, short: 2, medium: 4, long: 6, extreme: 8});
       actor = await Actor.create({name:'Runtime range token', type:'minion'}, {renderSheet:false});
       scene = await Scene.create({name:'Runtime ground ranges', active:false, width:1600, height:1600, grid:{type:1, size:100, distance:1, units:'m'},
-        flags:{starwarsffg:{groundMovement:{mode:'battlemap'}}},
+        flags:{[game.system.id]:{groundMovement:{mode:'battlemap'}}},
         tokens:[{name:actor.name, actorId:actor.id, actorLink:true, x:600, y:600}]});
       await scene.view();
       const token = scene.tokens.contents[0];
@@ -472,7 +473,7 @@ test('runtime: ground range labels follow the token through pans, zooms and rang
       const center = token.object.center;
       const followed = overlay().ffgCenter.x === center.x && overlay().ffgCenter.y === center.y;
       const retained = first.length === 4 && first.every((label, i) => labels()[i] === label);
-      await game.settings.set('starwarsffg', 'groundRangeDistances', {contact:1, short:3, medium:4, long:6, extreme:10000});
+      await game.settings.set(game.system.id, 'groundRangeDistances', {contact:1, short:3, medium:4, long:6, extreme:10000});
       await nextFrame();
       const ranges = overlay().ffgRanges.map(({distance, radiusPixels}) => [distance, radiusPixels]);
       const visibleLabels = labels().length;
@@ -483,8 +484,8 @@ test('runtime: ground range labels follow the token through pans, zooms and rang
       if (oldScene) await oldScene.view();
       await scene?.delete();
       await actor?.delete();
-      await game.settings.set('starwarsffg', 'groundRangeDistances', oldRanges);
-      await game.settings.set('starwarsffg', 'enableBattlemapMovement', oldMode);
+      await game.settings.set(game.system.id, 'groundRangeDistances', oldRanges);
+      await game.settings.set(game.system.id, 'enableBattlemapMovement', oldMode);
     }
   });
   expect(result).toEqual({readable:true, afterPan:true, followed:true, retained:true,

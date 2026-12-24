@@ -1,4 +1,4 @@
-const scope = 'starwarsffg';
+import { SYSTEM_ID as scope } from "../system-id.mjs";
 const key = 'baseGallery';
 const t = label => game.i18n.localize('SWFFG.BaseGallery.' + label);
 

@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {legacyMotivations, summarizeItemQualities} from './item-view-data.mjs';
 
 const l=key=>game.i18n.localize(key),p=key=>l('SWFFG.UI.Pdf.'+key);
@@ -96,7 +97,7 @@ function combatStat(doc, parent, label, values) {
  box.append(columns);parent.append(box);
 }
 function inventoryStatus(item) {
- if (item.flags?.starwarsffg?.inventoryLocation === 'possession') return p('Possession');
+ if (item.flags?.[SYSTEM_ID]?.inventoryLocation === 'possession') return p('Possession');
  return item.system?.equippable?.equipped ? p('Equipped') : p('Carried');
 }
 function inventoryTables(doc, root, items) {
@@ -364,7 +365,7 @@ export async function buildCharacterPrintDocument(actor,doc,{base=window.locatio
   return l(label)+(detail?' - '+l(detail):'');
  };
  const effects=Array.from(actor.effects??[]);if(effects.length){const group=section(doc,continuation,textLabel('SWFFG.TabEffects'));for(const effect of effects){const card=await entry(group,effect.name,effect.description,effect.disabled?p('Inactive'):p('Active'));if(effect.changes?.length)table(doc,card,[p('Field'),p('Operation'),p('Value')],effect.changes.map(change=>[effectField(change.key),p(['Custom','Multiply','Add','Minimum','Maximum','Replace'][change.mode]??'Custom'),change.value]));}}
- const logs=actor.getFlag('starwarsffg','xpLog')??[];if(logs.length){const group=section(doc,continuation,textLabel('SWFFG.TabXpLog'));table(doc,group,[p('Description'),textLabel('SWFFG.DescriptionXP'),p('AvailableTotal')],logs.map(log=>[log.description??log.action??'',log.xp?.cost??'',(log.xp?.available??'')+' / '+(log.xp?.total??'')]),'xp-table');}
+ const logs=actor.getFlag(SYSTEM_ID,'xpLog')??[];if(logs.length){const group=section(doc,continuation,textLabel('SWFFG.TabXpLog'));table(doc,group,[p('Description'),textLabel('SWFFG.DescriptionXP'),p('AvailableTotal')],logs.map(log=>[log.description??log.action??'',log.xp?.cost??'',(log.xp?.available??'')+' / '+(log.xp?.total??'')]),'xp-table');}
  if (continuation.childElementCount) {
   const masthead = element(doc, 'header', undefined, 'continuation-heading');
   const mark = brand.cloneNode();

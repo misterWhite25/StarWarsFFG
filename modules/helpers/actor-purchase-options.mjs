@@ -1,7 +1,8 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {compendiumIndexLoader} from './compendium-index-loader.mjs';
 
 export async function purchasePackIndexes(setting, fields, extraSources = []) {
-  const configured = game.settings.get('starwarsffg', setting).split(',').map(id => id.trim());
+  const configured = game.settings.get(SYSTEM_ID, setting).split(',').map(id => id.trim());
   const packs = Array.from(new Set([...configured, ...extraSources]), id => game.packs.get(id))
     .filter(pack => pack?.visible && pack.documentName === 'Item');
   return Promise.all(packs.map(async pack => ({

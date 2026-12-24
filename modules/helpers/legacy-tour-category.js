@@ -1,4 +1,5 @@
-const legacyKeys = new Set(['starwarsffg.character', 'starwarsffg.edit-mode']);
+import { SYSTEM_ID } from "../system-id.mjs";
+const legacyKeys = new Set([`${SYSTEM_ID}.character`, `${SYSTEM_ID}.edit-mode`]);
 let registered = false;
 
 export function registerLegacyTourCategory() {

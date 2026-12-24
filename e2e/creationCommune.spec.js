@@ -26,7 +26,7 @@ test('Création guidée - des huit étapes à la fiche de personnage', async ({p
   });
   await expect(page.locator('#actors').getByRole('button', {name: 'Création manuelle'})).toBeVisible();
   const previewIds = () => page.evaluate(() => game.actors
-    .filter(actor => actor.getFlag('starwarsffg', 'wizardPreviewOwner')).map(actor => actor.id).sort());
+    .filter(actor => actor.getFlag(game.system.id, 'wizardPreviewOwner')).map(actor => actor.id).sort());
   const previousPreviews = await previewIds();
   await page.locator('#ffgCharacterWizard').click();
   const wizard = page.locator('.charCreator');
@@ -40,7 +40,7 @@ test('Création guidée - des huit étapes à la fiche de personnage', async ({p
   const rules = step.getByLabel('Gamme de jeu');
   const budget = wizard.locator('.wizard-budget');
   const bonus = step.locator('#startingBonus');
-  const startingObligation = await page.evaluate(() => game.settings.get('starwarsffg', 'defaultObligation'));
+  const startingObligation = await page.evaluate(() => game.settings.get(game.system.id, 'defaultObligation'));
   await expect(rules).toHaveValue('fad');
   await expect(budget.locator('dt').last()).toHaveText('Moralité');
   await rules.selectOption('aor');
@@ -190,8 +190,8 @@ test('Création guidée - des huit étapes à la fiche de personnage', async ({p
       return {
         name: actor.name,
         tokenName: actor.prototypeToken.name,
-        startingRanks: actor.getFlag('starwarsffg', 'startingSkillRanks'),
-        startingStats: actor.getFlag('starwarsffg', 'automaticStats'),
+        startingRanks: actor.getFlag(game.system.id, 'startingSkillRanks'),
+        startingStats: actor.getFlag(game.system.id, 'automaticStats'),
         speciesId: actor.items.find(item => item.type === 'species').id,
         skills: Object.fromEntries(Object.entries(actor.system.skills).map(([key, skill]) => [key, skill.rank])),
         experience: actor.system.experience,

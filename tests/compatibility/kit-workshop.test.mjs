@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import vm from 'node:vm';
@@ -43,7 +44,7 @@ test('a vessel with zero free slots can replace a single weapon in its existing 
 
 test('a broken kit suppresses its bonuses and still occupies its slots', () => {
   const shield = kit('8d7e4bd566ffb5ac', 2);
-  shield.flags = {starwarsffg: {vehicleWorkshop: {profile: 'shields', outOfService: true}}};
+  shield.flags = {[SYSTEM_ID]: {vehicleWorkshop: {profile: 'shields', outOfService: true}}};
   const slot = {parent: shield, name: '(inherent)', system: {changes: [{key: HARDPOINT_PATH, type: 'add', value: -2}]}};
   assert.equal(workshopEffectAvailable(slot), true);
   assert.equal(workshopEffectAvailable({parent: shield, name: 'Shield bonus'}), false);
@@ -65,7 +66,7 @@ test('the hyperdrive can approach its base and modification limits without cross
 
 test('a recorded successful mod increases the next difficulty and charge', () => {
   const shield = kit('8d7e4bd566ffb5ac', 2);
-  shield.flags = {starwarsffg: {vehicleWorkshop: {profile: 'shields', attempts: [{rank: 0, result: 'success'}]}}};
+  shield.flags = {[SYSTEM_ID]: {vehicleWorkshop: {profile: 'shields', attempts: [{rank: 0, result: 'success'}]}}};
   const [next] = modificationOptions(shield);
   assert.equal(next.rank, 1);
   assert.equal(next.difficulty, 4);

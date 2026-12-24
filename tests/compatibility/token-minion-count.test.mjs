@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
 import {linkWithSystemLocalization} from '../load-system-module.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -22,7 +23,7 @@ async function load(){
   const dep=new vm.SourceTextModule(await fs.readFile(file,'utf8'),{context});await linkWithSystemLocalization(dep, context, ()=>{});return dep;
  });await mod.evaluate();return {draw:mod.namespace.drawMinionCount,state};
 }
-const vehicle=(count=3,damage=0)=>({type:'vehicle',flags:{starwarsffg:{vehicleMinionGroup:{enabled:true,count}}},system:{stats:{hullTrauma:{max:6,value:damage}}}});
+const vehicle=(count=3,damage=0)=>({type:'vehicle',flags:{[SYSTEM_ID]:{vehicleMinionGroup:{enabled:true,count}}},system:{stats:{hullTrauma:{max:6,value:damage}}}});
 const token=actor=>Object.assign(new Container(),{actor,w:100,h:100});
 test('vehicles use hull survivors and share the terrestrial minion markers',async()=>{
  const {draw}=await load(),t=token(vehicle());draw(t);assert.equal(t.minionCount.children.length,3);
@@ -35,7 +36,7 @@ test('vehicles use hull survivors and share the terrestrial minion markers',asyn
 test('effectives belong to each token actor and ordinary vehicles have no count',async()=>{
  const {draw,state}=await load(),a=token(vehicle(2)),b=token(vehicle(4));draw(a);draw(b);
  assert.equal(a.minionCount.children.length,2);assert.equal(b.minionCount.children.length,4);
- a.actor.flags.starwarsffg.vehicleMinionGroup.enabled=false;const old=a.minionCount;draw(a);assert(old.destroyed);assert.equal(a.minionCount,null);assert.equal(a.children.length,0);
+ a.actor.flags[SYSTEM_ID].vehicleMinionGroup.enabled=false;const old=a.minionCount;draw(a);assert(old.destroyed);assert.equal(a.minionCount,null);assert.equal(a.children.length,0);
  assert.equal(b.minionCount.children.length,4);state.enabled=false;draw(b);assert.equal(b.minionCount,null);assert.equal(b.children.length,0);
 });
 
@@ -52,7 +53,7 @@ test('unchanged minion badges retain their graphics across refreshes and rebuild
   assert.ok(markers.every(marker => marker.destroyed));
   assert.equal(t.minionCount.children[0].y, 124);
 
-  t.actor.flags.starwarsffg.vehicleMinionGroup.count = 8;
+  t.actor.flags[SYSTEM_ID].vehicleMinionGroup.count = 8;
   draw(t);
   const overflow = t.minionCount.children[0];
   assert.equal(overflow.text, String.fromCodePoint(0x221e));
@@ -60,7 +61,7 @@ test('unchanged minion badges retain their graphics across refreshes and rebuild
   draw(t);
   assert.equal(t.minionCount.children[0], overflow);
 
-  t.actor.flags.starwarsffg.vehicleMinionGroup.count = 2;
+  t.actor.flags[SYSTEM_ID].vehicleMinionGroup.count = 2;
   draw(t);
   assert.ok(overflow.destroyed);
   assert.deepEqual(t.minionCount.children.map(marker => marker.color), ['0x00A2E84D', '0x8800154D']);

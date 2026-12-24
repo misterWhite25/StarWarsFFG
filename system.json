@@ -1,5 +1,5 @@
 {
-  "id": "starwarsffg",
+  "id": "starwarsffg-steelers",
   "title": "Star Wars FFG - Steelers System",
   "description": "Star Wars FFG - Tonio est un système de jeu pour Foundry VTT créé en septembre 2026 à partir du système original Star Wars FFG. Il constitue désormais une version totalement indépendante, développée et maintenue séparément du projet d’origine.",
   "version": "0.0.1",
@@ -234,10 +234,10 @@
   "media": [
     {
       "type": "setup",
-      "url": "systems/starwarsffg/images/steelers/system-banner-20261109.webp",
-      "thumbnail": "systems/starwarsffg/images/steelers/system-banner-20261109-thumbnail.svg",
+      "url": "systems/starwarsffg-steelers/images/steelers/system-banner-20261109.webp",
+      "thumbnail": "systems/starwarsffg-steelers/images/steelers/system-banner-20261109-thumbnail.svg",
       "caption": "Star Wars FFG - Steelers System"
     }
   ],
-  "background": "systems/starwarsffg/images/steelers/system-banner-20261109-thumbnail.svg"
+  "background": "systems/starwarsffg-steelers/images/steelers/system-banner-20261109-thumbnail.svg"
 }

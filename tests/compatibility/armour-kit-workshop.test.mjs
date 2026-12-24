@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import vm from 'node:vm';
@@ -71,7 +72,7 @@ test('armour accepts armour and true universal kits, including free kits at zero
     const sourceUuid = 'Compendium.' + logic.MARKET_MODULE + '.en-items.Item.' + id;
     assert.equal(logic.installationPlan(armour, kit, {sourceUuid}).reason, 'Incompatible');
     assert.equal(logic.kitTypeMatches(armour, kit, 'Compendium.other.items.Item.' + id), true);
-    kit.flags = {starwarsffg: {ffgimportid: 'BILINGUAL:attachment.' + key}};
+    kit.flags = {[SYSTEM_ID]: {ffgimportid: 'BILINGUAL:attachment.' + key}};
     assert.equal(logic.kitTypeMatches(armour, kit), false);
   }
 });
@@ -81,7 +82,7 @@ test('Superior kits consume one slot, bypass manual review and refuse duplicate 
   for (const [type, key] of [['armour', 'attachment.sacust'], ['weapon', 'attachment.swc']]) {
     const target = sheet(2, type).item;
     const kit = attachment(type);
-    kit.flags = {starwarsffg: {ffgimportid: 'BILINGUAL:' + key}};
+    kit.flags = {[SYSTEM_ID]: {ffgimportid: 'BILINGUAL:' + key}};
     assert.equal(logic.installationPlan(target, kit).requiresReview, false);
     await logic.installEquipmentKit(target, kit, null, false);
     assert.equal(logic.remainingSlots(target), 1);
@@ -126,7 +127,7 @@ test('one held attachment cannot be consumed by two windows and a rejected stock
   assert.equal(actor.items.size, 0);
 
   const cargo = {type: 'gear', parent: actor, id: 'cargo', uuid: 'Actor.owner.Item.cargo',
-    flags: {starwarsffg: {workshopCargo: {kit: attachment('armour'), sourceUuid: 'Item.removed'}}}};
+    flags: {[SYSTEM_ID]: {workshopCargo: {kit: attachment('armour'), sourceUuid: 'Item.removed'}}}};
   actor.items.set(cargo.id, cargo);
   actor.rejectStockUpdate = true;
   const target = targets[0];

@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 export const FACTIONS=Object.freeze([
   {id:'empire',label:'Empire'},{id:'alliance',label:'Alliance'},{id:'pirates',label:'Pirates'},
   {id:'hutt',label:'Hutt'},{id:'other',label:'Autres'}
@@ -31,7 +32,7 @@ export function vehicleAffiliationInfo(entry,overrides={}){
     return {affiliations:normalizeVehicleAffiliations(value),source:'override'};
   }
   if(Array.isArray(entry?.affiliations))return {affiliations:normalizeVehicleAffiliations(entry.affiliations),source:entry.affiliationSource??'entry'};
-  const saved=entry?.flags?.starwarsffg?.fleetAffiliations;
+  const saved=entry?.flags?.[SYSTEM_ID]?.fleetAffiliations;
   if(Array.isArray(saved))return {affiliations:normalizeVehicleAffiliations(saved),source:'document'};
   const affiliations=suggestVehicleAffiliations(entry);
   return {affiliations,source:affiliations.length?'suggestion':'unknown'};

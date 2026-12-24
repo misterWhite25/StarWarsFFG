@@ -1,3 +1,5 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
+import {linkSystemModule} from '../load-system-module.mjs';
 import {loadSystemModule} from '../load-system-module.mjs';
 import {systemI18n} from '../system-i18n.mjs';
 globalThis.game={i18n:await systemI18n('fr')};
@@ -17,7 +19,7 @@ async function fixture({failure='posting',rollbackFailure=false,forward=false,ex
  const actor={id:'a',uuid:'Actor.a',getEmbeddedCollection(){return {contents:[...effects.values()],get:id=>effects.get(id)};},
  async deleteEmbeddedDocuments(_type,ids){calls.push('effects-spent');for(const id of ids)effects.delete(id);},
  async createEmbeddedDocuments(_type,documents){calls.push('effects-restored');for(const data of documents)effects.set(data._id,{...data,toObject(){return structuredClone(data);}});}};
- const item={uuid:'Actor.a.Item.w',id:'w',type:'weapon',flags:{starwarsffg:{uuid:'Actor.a.Item.w'}},system:{ammo:{value:3},itemmodifier:qualities},
+ const item={uuid:'Actor.a.Item.w',id:'w',type:'weapon',flags:{[SYSTEM_ID]:{uuid:'Actor.a.Item.w'}},system:{ammo:{value:3},itemmodifier:qualities},
  getFlag(_scope,key){return key==='config.enableAmmo';},async update(data){this.system.ammo.value=data['system.ammo.value'];calls.push(`ammo-${this.system.ammo.value}`);}};
  const noop=()=>{};
  const exports={
@@ -42,7 +44,7 @@ async function fixture({failure='posting',rollbackFailure=false,forward=false,ex
  const probability=await loadSystemModule('helpers/probability-estimator.mjs',context),preview=await loadSystemModule('helpers/probability-preview.mjs',context);
  const module=new vm.SourceTextModule(await readFile(new URL('../../modules/dice/roll-builder.js',import.meta.url),'utf8'),{context});
  const journal=await loadSystemModule('helpers/journal.js',context);
- await module.link(spec=>{if(spec.endsWith('/journal.js'))return journal;if(spec.includes('probability-estimator'))return probability;if(spec.includes('probability-preview'))return preview;const names=Object.keys(exports).find(key=>spec.includes(key)),values=exports[names];assert.ok(values,spec);return new vm.SyntheticModule(Object.keys(values),function(){for(const [key,value]of Object.entries(values))this.setExport(key,value);},{context});});await module.evaluate();
+ await linkSystemModule(module, spec=>{if(spec.endsWith('/journal.js'))return journal;if(spec.includes('probability-estimator'))return probability;if(spec.includes('probability-preview'))return preview;const names=Object.keys(exports).find(key=>spec.includes(key)),values=exports[names];assert.ok(values,spec);return new vm.SyntheticModule(Object.keys(values),function(){for(const [key,value]of Object.entries(values))this.setExport(key,value);},{context});});await module.evaluate();
  context.$=value=>typeof value==='string'?[{}]:{html:()=>''};
  const app=new module.namespace.default({document:actor},{boost:0,renderDiceExpression:()=> '1dp',renderAdvancedPreview:noop},'Test','SWFFG.SkillsNameRangedLight',item);
  app.roll.shotMode=mode;app.roll.shotRange=range;app._activateShotMode=noop;
@@ -90,7 +92,7 @@ test('a later ammunition change is preserved while independent one-shot effects 
 
 test('a forwarded serialized roll resolves the exact actor and weapon when the recipient posts it',async()=>{
  const source=await fixture({failure:null,forward:true});await source.click();
- const forwarded=source.forwarded().flags.starwarsffg.roll;
+ const forwarded=source.forwarded().flags[SYSTEM_ID].roll;
  assert.equal(forwarded.data.documentUuid,'Actor.a');
  const recipient=await fixture({failure:null});recipient.app.roll=forwarded;
  delete recipient.app.roll.item.uuid;
@@ -102,7 +104,7 @@ test('a forwarded serialized roll resolves the exact actor and weapon when the r
 });
 
 test('a forwarded weapon moved into Possession is rejected without spending ammo or one-shot effects',async()=>{
- const f=await fixture({failure:null});f.item.flags.starwarsffg.inventoryLocation='possession';
+ const f=await fixture({failure:null});f.item.flags[SYSTEM_ID].inventoryLocation='possession';
  await f.click();assert.equal(f.item.system.ammo.value,3);assert.equal(f.effects.has('once'),true);
  assert.equal(f.calls.includes('post'),false);assert.ok(f.notices.some(notice=>notice.includes('Possession')));
 });
@@ -118,26 +120,26 @@ for(const range of [undefined,'beyond','medium'])test(`stun shot at invalid rang
 });
 test('successful stun shot saves its mode with the posted roll',async()=>{
  const f=await fixture({failure:null,mode:'stun',range:'short',qualities:[{name:'Réglage étourdissant'}]});await f.click();
- assert.equal(f.item.system.ammo.value,2);assert.equal(f.posted().flags.starwarsffg.shot.damageType,'strain');assert.equal(f.posted().flags.starwarsffg.shot.targetRange,'short');
+ assert.equal(f.item.system.ammo.value,2);assert.equal(f.posted().flags[SYSTEM_ID].shot.damageType,'strain');assert.equal(f.posted().flags[SYSTEM_ID].shot.targetRange,'short');
 });
 test('permanent stun does not inherit the short-range restriction of a setting',async()=>{
- const f=await fixture({failure:null,range:'beyond',qualities:[{name:'Stun Damage'}]});await f.click();assert.equal(f.posted().flags.starwarsffg.shot.weaponMode,'fixed-stun');
+ const f=await fixture({failure:null,range:'beyond',qualities:[{name:'Stun Damage'}]});await f.click();assert.equal(f.posted().flags[SYSTEM_ID].shot.weaponMode,'fixed-stun');
 });
 test('a removed stun setting blocks before resource commitment',async()=>{
  const f=await fixture({failure:null,mode:'stun',range:'short'});await f.click();assert.equal(f.calls.length,0);assert.equal(f.item.system.ammo.value,3);
 });
 test('forwarded firing choices survive serialization without spending ammunition',async()=>{
- const f=await fixture({failure:null,forward:true,mode:'stun',range:'engaged',qualities:[{name:'Stun Setting'}]});await f.click();assert.equal(f.item.system.ammo.value,3);assert.equal(f.forwarded().flags.starwarsffg.roll.shotMode,'stun');assert.equal(f.forwarded().flags.starwarsffg.roll.shotRange,'engaged');
+ const f=await fixture({failure:null,forward:true,mode:'stun',range:'engaged',qualities:[{name:'Stun Setting'}]});await f.click();assert.equal(f.item.system.ammo.value,3);assert.equal(f.forwarded().flags[SYSTEM_ID].roll.shotMode,'stun');assert.equal(f.forwarded().flags[SYSTEM_ID].roll.shotRange,'engaged');
 });
 
 test('normal Brawl publication sends unarmed damage to the chat without consuming any weapon ammunition',async()=>{
  const f=await fixture({failure:null});f.app.roll.skillName='SWFFG.SkillsNameBrawl';f.app.roll.item={};f.app.roll.data.document.system={characteristics:{Brawn:{value:3}}};
- await f.click();assert.deepEqual(f.notices,[]);assert.equal(f.postedItem().system.damage.adjusted,3);assert.equal(f.postedItem().system.crit.adjusted,5);assert.equal(f.postedItem().flags.starwarsffg.brawlAttack.unarmed,true);assert.equal(f.item.system.ammo.value,3);assert.equal(f.posted().flags.starwarsffg.combatSkill,'SWFFG.SkillsNameBrawl');
+ await f.click();assert.deepEqual(f.notices,[]);assert.equal(f.postedItem().system.damage.adjusted,3);assert.equal(f.postedItem().system.crit.adjusted,5);assert.equal(f.postedItem().flags[SYSTEM_ID].brawlAttack.unarmed,true);assert.equal(f.item.system.ammo.value,3);assert.equal(f.posted().flags[SYSTEM_ID].combatSkill,'SWFFG.SkillsNameBrawl');
 });
 test('forwarded unarmed Brawl retains its actor and computes Brawn only when the recipient rolls',async()=>{
  const f=await fixture({failure:null,forward:true});f.app.roll.skillName='SWFFG.SkillsNameBrawl';f.app.roll.item={};f.app.roll.data.document.system={characteristics:{Brawn:{value:4}}};
  await f.click();assert.equal(f.item.system.ammo.value,3);assert.equal(f.effects.has('once'),true);assert.equal(f.calls.includes('post'),false);
- const recipient=await fixture({failure:null});recipient.app.roll=f.forwarded().flags.starwarsffg.roll;recipient.app.roll.data.document=recipient.app.roll.data.document;
+ const recipient=await fixture({failure:null});recipient.app.roll=f.forwarded().flags[SYSTEM_ID].roll;recipient.app.roll.data.document=recipient.app.roll.data.document;
  // The recipient restores the exact Actor document, whose current Brawn is used.
  recipient.app.roll.data.document=recipient.context.game.actors.get('a');recipient.app.roll.data.document.system={characteristics:{Brawn:{value:5}}};
  await recipient.click();assert.deepEqual(recipient.notices,[]);assert.equal(recipient.postedItem().system.damage.adjusted,5);
@@ -147,13 +149,13 @@ test('a ship weapon roll keeps its crew and prepared data on the roll without up
   const f = await fixture({failure:null});
   const crew = {name:'Transport', role:'Gunner', crew_card:true};
   f.item.type = 'shipweapon';
-  f.item.flags.starwarsffg.crew = {role:'Pilot'};
+  f.item.flags[SYSTEM_ID].crew = {role:'Pilot'};
   f.item.update = () => {throw Error('Unexpected weapon write');};
   f.app.roll.crew = crew;
   await f.click();
   assert.deepEqual(f.notices, []);
-  assert.deepEqual(f.postedItem().flags.starwarsffg.crew, crew);
-  assert.equal(f.postedItem().flags.starwarsffg.rollWeaponSnapshot, true);
-  assert.equal(f.item.flags.starwarsffg.crew.role, 'Pilot');
+  assert.deepEqual(f.postedItem().flags[SYSTEM_ID].crew, crew);
+  assert.equal(f.postedItem().flags[SYSTEM_ID].rollWeaponSnapshot, true);
+  assert.equal(f.item.flags[SYSTEM_ID].crew.role, 'Pilot');
   assert.equal(f.item.crew, undefined);
 });

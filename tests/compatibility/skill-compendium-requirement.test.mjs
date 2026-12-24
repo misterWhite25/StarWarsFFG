@@ -1,3 +1,4 @@
+import {linkSystemModule} from '../load-system-module.mjs';
 import {systemI18n} from '../system-i18n.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import {readFile} from 'node:fs/promises';
 const source=await readFile(new URL('../../modules/helpers/skill-information-ui.js',import.meta.url),'utf8');
@@ -7,7 +8,7 @@ async function load(modules){
   constructor(options){seen.dialogs.push(options);this.element={getBoundingClientRect:()=>({height:300}),querySelectorAll:()=>[]};}async render(){}setPosition(){}
  }}}}});
  const module=new vm.SourceTextModule(source,{context});
- await module.link(spec=>new vm.SyntheticModule(spec.includes('mapping')?['suggestTables']:spec.includes('pilotage-core')?['adjacentPlacement']:['skillDescriptor','skillDescription','referenceMatchesLocale'],function(){
+ await linkSystemModule(module, spec=>new vm.SyntheticModule(spec.includes('mapping')?['suggestTables']:spec.includes('pilotage-core')?['adjacentPlacement']:['skillDescriptor','skillDescription','referenceMatchesLocale'],function(){
   if(spec.includes('mapping'))this.setExport('suggestTables',()=>{seen.tables++;return [];});
   else if(spec.includes('pilotage-core'))this.setExport('adjacentPlacement',()=>({left:500,top:30,width:600}));
   else{this.setExport('referenceMatchesLocale',()=>true);this.setExport('skillDescriptor',()=>({key:'Medicine',label:'Médecine'}));this.setExport('skillDescription',()=>{seen.descriptions++;throw Error('Unexpected description lookup');});}

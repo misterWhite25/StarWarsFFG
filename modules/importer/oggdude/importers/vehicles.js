@@ -1,3 +1,4 @@
+import { SYSTEM_ID, SYSTEM_PATH } from "../../../system-id.mjs";
 import ImportHelpers from "../../import-helpers.js";
 
 export default class Vehicles {
@@ -105,7 +106,7 @@ export default class Vehicles {
                 sources: ImportHelpers.getSourcesAsArray(item?.Sources ?? item?.Source),
               },
               spaceShip: isSpaceVehicle,
-              silhouetteImage: "systems/starwarsffg/images/shipdefence.png",
+              silhouetteImage: `${SYSTEM_PATH}/images/shipdefence.png`,
             };
 
             //data.system.biography += ImportHelpers.getSources(item?.Sources ?? item?.Source);
@@ -144,12 +145,12 @@ export default class Vehicles {
 
             data.system.metadata.tags.push(...ImportHelpers.importTags(item.Categories?.Category, item.Type));
 
-            let imgPath = await ImportHelpers.getImageFilename(zip, "Vehicle", "", data.flags.starwarsffg.ffgimportid);
+            let imgPath = await ImportHelpers.getImageFilename(zip, "Vehicle", "", data.flags[SYSTEM_ID].ffgimportid);
             if (imgPath) {
               data.img = await ImportHelpers.importImage(imgPath.name, zip, pack);
             }
 
-            let silhouettePath = await ImportHelpers.getImageFilename(zip, "Vehicle", "", data.flags.starwarsffg.ffgimportid, "Silhouettes");
+            let silhouettePath = await ImportHelpers.getImageFilename(zip, "Vehicle", "", data.flags[SYSTEM_ID].ffgimportid, "Silhouettes");
             if (silhouettePath) {
               data.data.silhouetteImage = await ImportHelpers.importSilhouetteImage(silhouettePath.name, zip, pack);
             }

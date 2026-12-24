@@ -1,6 +1,6 @@
+import { SYSTEM_ID as scope, SYSTEM_PATH } from "../system-id.mjs";
 import {systemGuideTours} from './system-guide-content.js';
 
-const scope = 'starwarsffg';
 
 class SystemGuideTour extends foundry.nue.Tour {
   async start() {
@@ -36,7 +36,10 @@ class SystemGuideTour extends foundry.nue.Tour {
 export function registerSystemGuideTours() {
   for (const config of systemGuideTours) {
     if (!game.tours.has(`${scope}.${config.id}`)) {
-      game.tours.register(scope, config.id, new SystemGuideTour(config));
+      const steps = config.steps.map(step => ({
+        ...step, content: game.i18n.format(step.content, {systemPath: SYSTEM_PATH}),
+      }));
+      game.tours.register(scope, config.id, new SystemGuideTour({...config, steps}));
     }
   }
 }

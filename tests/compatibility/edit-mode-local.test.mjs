@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {loadSystemModule} from '../load-system-module.mjs';
@@ -15,7 +16,7 @@ test('manual editing is a local sheet choice and never disables shared actor eff
  const options=new module.namespace.default(sheet); options.options.enableEditMode={};
  await options.handler();assert.equal(sheet._manualEditMode,true);assert.equal(otherSheet._manualEditMode,undefined);
  assert.equal(effect.disabled,false);assert.equal(actor.system.stats.soak.value,7);
- assert.ok(updates.every(update=>!('flags.starwarsffg.config.enableEditMode' in update)));
+ assert.ok(updates.every(update=>!(`flags.${SYSTEM_ID}.config.enableEditMode` in update)));
  control.checked=false;await options.handler();assert.equal(sheet._manualEditMode,false);assert.equal(effect.disabled,false);
 });
 
@@ -74,7 +75,7 @@ test('actor and item options use defaults without writes and preserve stored fal
     const options = new module.namespace.default({object});
     await options.register('active',{default:true});
     assert.equal(options.options.active.value,true);
-    object.flags.starwarsffg = {config:{active:false,limit:0}};
+    object.flags[SYSTEM_ID] = {config:{active:false,limit:0}};
     await options.register('active',{default:true});
     await options.register('limit',{default:3});
     assert.equal(options.options.active.value,false);
@@ -95,5 +96,5 @@ test('the item dialog saves all selected options in one document update', async 
   const options=new module.namespace.default({object:item,item});
   options.registerMany([{name:'active',options:{default:true}},{name:'mode',options:{default:'0'}}]);
   await options.handler();
-  assert.deepEqual(updates,[{'flags.starwarsffg.config.active':false,'flags.starwarsffg.config.mode':'2'}]);
+  assert.deepEqual(updates,[{[`flags.${SYSTEM_ID}.config.active`]:false,[`flags.${SYSTEM_ID}.config.mode`]:'2'}]);
 });

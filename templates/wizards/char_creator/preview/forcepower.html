@@ -2,6 +2,6 @@
   <header class="ffg-force-heading">
     <p class="ffg-force-requirement">{{localize 'SWFFG.ForceTree.Requirement' rating=forcePower.system.required_force_rating}}</p>
   </header>
-  {{> "systems/starwarsffg/templates/parts/shared/ffg-force-tree.html"
+  {{> (ffgTemplate "parts/shared/ffg-force-tree.html")
     data=forcePower.system item=forcePower isOwned=purchased isReadOnly=true wizardTree=forcePower.uuid}}
 </div>

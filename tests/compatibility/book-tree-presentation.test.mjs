@@ -1,9 +1,10 @@
+import {linkSystemModule} from '../load-system-module.mjs';
 import {systemI18n} from '../system-i18n.mjs';
 const frI18n=await systemI18n('fr');
 import {fileURLToPath} from 'node:url';
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import vm from 'node:vm';
 const root=fileURLToPath(new URL('../../',import.meta.url)),registry=JSON.parse(fs.readFileSync(root+'assets/data/specialization-presentation.json'));
-async function load(lang='fr'){const context=vm.createContext({game:{i18n:await systemI18n(lang)}});const m=new vm.SourceTextModule(fs.readFileSync(root+'modules/helpers/book-tree-presentation.js','utf8'),{context});await m.link(()=>{});await m.evaluate();return m.namespace;}
+async function load(lang='fr'){const context=vm.createContext({game:{i18n:await systemI18n(lang)}});const m=new vm.SourceTextModule(fs.readFileSync(root+'modules/helpers/book-tree-presentation.js','utf8'),{context});await linkSystemModule(m, ()=>{});await m.evaluate();return m.namespace;}
 const assassin={_id:'owned',name:'Assassin',type:'specialization',flags:{'swffg-compendium-bilingual':{key:'specialization.assas'}},img:'portrait.webp',system:{careerSkills:{a:'Melee',b:'Stealth',c:'Ranged: Heavy',d:'Skulduggery',empty:'(none)'}}};
 test('Assassin: frozen canonical title, exact eight career and four bonus skills without empty entry',async()=>{const h=await load(),before=JSON.stringify(assassin),ctx=h.bookTreeContext({...assassin,name:'renamed locally'},registry);assert.equal(ctx.career,'Chasseur de primes');assert.equal(ctx.name,'Assassin');assert.equal(ctx.careerSkills.split(', ').length,8);assert.equal(ctx.bonusSkills.split(', ').length,4);assert.equal(ctx.bonusSkills.includes('(none)'),false);assert.equal(JSON.stringify(assassin),before);});
 test('English labels and skill localization use the actual configuration',async()=>{const h=await load(),fr=h.bookTreeContext(assassin,registry,{skills:{Melee:{label:'skillMelee'}},localize:k=>k==='skillMelee'?'Corps à corps':k}),en=(await load('en')).bookTreeContext(assassin,registry,{lang:'en'});assert.ok(fr.bonusSkills.includes('Corps à corps'));assert.equal(en.career,'Bounty Hunter');assert.equal(en.careerSkillsLabel,'Career Skills');assert.equal(en.bonusSkillsLabel,'Bonus Career Skills');assert.equal(en.presentationLabel,'Overview');});

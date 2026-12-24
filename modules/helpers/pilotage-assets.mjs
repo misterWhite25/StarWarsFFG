@@ -1,3 +1,4 @@
+import { SYSTEM_ID as SYSTEM } from "../system-id.mjs";
 import {formatQuantity} from './system-localization.mjs';
 import {isCompendiumDocument} from '../applications/legacy-sheet-layout.js';
 import {actorDirectoryGroup} from './actor-directory-group.mjs';
@@ -5,7 +6,7 @@ import {showCreditPayment} from './pilotage-credit-payments.mjs';
 import {isCarriedEquipment} from './inventory-location.js';
 
 const windows=new Map(),types=new Set(['character','minion','rival','nemesis']);
-const SYSTEM='starwarsffg',INCLUDED='pilotageAssetsIncluded';
+const INCLUDED='pilotageAssetsIncluded';
 const nameOrder = new Intl.Collator('fr', {numeric: true, sensitivity: 'base'});
 const byName = (left, right) => nameOrder.compare(left.name, right.name);
 const carriedItems = actor => actor.items.filter(isCarriedEquipment).sort(byName);

@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import vm from "node:vm";
@@ -21,7 +22,7 @@ async function setup() {
         actor.updates.push(data);
         experience.available = data["system.experience.available"];
         experience.total = data["system.experience.total"];
-        actor.log = data["flags.starwarsffg.xpLog"];
+        actor.log = data[`flags.${SYSTEM_ID}.xpLog`];
         return actor;
       },
     };

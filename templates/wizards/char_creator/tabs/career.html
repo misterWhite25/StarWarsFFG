@@ -31,7 +31,7 @@
     {{ localize "SWFFG.CharacterCreator.buttons.career.skillRanks" }} {{localize 'SWFFG.UI.Actor.WizardSelectedCount' count=(keylen careerSkillPurchases) maximum=startingRanks.career}}
   </h3>
   <div class="career_skill_rank_select-selection">
-    {{> "systems/starwarsffg/templates/wizards/char_creator/preview/skills.html" (
+    {{> (ffgTemplate "wizards/char_creator/preview/skills.html") (
       object skillsList=skillsList characteristics=FFGCONFIG.characteristics mode="career" purchases=careerSkillPurchases keys=careerKeys rankLimit=startingRanks.career
     )}}
   </div>
@@ -77,7 +77,7 @@
     {{ localize "SWFFG.CharacterCreator.buttons.specialization.skillRanks" }} {{localize 'SWFFG.UI.Actor.WizardSelectedCount' count=(keylen specializationSkillPurchases) maximum=startingRanks.specialization}}
   </h3>
   <div class="specialization_skill_rank_select-selection">
-    {{> "systems/starwarsffg/templates/wizards/char_creator/preview/skills.html" (
+    {{> (ffgTemplate "wizards/char_creator/preview/skills.html") (
       object skillsList=skillsList characteristics=FFGCONFIG.characteristics mode="specialization" purchases=specializationSkillPurchases keys=specializationKeys rankLimit=startingRanks.specialization
     )}}
   </div>

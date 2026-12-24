@@ -1,3 +1,4 @@
+import { SYSTEM_ID, SYSTEM_PATH } from "../system-id.mjs";
 import { FormApplicationV2 } from "../applications/form-application-v2.js";
 class ffgSettings extends FormApplicationV2 {
   getData(acceptableSettings) {
@@ -48,19 +49,19 @@ export class rulesetSettings extends ffgSettings {
       id: "ruleset-settings",
       classes: ["starwarsffg", "ruleset-settings"],
       title: `${game.i18n.localize("SWFFG.Settings.ruleset.Title")}`,
-      template: "systems/starwarsffg/templates/dialogs/ffg-ui-settings.html",
+      template: `${SYSTEM_PATH}/templates/dialogs/ffg-ui-settings.html`,
     });
   }
 
   getData(_options) {
     const includeSettingsNames = [
-        "starwarsffg.ui-uitheme",
-        "starwarsffg.displaySimulation",
-        "starwarsffg.enableTonioCustomRules",
-        "starwarsffg.dicetheme",
-        "starwarsffg.vehicleRangeBand",
-        "starwarsffg.skilltheme",
-        "starwarsffg.enableForceDie",
+        `${SYSTEM_ID}.ui-uitheme`,
+        `${SYSTEM_ID}.displaySimulation`,
+        `${SYSTEM_ID}.enableTonioCustomRules`,
+        `${SYSTEM_ID}.dicetheme`,
+        `${SYSTEM_ID}.vehicleRangeBand`,
+        `${SYSTEM_ID}.skilltheme`,
+        `${SYSTEM_ID}.enableForceDie`,
     ];
     return super.getData(includeSettingsNames);
   }
@@ -72,16 +73,16 @@ export class combatSettings extends ffgSettings {
       id: "combat-settings",
       classes: ["starwarsffg", "combat-settings"],
       title: `${game.i18n.localize("SWFFG.Settings.combat.Title")}`,
-      template: "systems/starwarsffg/templates/dialogs/ffg-ui-settings.html",
+      template: `${SYSTEM_PATH}/templates/dialogs/ffg-ui-settings.html`,
     });
   }
 
   getData(_options) {
     const includeSettingsNames = [
-      "starwarsffg.useGenericSlots",
-      "starwarsffg.initiativeRule",
+      `${SYSTEM_ID}.useGenericSlots`,
+      `${SYSTEM_ID}.initiativeRule`,
 
-      "starwarsffg.useDefense",
+      `${SYSTEM_ID}.useDefense`,
     ];
     return super.getData(includeSettingsNames);
   }
@@ -93,20 +94,20 @@ export class actorSettings extends ffgSettings {
       id: "actor-settings",
       classes: ["starwarsffg", "actor-settings"],
       title: `${game.i18n.localize("SWFFG.Settings.actor.Title")}`,
-      template: "systems/starwarsffg/templates/dialogs/ffg-ui-settings.html",
+      template: `${SYSTEM_PATH}/templates/dialogs/ffg-ui-settings.html`,
     });
   }
 
   getData(_options) {
     const includeSettingsNames = [
-      "starwarsffg.enableSoakCalc",
-      "starwarsffg.talentSorting",
-      "starwarsffg.showMinionCount",
-      "starwarsffg.showAdversaryCount",
-      "starwarsffg.adversaryItemName",
-      "starwarsffg.maxAttribute",
-      "starwarsffg.maxSkill",
-      "starwarsffg.medItemName",
+      `${SYSTEM_ID}.enableSoakCalc`,
+      `${SYSTEM_ID}.talentSorting`,
+      `${SYSTEM_ID}.showMinionCount`,
+      `${SYSTEM_ID}.showAdversaryCount`,
+      `${SYSTEM_ID}.adversaryItemName`,
+      `${SYSTEM_ID}.maxAttribute`,
+      `${SYSTEM_ID}.maxSkill`,
+      `${SYSTEM_ID}.medItemName`,
     ];
     return super.getData(includeSettingsNames);
   }
@@ -118,29 +119,29 @@ export class xpSpendingSettings extends ffgSettings {
       id: "xpSpending",
       classes: ["starwarsffg", "xpSpending"],
       title: `${game.i18n.localize("SWFFG.Settings.xpSpending.Title")}`,
-      template: "systems/starwarsffg/templates/dialogs/ffg-ui-settings.html",
+      template: `${SYSTEM_PATH}/templates/dialogs/ffg-ui-settings.html`,
     });
   }
 
   getData(_options) {
     const includeSettingsNames = [
-      "starwarsffg.specializationCompendiums",
-      "starwarsffg.signatureAbilityCompendiums",
-      "starwarsffg.forcePowerCompendiums",
-      "starwarsffg.talentCompendiums",
-      "starwarsffg.backgroundCompendiums",
-      "starwarsffg.obligationCompendiums",
-      "starwarsffg.speciesCompendiums",
-      "starwarsffg.careerCompendiums",
-      "starwarsffg.motivationCompendiums",
-      "starwarsffg.itemCompendiums",
-      "starwarsffg.notifyOnXpSpend",
-      "starwarsffg.defaultObligation",
-      "starwarsffg.defaultDuty",
-      "starwarsffg.defaultMorality",
-      "starwarsffg.maxRarity",
-      "starwarsffg.allowRestricted",
-      "starwarsffg.defaultCredits",
+      `${SYSTEM_ID}.specializationCompendiums`,
+      `${SYSTEM_ID}.signatureAbilityCompendiums`,
+      `${SYSTEM_ID}.forcePowerCompendiums`,
+      `${SYSTEM_ID}.talentCompendiums`,
+      `${SYSTEM_ID}.backgroundCompendiums`,
+      `${SYSTEM_ID}.obligationCompendiums`,
+      `${SYSTEM_ID}.speciesCompendiums`,
+      `${SYSTEM_ID}.careerCompendiums`,
+      `${SYSTEM_ID}.motivationCompendiums`,
+      `${SYSTEM_ID}.itemCompendiums`,
+      `${SYSTEM_ID}.notifyOnXpSpend`,
+      `${SYSTEM_ID}.defaultObligation`,
+      `${SYSTEM_ID}.defaultDuty`,
+      `${SYSTEM_ID}.defaultMorality`,
+      `${SYSTEM_ID}.maxRarity`,
+      `${SYSTEM_ID}.allowRestricted`,
+      `${SYSTEM_ID}.defaultCredits`,
     ];
     return super.getData(includeSettingsNames);
   }
@@ -152,15 +153,15 @@ export class localizationSettings extends ffgSettings {
       id: "localization",
       classes: ["starwarsffg", "localization"],
       title: `${game.i18n.localize("SWFFG.Settings.localization.Title")}`,
-      template: "systems/starwarsffg/templates/dialogs/ffg-ui-settings.html",
+      template: `${SYSTEM_PATH}/templates/dialogs/ffg-ui-settings.html`,
     });
   }
 
   getData(_options) {
     const includeSettingsNames = [
-      "starwarsffg.skillSorting",
-      "starwarsffg.destiny-pool-light",
-      "starwarsffg.destiny-pool-dark",
+      `${SYSTEM_ID}.skillSorting`,
+      `${SYSTEM_ID}.destiny-pool-light`,
+      `${SYSTEM_ID}.destiny-pool-dark`,
     ];
     return super.getData(includeSettingsNames);
   }
@@ -172,15 +173,15 @@ export class groupManagerSettings extends ffgSettings {
       id: "group-manager",
       classes: ["starwarsffg", "group-manager"],
       title: `${game.i18n.localize("SWFFG.Settings.groupManager.Title")}`,
-      template: "systems/starwarsffg/templates/dialogs/ffg-ui-settings.html",
+      template: `${SYSTEM_PATH}/templates/dialogs/ffg-ui-settings.html`,
     });
   }
 
   getData(_options) {
     const includeSettingsNames = [
-      "starwarsffg.pcListMode",
-      "starwarsffg.privateTriggers",
-      "starwarsffg.GMCharactersInGroupManager"
+      `${SYSTEM_ID}.pcListMode`,
+      `${SYSTEM_ID}.privateTriggers`,
+      `${SYSTEM_ID}.GMCharactersInGroupManager`
     ];
     return super.getData(includeSettingsNames);
   }

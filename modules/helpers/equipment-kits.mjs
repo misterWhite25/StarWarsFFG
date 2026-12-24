@@ -1,8 +1,9 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 // Match the bilingual catalogue entry even after importing or renaming a kit.
 export function matchesEquipmentEntry(item, key, id, sourceUuid) {
   const flags = item?.flags;
   return flags?.['swffg-compendium-bilingual']?.key === key
-    || flags?.starwarsffg?.ffgimportid === 'BILINGUAL:' + key
+    || flags?.[SYSTEM_ID]?.ffgimportid === 'BILINGUAL:' + key
     || [sourceUuid, item?.sourceUuid, item?._stats?.compendiumSource, item?.uuid].some(uuid =>
       uuid === 'Compendium.swffg-compendium-bilingual-steelers-equipment.en-items.Item.' + id);
 }

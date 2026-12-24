@@ -1,6 +1,7 @@
+import { SYSTEM_ID, SYSTEM_PATH } from "../system-id.mjs";
 const fields=[['boost','Fortune','blue'],['setback','Infortune','black'],['remsetback','Retrait d’Infortune','black'],['upgrades','Amélioration d’aptitude',null],['force','Dé de Force','white'],['success','Succès',null],['advantage','Avantage',null],['triumph','Triomphe',null],['failure','Échec',null],['threat','Menace',null],['despair','Désastre',null],['light','Point lumineux',null],['dark','Point obscur',null]];
 const modifierLabelKeys={"boost": "SWFFG.UI.Talent.Modifier.boost", "setback": "SWFFG.UI.Talent.Modifier.setback", "remsetback": "SWFFG.UI.Talent.Modifier.remsetback", "upgrades": "SWFFG.UI.Talent.Modifier.upgrades", "force": "SWFFG.UI.Talent.Modifier.force", "success": "SWFFG.UI.Talent.Modifier.success", "advantage": "SWFFG.UI.Talent.Modifier.advantage", "triumph": "SWFFG.UI.Talent.Modifier.triumph", "failure": "SWFFG.UI.Talent.Modifier.failure", "threat": "SWFFG.UI.Talent.Modifier.threat", "despair": "SWFFG.UI.Talent.Modifier.despair", "light": "SWFFG.UI.Talent.Modifier.light", "dark": "SWFFG.UI.Talent.Modifier.dark"};
-const flags=actor=>actor.getFlag?.('starwarsffg','pilotageModifiers')??actor.flags?.starwarsffg?.pilotageModifiers??[];
+const flags=actor=>actor.getFlag?.(SYSTEM_ID,'pilotageModifiers')??actor.flags?.[SYSTEM_ID]?.pilotageModifiers??[];
 export function collectSkillModifiers(actor, {tokens = [], subjectUuid = actor.token?.uuid, localize = (key, data) => data.label ?? key} = {}) {
   const skills = [];
   for (const [key, data] of Object.entries(actor.system?.skills ?? {})) {
@@ -79,8 +80,8 @@ export function renderSkillModifierSummary(sheet){
  const tokens=(canvas.scene?.tokens.contents??[]).filter(t=>game.user.isGM||t.object?.visible);
  const actor=sheet.actor;
  const summary=collectSkillModifiers(actor,{tokens,localize});
- const die=(parent,value,label,color)=>{const span=append(parent,'span',null,'modifier-die');if(color){const image=append(span,'img');image.src=`systems/starwarsffg/images/dice/starwars/${color}.png`;image.alt=label;span.title=label;append(span,'span',`${value>0?'+':''}${value}`);}else span.textContent=`${label} ${value>0?'+':''}${value}`;};
- const setting=key=>{try{return game.settings.get('starwarsffg',key);}catch{return null;}};
+ const die=(parent,value,label,color)=>{const span=append(parent,'span',null,'modifier-die');if(color){const image=append(span,'img');image.src=`${SYSTEM_PATH}/images/dice/starwars/${color}.png`;image.alt=label;span.title=label;append(span,'span',`${value>0?'+':''}${value}`);}else span.textContent=`${label} ${value>0?'+':''}${value}`;};
+ const setting=key=>{try{return game.settings.get(SYSTEM_ID,key);}catch{return null;}};
  const difficulty=setting('gmDifficulty');
  if(summary.pending.length){append(section,'h4',game.i18n.localize("SWFFG.UI.Talent.PendingNextRoll"));
   if(summary.multipleTokens)append(section,'p',game.i18n.localize("SWFFG.UI.Talent.SeparateTokenEffects"),'modifier-note');

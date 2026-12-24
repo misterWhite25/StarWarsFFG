@@ -1,3 +1,4 @@
+import { SYSTEM_ID as scope } from "../system-id.mjs";
 import ModifierHelpers from '../helpers/modifiers.js';
 import EffectHelpers from '../helpers/effects.js';
 
@@ -6,7 +7,7 @@ const treeFields = new Map([
   ['forcepower', 'upgrades'],
   ['signatureability', 'upgrades'],
 ]);
-const scope = 'starwarsffg', checkpoint = 'legacy1907TreeEffects';
+const checkpoint = 'legacy1907TreeEffects';
 
 function effectData(name, attribute, learned) {
   const changes = ModifierHelpers.explodeMod(attribute.modtype, attribute.mod).map(({modType, mod}) => {

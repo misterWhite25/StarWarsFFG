@@ -1,8 +1,9 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import './character-vehicles.mjs';
 const pending = new Map();
 const characterTypes = new Set(['character','minion','rival','nemesis']);
 export const isVehicleOwnerActor = actor => actor?.documentName === 'Actor' && characterTypes.has(actor.type);
-const ownerEntries = actor => actor.getFlag('starwarsffg','vehicleOwners') ?? [];
+const ownerEntries = actor => actor.getFlag(SYSTEM_ID,'vehicleOwners') ?? [];
 const allowed = sheet => sheet.actor.type === 'vehicle' && sheet.isEditable && sheet.actor.isOwner;
 const localize = key => game.i18n.localize(`SWFFG.VehicleOwners.${key}`);
 
@@ -15,7 +16,7 @@ async function changeOwners(sheet, transform) {
     const before = ownerEntries(sheet.actor);
     const after = transform(before);
     if(after === before)return false;
-    await sheet.actor.setFlag('starwarsffg','vehicleOwners',after);
+    await sheet.actor.setFlag(SYSTEM_ID,'vehicleOwners',after);
     return true;
   });
   pending.set(key,next);

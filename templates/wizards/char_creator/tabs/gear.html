@@ -23,7 +23,7 @@
             <i class="fa-solid fa-trash" aria-hidden="true"></i>
           </button>
         </td>
-        <td>{{> "systems/starwarsffg/templates/wizards/char_creator/gear-cell.html" purchase}}</td>
+        <td>{{> (ffgTemplate "wizards/char_creator/gear-cell.html") purchase}}</td>
         <td class="wizard-gear-number wizard-gear-price">{{purchase.price}}</td>
       </tr>
       {{/each }}

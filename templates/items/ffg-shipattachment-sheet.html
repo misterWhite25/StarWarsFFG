@@ -1,7 +1,7 @@
 <form class="{{cssClass}} item-sheet-vehicle-attachment" autocomplete="off">
   <header class="sheet-header">
     <div class="header-fields">
-      {{> "systems/starwarsffg/templates/parts/shared/ffg-sheet-title.html" documentName=item.name labelKey="SWFFG.Name" editable=editable}}
+      {{> (ffgTemplate "parts/shared/ffg-sheet-title.html") documentName=item.name labelKey="SWFFG.Name" editable=editable}}
       <div class="container flex-group-center">
         <img class="profile-img" src="{{item.img}}" data-edit="img" title="{{item.name}}" />
       </div>
@@ -32,7 +32,7 @@
           </div>
 
           <div class="container flex-group-center weapon-values">
-            {{> "systems/starwarsffg/templates/parts/shared/ffg-block.html" (object blocktype="single" title="SWFFG.ItemWeaponPrice" type="Number" name="data.price.value" value=data.price.value)}} {{> "systems/starwarsffg/templates/parts/shared/ffg-block.html" (object blocktype="single" title="SWFFG.ItemWeaponQuantity" type="Number" name="data.quantity.value" value=data.quantity.value)}} {{> "systems/starwarsffg/templates/parts/shared/ffg-block.html" (object blocktype="single" title="SWFFG.VehicleAttachmentHardPointRequired" type="Number" name="data.hardpoints.value" value=data.hardpoints.value)}}{{> "systems/starwarsffg/templates/parts/shared/ffg-block.html" (object blocktype="single" title="SWFFG.IsRestricted" type="Boolean" name="data.rarity.isrestricted" value=data.rarity.isrestricted)}}
+            {{> (ffgTemplate "parts/shared/ffg-block.html") (object blocktype="single" title="SWFFG.ItemWeaponPrice" type="Number" name="data.price.value" value=data.price.value)}} {{> (ffgTemplate "parts/shared/ffg-block.html") (object blocktype="single" title="SWFFG.ItemWeaponQuantity" type="Number" name="data.quantity.value" value=data.quantity.value)}} {{> (ffgTemplate "parts/shared/ffg-block.html") (object blocktype="single" title="SWFFG.VehicleAttachmentHardPointRequired" type="Number" name="data.hardpoints.value" value=data.hardpoints.value)}}{{> (ffgTemplate "parts/shared/ffg-block.html") (object blocktype="single" title="SWFFG.IsRestricted" type="Boolean" name="data.rarity.isrestricted" value=data.rarity.isrestricted)}}
           </div>
         </div>
       </div>
@@ -40,7 +40,7 @@
   </header>
 
   {{!-- Sheet Tab Navigation --}}
-  {{> "systems/starwarsffg/templates/parts/shared/ffg-tabs.html" displayLimited=true limited=limited items=(array
+  {{> (ffgTemplate "parts/shared/ffg-tabs.html") displayLimited=true limited=limited items=(array
     (object tab="description" label="SWFFG.TabDescription" icon="far fa-file-alt" cls=classType)
     (object tab="attributes" label="SWFFG.TabModifiers" icon="fas fa-cog" cls=classType)
     (object tab="sources" label="SWFFG.TabReferences" icon="fa-solid fa-book-open" cls=classType)
@@ -48,15 +48,15 @@
   {{!-- Sheet Body --}}
   <section class="sheet-body small shipattachment">
     {{!-- Description Tab --}}
-    {{> "systems/starwarsffg/templates/parts/shared/ffg-equipment-description.html"}}
+    {{> (ffgTemplate "parts/shared/ffg-equipment-description.html")}}
 
     {{!-- Modifiers Tab --}}
     <div class="tab attributes" data-group="primary" data-tab="attributes">
-      {{> "systems/starwarsffg/templates/parts/shared/ffg-modifiers.html"}}
+      {{> (ffgTemplate "parts/shared/ffg-modifiers.html")}}
     </div>
 
     <div class="tab sources" data-group="primary" data-tab="sources">
-      {{> "systems/starwarsffg/templates/parts/shared/ffg-sheet-metadata.html" data=data}}
+      {{> (ffgTemplate "parts/shared/ffg-sheet-metadata.html") data=data}}
     </div>
   </section>
 </form>

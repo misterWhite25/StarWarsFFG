@@ -1,3 +1,4 @@
+import { SYSTEM_PATH } from '../../modules/system-id.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -8,7 +9,7 @@ test('all 450 historical system token URLs resolve to stable compendium destinat
   assert.equal(legacyTokenArtworkEntries.length,450);
   assert.equal(new Set(legacyTokenArtworkEntries.map(([source])=>source)).size,450);
   for(const [source,destination] of legacyTokenArtworkEntries){
-    assert.match(source,/^systems\/starwarsffg\/images\/(actor-tokens|refreshed-tokens|ship-tokens)\//);
+    assert.match(source,new RegExp(`^${SYSTEM_PATH}/images/(actor-tokens|refreshed-tokens|ship-tokens)/`));
     assert.match(destination,/^modules\/swffg-compendium-bilingual-steelers-(adversaries|starships_and_speeders)\/assets\//);
     assert.equal(vehicleTokenArtwork(source),destination);
     assert.equal(resolveLegacyTokenArtwork(source),destination);
@@ -100,7 +101,7 @@ test('artwork compatibility is registered before the generic-initiative conditio
   const main=readFileSync(new URL('../../modules/swffg-main.js',import.meta.url),'utf8');
   const registration=main.indexOf('\n  registerVehicleTokenArtwork();');
   assert.ok(registration>main.indexOf('CONFIG.Actor.documentClass = ActorFFG;'));
-  assert.ok(registration<main.indexOf('if (game.settings.get("starwarsffg", "useGenericSlots"))',registration));
+  assert.ok(registration<main.indexOf('if (game.settings.get(SYSTEM_ID, "useGenericSlots"))',registration));
   assert.equal(main.match(/registerVehicleTokenArtwork\(\);/g)?.length,1);
 });
 

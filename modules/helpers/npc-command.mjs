@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {localizeSystem, localizedSystemError} from "./system-localization.mjs";
 import {cancelSummaryRenders,renderSummary,summaryDialog} from './summary-render.mjs';
 import {rollContext} from './roll-context.mjs';
@@ -21,7 +22,7 @@ import {openCombatRoll} from '../space-combat/combat-rolls.mjs';
 import {weaponCrewCandidates} from './crew.js';
 import {crewRolesForSkill} from './crew-role-definitions.mjs';
 import {malfunctionNavigation} from './vehicle-malfunction-engine.js';
-const scope='starwarsffg',personal=new Set(['character','minion','rival','nemesis','vehicle']),panels=new Map();
+const scope=SYSTEM_ID,personal=new Set(['character','minion','rival','nemesis','vehicle']),panels=new Map();
 let sessionModel, pendingSceneTokenUuid;
 const labels={get ability(){return localizeSystem("SWFFG.UI.Operations.Ability");},get forcepower(){return localizeSystem("SWFFG.UI.Operations.ForcePower");},get 'force-upgrade'(){return localizeSystem("SWFFG.UI.Operations.ForceUpgrade");},get signatureability(){return localizeSystem("SWFFG.UI.Operations.SignatureAbility");}};
 const kinds={get passive(){return localizeSystem("SWFFG.UI.Talent.Passive");},get maneuver(){return localizeSystem("SWFFG.UI.Operations.Maneuver");},get reaction(){return localizeSystem("SWFFG.UI.Operations.Incidental");},action:'Action',get manual(){return localizeSystem("SWFFG.UI.Operations.ManualResolution");}};
@@ -371,7 +372,7 @@ function controlsHtml(model,entry,main){
   if(!entry)return `<p>${localizeSystem("SWFFG.UI.Operations.SelectCharacter")}</p>`;
   if(entry.actor.type==='vehicle')return `<header class="nc-actor-title"><h3>${esc(entry.name)}</h3>${button(`<i class="fa-solid fa-address-card" aria-hidden="true"></i> ${localizeSystem("SWFFG.UI.Operations.CombatSheet")}`,'combat-sheet','class="nc-combat-sheet"')}</header>`;
   const actor=entry.actor,availableTargets=targets(entry),reason=npcTurnReason(entry),weapons=[...actor.items].filter(i=>i.type==='weapon'&&!isPossession(i)&&i.system.equippable?.equipped===true),shipWeapons=entry.mode==='space'?[...entry.vehicle.items].filter(i=>i.type==='shipweapon'&&weaponMember(entry,i)):[];
-  const weaponButton=(item,cmd)=>button(esc(item.name),cmd,`data-item="${item.id}" ${item.flags?.starwarsffg?.inventoryLocation==='possession'?`disabled title="${esc(localizeSystem("SWFFG.UI.Operations.ItemNotCarried"))}"`:''}`);
+  const weaponButton=(item,cmd)=>button(esc(item.name),cmd,`data-item="${item.id}" ${item.flags?.[SYSTEM_ID]?.inventoryLocation==='possession'?`disabled title="${esc(localizeSystem("SWFFG.UI.Operations.ItemNotCarried"))}"`:''}`);
   return `<header class="nc-actor-title"><h3>${esc(entry.name)}</h3>${button(`<i class="fa-solid fa-address-card" aria-hidden="true"></i> ${localizeSystem("SWFFG.UI.Operations.CombatSheet")}`,'combat-sheet','class="nc-combat-sheet"')}</header>${statsHtml(entry)}<div class="nc-roll-config">${entry.mode==='space'?`<label>Cible<select data-npc-field="targetId"><option value="">${localizeSystem("SWFFG.UI.Operations.SelectShip")}</option>${availableTargets.map(t=>`<option value="${esc(t.id)}" ${model.targetId===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select></label><label>Secteur<select data-npc-field="sector">${Object.entries(SECTORS).map(([key,label])=>`<option value="${key}" ${model.sector===key?'selected':''}>${label}</option>`).join('')}</select></label>`:availableTargets.length?`<span class="nc-target">Cible : ${esc(availableTargets.map(t=>t.name).join(', '))}</span>`:''}</div>${weapons.length||shipWeapons.length?`<h3>Armes</h3><div class="nc-command-grid">${weapons.map(item=>weaponButton(item,'weapon')).join('')}${shipWeapons.map(item=>weaponButton(item,'ship-weapon')).join('')}</div>`:''}${entry.mode==='space'?`<h3>${localizeSystem("SWFFG.UI.Operations.OnboardActions")}</h3><div class="nc-command-grid">${ACTIONS.filter(def=>def.id!=='attack'&&(!def.minSize||entry.ship.silhouette>=def.minSize)&&!actionRoleReason(entry.vehicle,actor.id,def.id)).map(def=>button(esc(def.label),'space-action',`data-id="${def.id}"`)).join('')}${button(localizeSystem("SWFFG.UI.Operations.ShipManeuvers"),'ship')}</div>`:''}<h3>${localizeSystem("SWFFG.UI.Operations.PrimarySkills")}</h3><div class="nc-main-skills">${main.map(([key])=>button(`<span class="nc-skill-name">${esc(skillLabel(actor,key))}</span><span class="roll-button dice-pool nc-skill-pool"></span>`,'skill',`class="nc-skill" data-ability="${esc(key)}" title="${esc(localizeSystem("SWFFG.UI.Operations.PrepareSkill", {skill:skillLabel(actor,key)}))}"`)).join('')}</div>${reason?`<p class="nc-note nc-turn-reason">${esc(reason)}</p>`:''}${combatReferencesHtml(actor)}${commandCatalogue(actor).length
     ? '<div class="nc-summary-actions">'+button(`<i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> ${localizeSystem("SWFFG.UI.Operations.PowersAndAbilities")}`,'powers-summary')+'</div>'
     : ''}`;
@@ -648,7 +649,7 @@ if(typeof Hooks!=='undefined'){
   for(const name of ['updateCombat','createCombatant','deleteCombatant','updateCombatant','updateToken','createToken','deleteToken','canvasReady','targetToken','updateUser'])Hooks.on(name,()=>refresh());
   Hooks.on('updateActor',actor=>refresh(model=>model.entries?.some(entry=>entry.actor===actor||entry.actor.id===actor.id||entry.vehicle?.id===actor.id)));
   for(const name of ['createItem','updateItem','deleteItem'])Hooks.on(name,item=>{const actor=item.parent;if(actor?.documentName==='Actor')refresh(model=>model.entries?.some(entry=>entry.actor===actor||entry.actor.id===actor.id||entry.vehicle?.id===actor.id));});
-  Hooks.on('updateSetting',setting=>{if(String(setting.key).startsWith('starwarsffg.'))refresh();});
+  Hooks.on('updateSetting',setting=>{if(String(setting.key).startsWith(`${SYSTEM_ID}.`))refresh();});
   Hooks.on('ffgPilotageSceneTokenSelected',token=>{
     if(!game.user.isGM||!personal.has(token.actor?.type))return;
     pendingSceneTokenUuid=token.uuid;

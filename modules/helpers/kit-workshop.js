@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {duplicateSuperiorKit, isSuperiorKit} from './superior-kit.mjs';
 import {applyItemAttachment} from './item-attachments.js';
 import {activeEffectCreateData, getActiveEffectChanges, getPreparedActiveEffectChanges} from '../compatibility/active-effects.js';
@@ -8,7 +9,7 @@ export const MARKET_MODULE = 'swffg-compendium-bilingual-steelers-equipment';
 export const HARDPOINT_PATH = 'system.stats.customizationHardPoints.value';
 export const ARCS = ['fore', 'aft', 'port', 'starboard'];
 export const FIRING_ARCS = [...ARCS, 'dorsal', 'ventral'];
-const scope = 'starwarsffg';
+const scope = SYSTEM_ID;
 const installedFlag = 'vehicleWorkshop';
 const cargoFlag = 'workshopCargo';
 const capacityEffect = '(inherent)';
@@ -27,7 +28,7 @@ const saberPartKeys = ['attachment.training-emitter', 'attachment.ilum'];
 function saberPart(kit, sourceUuid) {
   // These two catalogue records are marked "all", but are lightsaber components.
   const key = kit.flags?.['swffg-compendium-bilingual']?.key;
-  const importId = kit.flags?.starwarsffg?.ffgimportid;
+  const importId = kit.flags?.[SYSTEM_ID]?.ffgimportid;
   return saberPartKeys.some(part => part === key || 'BILINGUAL:' + part === importId)
     || [sourceUuid, kit.sourceUuid, kit.uuid, kit._stats?.compendiumSource].some(id => saberPartIds.has(id));
 }

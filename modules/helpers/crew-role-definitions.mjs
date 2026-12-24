@@ -1,5 +1,5 @@
+import { SYSTEM_ID as scope } from "../system-id.mjs";
 /** Built-in crew stations, with read-only compatibility metadata for existing assignments. */
-const scope='starwarsffg';
 export const CREW_ROLE_DEFINITIONS_FLAG='crewRoleDefinitions';
 export const CREW_ROLE_DEFINITIONS_VERSION=1;
 const normalize=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');

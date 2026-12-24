@@ -1,7 +1,8 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {installLegacySlotCleanup} from './combatant-removal.mjs';
 import {installActorCampSheet} from './actor-camp-sheet.mjs';
 import {installDirectoryCamps} from './directory-camps.mjs';
-const scope='starwarsffg';
+const scope=SYSTEM_ID;
 const campLabel = key => game.i18n.localize('SWFFG.Combats.Camp.' + key);
 let queue=Promise.resolve();
 const serial=fn=>{const next=queue.catch(()=>{}).then(fn);queue=next;return next;};
@@ -20,7 +21,7 @@ export function repairCampClaims(turns,claims={}){
 }
 export async function repairCombatCamps(combat){
   if(!game.user.isGM||game.users.activeGM?.id!==game.user.id||!combat?.started||combat._ffgRosterMutation)return;
-  return serial(async()=>{if(combat._ffgRosterMutation)return;const all=combat.getFlag(scope,'combatClaims')??{},claims=all[combat.round]??{},next=repairCampClaims(combat.turns,claims),update={};for(const id of new Set([...Object.keys(claims),...Object.keys(next)]))if(claims[id]!==next[id])update['flags.starwarsffg.combatClaims.'+combat.round+'.'+(next[id]===undefined?'-=':'')+id]=next[id]??null;if(Object.keys(update).length)await combat.update(update);});
+  return serial(async()=>{if(combat._ffgRosterMutation)return;const all=combat.getFlag(scope,'combatClaims')??{},claims=all[combat.round]??{},next=repairCampClaims(combat.turns,claims),update={};for(const id of new Set([...Object.keys(claims),...Object.keys(next)]))if(claims[id]!==next[id])update[`flags.${SYSTEM_ID}.combatClaims.`+combat.round+'.'+(next[id]===undefined?'-=':'')+id]=next[id]??null;if(Object.keys(update).length)await combat.update(update);});
 }
 export async function setNpcCamp(entry,value,{future=true}={}){
   if(!game.user.isGM)throw Error(campLabel('GMOnly'));

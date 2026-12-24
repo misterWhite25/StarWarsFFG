@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 const personalTypes=new Set(['character','minion','rival','nemesis']);
 export const isPersonalActor = actor => personalTypes.has(actor?.type);
 export const gmShortcutFlag='pinnedCharacterShortcuts';
@@ -31,6 +32,6 @@ export function gmCharacterShortcut(key,user,resolve=globalThis.fromUuidSync){
 
 export function characterShortcuts(actors,user,resolve=globalThis.fromUuidSync){
   if(!user?.isGM)return playerCharacters(actors,user).map(actor=>({key:actor.id,actor,name:actor.name,img:actor.img}));
-  return [...collapsedCharacters(user.getFlag('starwarsffg',gmShortcutFlag))]
+  return [...collapsedCharacters(user.getFlag(SYSTEM_ID,gmShortcutFlag))]
     .map(key=>gmCharacterShortcut(key,user,resolve)).filter(Boolean);
 }

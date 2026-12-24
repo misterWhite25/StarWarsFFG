@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import vm from 'node:vm';
@@ -132,7 +133,7 @@ test('pilot updates coalesce across actors, skip cosmetic edits, and never const
   assert.equal(pilotItemAffectsVehicles({'system.metadata.tagsBonus':3}),true);
   assert.equal(pilotItemAffectsVehicles({}),true);
   let scans=0,resets=0,prepares=0,renders=0;
-  const vehicle={type:'vehicle',flags:{starwarsffg:{crew:[{role:'Pilote',actor_id:'a'},{role:'Pilot',actor_id:'b'}]}},reset(){resets++;},prepareData(){prepares++;},apps:{open:{rendered:true,render(){renders++;}},closed:{rendered:false,render(){throw Error('closed');}}},get sheet(){throw Error('sheet getter must remain unused');}};
+  const vehicle={type:'vehicle',flags:{[SYSTEM_ID]:{crew:[{role:'Pilote',actor_id:'a'},{role:'Pilot',actor_id:'b'}]}},reset(){resets++;},prepareData(){prepares++;},apps:{open:{rendered:true,render(){renders++;}},closed:{rendered:false,render(){throw Error('closed');}}},get sheet(){throw Error('sheet getter must remain unused');}};
   const refresh=pilotVehicleRefresher({actors:()=>{scans++;return [vehicle];}});
   refresh({id:'a'});refresh({id:'a'});refresh({id:'b'});await tick();assert.equal(scans,1);assert.equal(resets,1);assert.equal(prepares,0);assert.equal(renders,1);
   refresh({id:'other'});await tick();assert.equal(resets,1);

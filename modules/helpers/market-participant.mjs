@@ -1,10 +1,11 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {isCompendiumDocument} from '../applications/legacy-sheet-layout.js';
-const SYSTEM='starwarsffg',MODULE='swffg-compendium-bilingual-steelers-equipment';
+const SYSTEM=SYSTEM_ID,MODULE='swffg-compendium-bilingual-steelers-equipment';
 const TYPES=new Set(['character','minion','rival','nemesis']);
 function defaultChoice(actor){
  const value=actor.getFlag(SYSTEM,'marketParticipant');
  if(typeof value==='boolean')return value;
- return !(actor.flags?.starwarsffg?.npcDirectory??['minion','rival','nemesis'].includes(actor.type));
+ return !(actor.flags?.[SYSTEM_ID]?.npcDirectory??['minion','rival','nemesis'].includes(actor.type));
 }
 function marketEnabled(){
  try{return game.modules.get(MODULE)?.active===true&&game.settings.get(SYSTEM,'enableGalacticMarket')===true;}catch{return false;}

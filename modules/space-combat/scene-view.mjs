@@ -1,8 +1,9 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {localizedSystemError} from "../helpers/system-localization.mjs";
 import {command} from "./board.mjs";
 import {combatScene} from "./scene-document.mjs";
 
-const storageKey=()=>"starwarsffg.spaceCombatReturn."+game.world.id+"."+game.user.id;
+const storageKey=()=>`${SYSTEM_ID}.spaceCombatReturn.`+game.world.id+"."+game.user.id;
 let current=null;
 let switching=false;
 

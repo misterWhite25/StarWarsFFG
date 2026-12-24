@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {registerSessionDirectories, registerSessionFolderSheet} from "./npc-session-directory.js";
 import {registerSceneLinkCleanup} from "./scene-link-cleanup.js";
 
@@ -30,7 +31,7 @@ export function createDirectoryClasses(Base) {
     }
     _createDroppedEntry(entry,updates={}){
       const npc=this.constructor.tabName==='npcs';
-      return super._createDroppedEntry(entry,{...updates,flags:{...entry.flags,...updates.flags,starwarsffg:{...entry.flags?.starwarsffg,...updates.flags?.starwarsffg,npcDirectory:npc,...(entry.type==='vehicle'?{vehicleInActors:!npc,vehicleDirectory:npc?'npcs':'actors'}:{})}}});
+      return super._createDroppedEntry(entry,{...updates,flags:{...entry.flags,...updates.flags,[SYSTEM_ID]:{...entry.flags?.[SYSTEM_ID],...updates.flags?.[SYSTEM_ID],npcDirectory:npc,...(entry.type==='vehicle'?{vehicleInActors:!npc,vehicleDirectory:npc?'npcs':'actors'}:{})}}});
     }
 
     _getEntryContextOptions(){
@@ -54,7 +55,7 @@ export function createDirectoryClasses(Base) {
     _onCreateEntry(event,target){
       event.stopPropagation();
       const folder=target.closest('.directory-item')?.dataset.folderId??null;
-      return this.documentClass.createDialog({type:'character',folder,flags:{starwarsffg:{vehicleInActors:true,vehicleDirectory:'actors'}}},{},{classes:['ffg-actor-create-dialog']});
+      return this.documentClass.createDialog({type:'character',folder,flags:{[SYSTEM_ID]:{vehicleInActors:true,vehicleDirectory:'actors'}}},{},{classes:['ffg-actor-create-dialog']});
     }
     async _prepareDirectoryContext(context, options) {
       await super._prepareDirectoryContext(context, options);
@@ -87,7 +88,7 @@ export function createDirectoryClasses(Base) {
     _onCreateEntry(event,target){
       event.stopPropagation();if(!game.user.isGM)return;
       const folder=target.closest('.directory-item')?.dataset.folderId??null;
-      return this.documentClass.createDialog({type:'rival',folder,flags:{starwarsffg:{npcDirectory:true,vehicleDirectory:'npcs'}}},{},{classes:['ffg-actor-create-dialog']});
+      return this.documentClass.createDialog({type:'rival',folder,flags:{[SYSTEM_ID]:{npcDirectory:true,vehicleDirectory:'npcs'}}},{},{classes:['ffg-actor-create-dialog']});
     }
     async _getDroppedEntryFromData(data){
       if(!game.user.isGM)return null;
@@ -111,7 +112,7 @@ export function createDirectoryClasses(Base) {
       return super._handleDroppedEntry(target,data);
     }
     _createDroppedEntry(entry,updates={}){
-      return super._createDroppedEntry(entry,{...updates,flags:{...entry.flags,...updates.flags,starwarsffg:{...entry.flags?.starwarsffg,...updates.flags?.starwarsffg,vehicleInActors:false,vehicleDirectory:'vehicles'}}});
+      return super._createDroppedEntry(entry,{...updates,flags:{...entry.flags,...updates.flags,[SYSTEM_ID]:{...entry.flags?.[SYSTEM_ID],...updates.flags?.[SYSTEM_ID],vehicleInActors:false,vehicleDirectory:'vehicles'}}});
     }
 
     static tabName = 'vehicles';
@@ -207,8 +208,8 @@ export async function moveActorDirectory(actor,target){
     throw Error(game.i18n.localize('SWFFG.NpcDirectory.DropCharacterOnly'));
   }
   if(actorDirectoryGroup(actor)!==target){
-    if(actor.type==='vehicle')await actor.update({'flags.starwarsffg.vehicleDirectory':target,'flags.starwarsffg.vehicleInActors':target==='actors'});
-    else await actor.setFlag('starwarsffg','npcDirectory',target==='npcs');
+    if(actor.type==='vehicle')await actor.update({[`flags.${SYSTEM_ID}.vehicleDirectory`]:target,[`flags.${SYSTEM_ID}.vehicleInActors`]:target==='actors'});
+    else await actor.setFlag(SYSTEM_ID,'npcDirectory',target==='npcs');
   }
   for(const directory of [ui.actors,ui.npcs,ui.vehicles])directory?.render({force:true});
   return actor;

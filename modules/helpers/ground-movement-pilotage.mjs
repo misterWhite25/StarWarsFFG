@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {modes,movementMode,enabledMovementModes,setSceneMovementMode,battlemapMovementLimited,setSceneMovementLimit} from './ground-movement-state.mjs';
 
 const panels=new Map();
@@ -66,5 +67,5 @@ Hooks.on('canvasReady',()=>{for(const state of panels.values())state.loading=fal
 Hooks.on('canvasTearDown',()=>{for(const [panel,state]of panels){state.loading=true;if(panel.isConnected)refreshPanel(panel,state);}});
 Hooks.on('updateScene',scene=>{if(scene.id===globalThis.canvas?.scene?.id)refreshPanels();});
 for(const hook of ['createSetting','updateSetting'])Hooks.on(hook,setting=>{
- if(['enableNarrativeMovement','enableBattlemapMovement','groundMovementModesMigrated','groundMovementMode'].some(key=>setting.key==='starwarsffg.'+key))refreshPanels();
+ if(['enableNarrativeMovement','enableBattlemapMovement','groundMovementModesMigrated','groundMovementMode'].some(key=>setting.key===`${SYSTEM_ID}.`+key))refreshPanels();
 });

@@ -1,4 +1,5 @@
 
+import manifest from '../system.json';
 import {chromium, expect, type FullConfig} from '@playwright/test';
 
 async function globalSetup(config: FullConfig) {
@@ -33,7 +34,7 @@ async function globalSetup(config: FullConfig) {
       const game = (window as any).game;
       return { world: game.world.id, system: game.system.id, generation: game.release.generation, isGM: game.user.isGM };
     });
-    expect(loaded).toEqual({ world: expectedWorld, system: 'starwarsffg', generation: expectedGeneration, isGM: true });
+    expect(loaded).toEqual({ world: expectedWorld, system: manifest.id, generation: expectedGeneration, isGM: true });
 
     // Save a returning user's preferences so startup tours do not cover controls in each new browser context.
     await page.evaluate(async () => {
@@ -45,8 +46,8 @@ async function globalSetup(config: FullConfig) {
           ...progress, core: {...progress.core, welcome: welcome.steps.length},
         });
       }
-      if (game.settings.settings.has('starwarsffg.systemGuideSeenVersion')) {
-        await game.settings.set('starwarsffg', 'systemGuideSeenVersion', game.system.version);
+      if (game.settings.settings.has(`${game.system.id}.systemGuideSeenVersion`)) {
+        await game.settings.set(game.system.id, 'systemGuideSeenVersion', game.system.version);
       }
     });
     await page.context().storageState({ path: storageState as string });

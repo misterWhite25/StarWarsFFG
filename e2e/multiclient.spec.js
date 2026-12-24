@@ -65,7 +65,7 @@ async function createStockScenario(gm, ids, kind) {
         }),
       })), {renderSheet: false});
       try {
-        const {kitCargoData} = await import('/systems/starwarsffg/modules/helpers/kit-workshop.js');
+        const {kitCargoData} = await import(`/systems/${game.system.id}/modules/helpers/kit-workshop.js`);
         const kit = {
           name: 'One kit ' + suffix,
           type: vehicle ? 'shipattachment' : 'itemattachment',
@@ -94,7 +94,7 @@ for (const kind of ['armour', 'vehicle']) {
     const fixture = await createStockScenario(gm, users.map(user => user.id), kind);
     try {
       const attempts = await Promise.all(clients.map((client, i) => client.evaluateHandle(async ({targetUuid, stockUuid, sourceUuid}) => {
-        const {requestStockInstallation} = await import('/systems/starwarsffg/modules/helpers/kit-workshop-stock.mjs');
+        const {requestStockInstallation} = await import(`/systems/${game.system.id}/modules/helpers/kit-workshop-stock.mjs`);
         const target = await fromUuid(targetUuid);
         const stock = await fromUuid(stockUuid);
         if (!target?.isOwner || !stock?.parent.isOwner) throw new Error('Invalid shared stock fixture');
@@ -153,7 +153,7 @@ test('character and specialization purchases reach the second player with the ri
       xp: actor.system.experience.available,
       brawn: actor.system.characteristics.Brawn.value,
       learned: Boolean(tree.system.talents.talent0.islearned),
-      log: (actor.flags.starwarsffg?.xpLog ?? []).map(entry => entry.xp.cost),
+      log: (actor.flags[game.system.id]?.xpLog ?? []).map(entry => entry.xp.cost),
     };
   }, id);
 
@@ -203,7 +203,7 @@ test('manual XP and a retried Force upgrade stay consistent across two players',
     }, {renderSheet: false});
 
     const [{activeEffectCreateData}, power] = await Promise.all([
-      import('/systems/starwarsffg/modules/compatibility/active-effects.js'),
+      import(`/systems/${game.system.id}/modules/compatibility/active-effects.js`),
       actor.items.find(item => item.type === 'forcepower'),
     ]);
     await actor.createEmbeddedDocuments('ActiveEffect', [activeEffectCreateData({
@@ -226,7 +226,7 @@ test('manual XP and a retried Force upgrade stay consistent across two players',
       total: actor.system.experience.total,
       learned: Boolean(power.system.upgrades.upgrade0.islearned),
       disabled: power.effects.find(effect => effect.name === 'attrForce').disabled,
-      entries: (actor.flags.starwarsffg?.xpLog ?? []).map(entry => [entry.action, entry.xp.cost]),
+      entries: (actor.flags[game.system.id]?.xpLog ?? []).map(entry => [entry.action, entry.xp.cost]),
     };
   }, id);
 
@@ -245,7 +245,7 @@ test('manual XP and a retried Force upgrade stay consistent across two players',
       await actor.sheet.close();
       await actor.items.find(item => item.type === 'forcepower').sheet.render({force: true});
       return Hooks.on('preUpdateActor', (document, changes) => {
-        if (document.id === actorId && changes.flags?.starwarsffg?.xpLog?.[0]?.action === 'purchased') return false;
+        if (document.id === actorId && changes.flags?.[game.system.id]?.xpLog?.[0]?.action === 'purchased') return false;
       });
     }, id);
 

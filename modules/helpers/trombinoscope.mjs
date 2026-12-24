@@ -1,8 +1,8 @@
+import { SYSTEM_ID as scope } from "../system-id.mjs";
 import {localizeSystem, localizedSystemError} from "./system-localization.mjs";
 import {createSharedWindowSession} from './shared-window-session.mjs';
 import {renderSharedWindowControls} from './shared-window-controls.mjs';
 
-const scope = 'starwarsffg';
 const enabled = () => game.settings.get(scope, 'enableTrombinoscope');
 const windowMode = () => game.settings.get(scope, 'trombinoscopeMode');
 let modeTransition = Promise.resolve(), painting = Promise.resolve(), inlineEpoch = null;

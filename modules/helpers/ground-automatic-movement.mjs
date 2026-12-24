@@ -1,7 +1,8 @@
+import { SYSTEM_ID as scope } from "../system-id.mjs";
 import {battlemapMovementLimited,isGroundToken,stateFor,contextFor,calibration,strainPaymentField,requestMovementCommand,registerNativeMovementHandler} from './ground-movement-state.mjs';
 import {spend,movementQuote} from './ground-movement-model.mjs';
 import {paymentFor} from './ground-movement-payment.mjs';
-const scope='starwarsffg',flag='groundMovementState',pending=new Map(),approvals=new Map();
+const flag='groundMovementState',pending=new Map(),approvals=new Map();
 const pathKeys=['x','y','elevation','width','height','depth','shape','level','action','snapped','explicit','checkpoint'];
 const movementCost=movement=>Math.max(Number(movement.passed.cost)||0,Number(movement.passed.distance)||0);
 const position=token=>[token.x,token.y,token.elevation,token.width,token.height,token.depth,token.shape,token.level];

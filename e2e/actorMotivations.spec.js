@@ -130,8 +130,8 @@ test('player information offers creation catalogue obligations and a biography e
     const pack = await foundry.documents.collections.CompendiumCollection.createCompendium({
       name: 'qa-obligations', label: 'Catalogue de création QA', type: 'Item'
     });
-    const previous = game.settings.get('starwarsffg', 'obligationCompendiums');
-    await game.settings.set('starwarsffg', 'obligationCompendiums', pack.collection);
+    const previous = game.settings.get(game.system.id, 'obligationCompendiums');
+    await game.settings.set(game.system.id, 'obligationCompendiums', pack.collection);
     const [entry] = await Item.createDocuments([{name: 'Devoir du catalogue', type: 'obligation',
       system: {type: 'duty', magnitude: 10, description: '<p>Défendre le convoi.</p>'}}], {pack: pack.collection});
     await actor.sheet.render({force: true});
@@ -214,7 +214,7 @@ test('player information offers creation catalogue obligations and a biography e
       await game.actors.get(actor)?.sheet.close({animate: false});
       await game.actors.get(actor)?.delete();
       await game.items.get(world)?.delete();
-      await game.settings.set('starwarsffg', 'obligationCompendiums', previous);
+      await game.settings.set(game.system.id, 'obligationCompendiums', previous);
       await game.packs.get(pack)?.deleteCompendium();
     }, data);
   }

@@ -1644,7 +1644,7 @@ img {
   border: none;
 }
 .starwarsffg .item-rollable.rollable:hover {
-  background-image: url(/systems/starwarsffg/images/generic-die.svg) !important;
+  background-image: url(../images/generic-die.svg) !important;
   background-size: contain;
   background-repeat: no-repeat;
   background-position: center;
@@ -1669,10 +1669,10 @@ img {
   display: none;
 }
 .starwarsffg.item-medical[data-medical-type="1"]:hover {
-  background-image: url(/systems/starwarsffg/images/medical.png);
+  background-image: url(../images/medical.png);
 }
 .starwarsffg.item-medical[data-medical-type="2"]:hover {
-  background-image: url(/systems/starwarsffg/images/repair-patch.webp);
+  background-image: url(../images/repair-patch.webp);
 }
 .starwarsffg.item-card .item-details .item-properties .item-pill {
   list-style-type: none;

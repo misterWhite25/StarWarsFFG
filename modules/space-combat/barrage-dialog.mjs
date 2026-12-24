@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {localizeSystem, localizedSystemError} from "../helpers/system-localization.mjs";
 import {board, command} from './board.mjs';
 import {openCombatRoll} from './combat-rolls.mjs';
@@ -65,7 +66,7 @@ export async function performBarrage(ship, definition, candidates, terrain = 0) 
 // Keep the optional symbol spends visible beside the ordinary post-roll controls.
 Hooks.on('renderChatMessageHTML',(message,html)=>{
   const root=html instanceof HTMLElement?html:html?.[0];if(!root||root.querySelector('.sc-barrage-result'))return;
-  const barrage=message.getFlag('starwarsffg','spaceBarrage')??message.rolls?.map(roll=>roll.data?.flags?.starwarsffg?.spaceCombatRoll?.barrage).find(Boolean);
+  const barrage=message.getFlag(SYSTEM_ID,'spaceBarrage')??message.rolls?.map(roll=>roll.data?.flags?.[SYSTEM_ID]?.spaceCombatRoll?.barrage).find(Boolean);
   if(!barrage)return;
   const details=document.createElement('details');details.className='sc-barrage-result';
   const summary=document.createElement('summary');summary.textContent=localizeSystem("SWFFG.UI.SpaceCombat.BarrageSummary", {label:BARRAGES.find(action=>action.id===barrage.id)?.label??barrage.label, count:barrage.count});

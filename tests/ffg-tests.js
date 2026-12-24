@@ -1,3 +1,4 @@
+import { SYSTEM_PATH } from "../modules/system-id.mjs";
 import { FormApplicationV2 } from "../modules/applications/form-application-v2.js";
 import "../node_modules/mocha/mocha.js";
 import "../node_modules/chai/chai.js";
@@ -12,7 +13,7 @@ export default class FFGFunctionalTests extends FormApplicationV2 {
       id: "functional-test",
       classes: ["starwarsffg"],
       title: "Functional Tests",
-      template: "systems/starwarsffg/templates/ffg-tester.html",
+      template: `${SYSTEM_PATH}/templates/ffg-tester.html`,
     });
   }
 

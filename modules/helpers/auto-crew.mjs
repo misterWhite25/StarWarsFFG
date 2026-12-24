@@ -1,9 +1,10 @@
+import { SYSTEM_ID, SYSTEM_PATH } from "../system-id.mjs";
 import {npcVehicle,synchronizeNpcVehicle} from './npc-vehicle.mjs';
 import {completeIntegratedCrew,resolveCrewActor} from './integrated-crew.mjs';
 import {planAutoCrew,autoCrewProfile,AUTO_CREW_VERSION,passengerFromCrew} from './auto-crew-model.mjs';
 import {editVehicleCrew} from './crew-assignments.mjs';
 import {getSystemDataDefaults} from '../data-models/system-data-models.js';
-const scope='starwarsffg';let folderQueue=Promise.resolve();
+const scope=SYSTEM_ID;let folderQueue=Promise.resolve();
 const tr=(key,data)=>data?game.i18n.format('SWFFG.AutoCrew.'+key,data):game.i18n.localize('SWFFG.AutoCrew.'+key);
 const json=value=>JSON.stringify(value??null);
 export function autoCrewStationLabel(station){return tr('Role.'+station.kind)+(station.weaponName?' - '+station.weaponName:'');}
@@ -23,7 +24,7 @@ async function crewFolder(vehicle,createdFolders){
 /** Serialized with manual assignment. Only created actors and unconfigured weapons are changed. */
 export async function completeAutoCrew(vehicle,options={}){
   requireVehicle(vehicle);
-  if(npcVehicle(vehicle)){await synchronizeNpcVehicle(vehicle);return {mode:'npc',created:0,actors:[],profiles:Object.keys(vehicle.flags.starwarsffg.npcVehicle.stations)};}
+  if(npcVehicle(vehicle)){await synchronizeNpcVehicle(vehicle);return {mode:'npc',created:0,actors:[],profiles:Object.keys(vehicle.flags[SYSTEM_ID].npcVehicle.stations)};}
   if(options.mode!=='detailed')return completeIntegratedCrew(vehicle,options);
   const actorType=options.actorType??'rival';
   if(!['minion','rival','nemesis'].includes(actorType))throw Error(tr('InvalidActorType'));
@@ -45,7 +46,7 @@ export async function completeAutoCrew(vehicle,options={}){
         const label=autoCrewStationLabel(station),system=autoCrewProfile(getSystemDataDefaults(type),station,options.quality??'standard',type);
         system.biography='<p>'+tr('GenericProfile')+'</p>';
         const actor=await Actor.create({name:vehicle.name+' - '+label,type,folder:folder.id,
-          img:station.kind==='astromech'?'icons/svg/cog.svg':'systems/starwarsffg/images/defaults/actors/'+type+'.png',system,
+          img:station.kind==='astromech'?'icons/svg/cog.svg':`${SYSTEM_PATH}/images/defaults/actors/`+type+'.png',system,
           ownership:{default:0},prototypeToken:{actorLink:false,disposition},
           flags:{[scope]:{campOverride:disposition,automaticStats:{enabled:false},autoCrew:{version:AUTO_CREW_VERSION,vehicleUuid:vehicle.uuid,station:station.key,kind:station.kind,quality:options.quality??'standard'}}}
         });

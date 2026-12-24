@@ -20,13 +20,13 @@
           <div class="skill-label rollable roll-button-weapon starwarsffg item-rollable" style="background-image: url('{{ item.img }}')" data-item-id="{{ item.id }}"></div>
         </div>
         {{item.name}}
-        {{#if item.flags.starwarsffg.antiFighter}}<span class="ffg-anti-fighter-badge" title="{{localize 'SWFFG.ShipWeapon.AntiFighterHint'}}">{{localize "SWFFG.ShipWeapon.AntiFighter"}}</span>{{/if}}
+        {{#if (ffgFlag item "antiFighter")}}<span class="ffg-anti-fighter-badge" title="{{localize 'SWFFG.ShipWeapon.AntiFighterHint'}}">{{localize "SWFFG.ShipWeapon.AntiFighter"}}</span>{{/if}}
       </div>
       <div>{{#if (eq item.system.firingarc.fore true)}}{{localize "SWFFG.VehicleFiringArcForward"}}{{/if}} {{#if (eq item.system.firingarc.aft true)}}{{localize "SWFFG.VehicleFiringArcAft"}}{{/if}} {{#if (eq item.system.firingarc.port true)}}{{localize "SWFFG.VehicleFiringArcPort"}}{{/if}} {{#if (eq item.system.firingarc.starboard true)}}{{localize "SWFFG.VehicleFiringArcStarboard"}}{{/if}} {{#if (eq item.system.firingarc.dorsal true)}}{{localize "SWFFG.VehicleFiringArcDorsal"}}{{/if}} {{#if (eq item.system.firingarc.ventral true)}}{{localize "SWFFG.VehicleFiringArcVentral"}}{{/if}}</div>
       <div>{{item.system.damage.value}} {{#if (and (ne item.system.damage.value item.system.damage.adjusted) (or (gt item.system.damage.adjusted.length 0) (gt item.system.damage.adjusted 0)))}}({{item.system.damage.adjusted}}){{/if}}</div>
       <div>{{localize item.system.range.label}}</div>
       <div>{{item.system.crit.value}} {{#if (and (ne item.system.crit.value item.system.crit.adjusted) (or (gt item.system.crit.adjusted.length 0) (gt item.system.crit.adjusted 0)))}}({{item.system.crit.adjusted}}){{/if}}</div>
-      <div class="ship-weapon-ammo">{{#if item.flags.starwarsffg.config.enableAmmo}}{{#if item.system.ammo.value}}{{item.system.ammo.value}}{{else}}0{{/if}}/{{#if item.system.ammo.max}}{{item.system.ammo.max}}{{else}}0{{/if}}{{else}}-{{/if}}</div>
+      <div class="ship-weapon-ammo">{{#if (ffgFlag item "config.enableAmmo")}}{{#if item.system.ammo.value}}{{item.system.ammo.value}}{{else}}0{{/if}}/{{#if item.system.ammo.max}}{{item.system.ammo.max}}{{else}}0{{/if}}{{else}}-{{/if}}</div>
       <div class="item-controls">
         <button type="button" class="item-control item-edit" title="{{localize 'SWFFG.UI.Item.Edit'}}" aria-label="{{localize 'SWFFG.UI.Item.Edit'}}"><i class="fas fa-edit" aria-hidden="true"></i></button>
         {{#if ../canUseVehicleWorkshop}}

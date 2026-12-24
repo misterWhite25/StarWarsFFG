@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import vm from 'node:vm';
@@ -8,21 +9,21 @@ const formBoundary = {'applications/form-application-v2.js': {FormApplicationV2:
 
 test('settings dialogs preserve numeric field types, booleans, choices and ranges', async () => {
   const definitions = new Map([
-    ['starwarsffg.maxSkill', {namespace:'starwarsffg',key:'maxSkill',type:Number}],
-    ['starwarsffg.maxAttribute', {namespace:'starwarsffg',key:'maxAttribute',type:Number,range:{min:1,max:10,step:1}}],
-    ['starwarsffg.enableSoakCalc', {namespace:'starwarsffg',key:'enableSoakCalc',type:Boolean}],
-    ['starwarsffg.talentSorting', {namespace:'starwarsffg',key:'talentSorting',type:String,choices:{a:'A'}}],
+    [`${SYSTEM_ID}.maxSkill`, {namespace:SYSTEM_ID,key:'maxSkill',type:Number}],
+    [`${SYSTEM_ID}.maxAttribute`, {namespace:SYSTEM_ID,key:'maxAttribute',type:Number,range:{min:1,max:10,step:1}}],
+    [`${SYSTEM_ID}.enableSoakCalc`, {namespace:SYSTEM_ID,key:'enableSoakCalc',type:Boolean}],
+    [`${SYSTEM_ID}.talentSorting`, {namespace:SYSTEM_ID,key:'talentSorting',type:String,choices:{a:'A'}}],
     ['other.maxSkill', {namespace:'other',key:'maxSkill',type:Number}],
   ]);
   const context = vm.createContext({Number,Boolean,String,game:{user:{can:()=>true},system:{title:'Star Wars FFG'},i18n:{localize:key=>key},settings:{settings:definitions,get:()=>3}},foundry:{utils:{duplicate:value=>({...value})}}});
   const {actorSettings} = (await loadSystemModule('settings/ui-settings.js',context,formBoundary)).namespace;
   const settings = new actorSettings().getData({}).data.system.settings;
   assert.equal(settings.find(row=>row.key==='maxSkill').type,'Number');
-  assert.equal(settings.find(row=>row.key==='maxAttribute').isRange,definitions.get('starwarsffg.maxAttribute').range);
+  assert.equal(settings.find(row=>row.key==='maxAttribute').isRange,definitions.get(`${SYSTEM_ID}.maxAttribute`).range);
   assert.equal(settings.find(row=>row.key==='enableSoakCalc').isCheckbox,true);
   assert.equal(settings.find(row=>row.key==='talentSorting').isSelect,true);
   assert.equal(settings.length,4);
-  assert.equal(definitions.get('starwarsffg.maxSkill').type,Number);
+  assert.equal(definitions.get(`${SYSTEM_ID}.maxSkill`).type,Number);
 });
 
 test('Destiny setting updates work when the tracker is absent and refresh it when present', async () => {

@@ -1,3 +1,5 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
+import {linkSystemModule} from '../load-system-module.mjs';
 import {systemI18n} from '../system-i18n.mjs';
 const frI18n=await systemI18n('fr');
 import assert from 'node:assert/strict';
@@ -5,7 +7,7 @@ import {readFile} from 'node:fs/promises';
 import test from 'node:test';
 import vm from 'node:vm';
 const read=file=>readFile(new URL('../../modules/'+file,import.meta.url),'utf8');
-async function load(lang='fr'){const context=vm.createContext({game:{i18n:await systemI18n(lang)}});const m=new vm.SourceTextModule(await read('helpers/weapon-selection.js'),{context});await m.link(()=>{});await m.evaluate();return m.namespace;}
+async function load(lang='fr'){const context=vm.createContext({game:{i18n:await systemI18n(lang)}});const m=new vm.SourceTextModule(await read('helpers/weapon-selection.js'),{context});await linkSystemModule(m, ()=>{});await m.evaluate();return m.namespace;}
 
 test('weapon choice survives reopening, remains per actor and skill, and recalculates current modifiers',async()=>{
  const api=await load(), flags=new Map();
@@ -43,7 +45,7 @@ test('skill rolls prefer equipped memory, then the first usable equipped match w
  const api=await load(), skillKey='Ranged: Light';
  const weapon=id=>({id,type:'weapon',system:{skill:{value:skillKey},equippable:{equipped:true}}});
  const [stored,other,unequipped,empty,broken,first,last]=['stored','other','unequipped','empty','broken','first','last'].map(weapon);
- stored.flags={starwarsffg:{inventoryLocation:'possession'}};
+ stored.flags={[SYSTEM_ID]:{inventoryLocation:'possession'}};
  other.system.skill.value='Melee';
  unequipped.system.equippable.equipped=false;
  empty.getFlag=()=>true;

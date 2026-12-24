@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {renderSummary,summaryDialog} from './summary-render.mjs';
 import {normalizeBoldTags} from './legacy-text-format.js';
 import {talentChoiceStatus,talentChoiceDescription,talentChoiceKind} from './reviewed-talent-state.js';
@@ -52,7 +53,7 @@ export function talentMechanism(name) {
     label:'Mécanisme non examiné', detail:'Ce talent ne fait pas encore partie des talents implémentés à partir de la revue.'};
 }
 function includeInSummary(actor, talent) {
-  return !actor.items.get(talent.itemId)?.flags?.starwarsffg?.characteristicIncrease?.creationTool &&
+  return !actor.items.get(talent.itemId)?.flags?.[SYSTEM_ID]?.characteristicIncrease?.creationTool &&
     !['augmenter un attribut', 'increase a characteristic'].includes(normalize(talent.name));
 }
 export function hasSummaryTalents(actor) {
@@ -165,7 +166,7 @@ export function annotateTalentMechanisms(sheet){
   const item=actor.items.get(itemId),nodes=item?.type==='talent'?[['_self',{islearned:true,name:item.name}]]:Object.entries(item?.system?.talents??{});
   const source=nodes.find(([key,node])=>node.islearned===true&&(!slot||key===slot)&&normalize(node.name)===normalize(name));
   if(!source)return;
-  const choice=item.flags?.starwarsffg?.reviewedTalentChoices?.[source[0]];
+  const choice=item.flags?.[SYSTEM_ID]?.reviewedTalentChoices?.[source[0]];
   const el=document.createElement('button');el.className='item-control ffg-direct-talent-choice';
   el.type='button';el.style.cssText='display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:22px;height:22px;min-height:0;margin:0;padding:0;border:0;background:none;box-shadow:none;color:inherit';
   const chosen=(choice?.skills??[]).map(k=>game.i18n.localize(actor.system.skills[k]?.label??k)).join(', ');

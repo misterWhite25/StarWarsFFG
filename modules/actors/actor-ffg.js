@@ -1,3 +1,4 @@
+import { SYSTEM_ID, SYSTEM_PATH } from "../system-id.mjs";
 import {superiorKitBonus} from '../helpers/superior-kit.mjs';
 import {prepareVehicleCreation,chooseVehicleMode} from '../helpers/npc-vehicle-ui.mjs';
 import {npcVehicle} from '../helpers/npc-vehicle.mjs';
@@ -63,7 +64,7 @@ export class ActorFFG extends Actor {
 
   // returns true if EditMode is not enabled, false otherwise. sends warning notification if EditMode is enabled and sendWarn is true
   verifyEditModeIsNotEnabled(sendWarn = true){
-    const result = !this.getFlag("starwarsffg", "config.enableEditMode");
+    const result = !this.getFlag(SYSTEM_ID, "config.enableEditMode");
     if(sendWarn && !result) {
       ui.notifications.warn(game.i18n.localize("SWFFG.UI.Actor.EditModeBlocked"));
     }
@@ -162,11 +163,11 @@ export class ActorFFG extends Actor {
       if(Number.isFinite(max)&&max>=0)this.updateSource({['flags.'+CONSUMABLE_SCOPE+'.voyageResources.resources.fuel']:max});
     }
     const defaultImages = {
-      character: "systems/starwarsffg/images/defaults/actors/character.png",
-      minion: "systems/starwarsffg/images/defaults/actors/minion.png",
-      nemesis: "systems/starwarsffg/images/defaults/actors/nemesis.png",
-      rival: "systems/starwarsffg/images/defaults/actors/rival.png",
-      vehicle: "systems/starwarsffg/images/defaults/actors/vehicle.png",
+      character: `${SYSTEM_PATH}/images/defaults/actors/character.png`,
+      minion: `${SYSTEM_PATH}/images/defaults/actors/minion.png`,
+      nemesis: `${SYSTEM_PATH}/images/defaults/actors/nemesis.png`,
+      rival: `${SYSTEM_PATH}/images/defaults/actors/rival.png`,
+      vehicle: `${SYSTEM_PATH}/images/defaults/actors/vehicle.png`,
       homestead: "icons/svg/city.svg",
       groupinventory: GROUP_INVENTORY_ICON,
     }
@@ -211,7 +212,7 @@ export class ActorFFG extends Actor {
     pruneInvalid(changes.system?.stats);
     convertVehicleMinionStress(this, changes);
     
-    if (["character", "rival", "nemesis"].includes(this.type) && !this.flags?.starwarsffg?.automaticStats?.enabled) {
+    if (["character", "rival", "nemesis"].includes(this.type) && !this.flags?.[SYSTEM_ID]?.automaticStats?.enabled) {
       const originalBrawn = this._source.system.characteristics?.Brawn?.value ?? 0;
       const updatedBrawn = changes?.system?.characteristics?.Brawn?.value;
       if (originalBrawn != null && updatedBrawn != null && Number.isFinite(Number(updatedBrawn)) && originalBrawn !== updatedBrawn) {
@@ -339,7 +340,7 @@ export class ActorFFG extends Actor {
       this._prepareSources(actor);
     }
 
-    if (this.type === "character" && this.flags?.starwarsffg?.automaticStats?.enabled) {
+    if (this.type === "character" && this.flags?.[SYSTEM_ID]?.automaticStats?.enabled) {
       AutomaticStats.apply(this);
     }
 
@@ -388,8 +389,8 @@ export class ActorFFG extends Actor {
     });
 
     if (["character", "nemesis", "rival", "minion"].includes(actorData.type)) {
-      const automatic = actorData.type === "character" && actorData.flags?.starwarsffg?.automaticStats?.enabled;
-      if (automatic || game.settings.get("starwarsffg", "enableSoakCalc")) this._calculateDerivedValues(actorData);
+      const automatic = actorData.type === "character" && actorData.flags?.[SYSTEM_ID]?.automaticStats?.enabled;
+      if (automatic || game.settings.get(SYSTEM_ID, "enableSoakCalc")) this._calculateDerivedValues(actorData);
     } else if (["vehicle"].includes(actorData.type)) {
       this._calculateDerivedValues(actorData);
     }
@@ -470,7 +471,7 @@ export class ActorFFG extends Actor {
       if (item.type === "specialization") specializations.push(item);
       if (item.type !== "talent") continue;
       talents.push(item);
-      const link = item.flags?.starwarsffg?.characteristicIncrease;
+      const link = item.flags?.[SYSTEM_ID]?.characteristicIncrease;
       if (link?.sourceSpecializationId && link.sourceTalentKey) {
         linkedCharacteristicTalents.add(`${link.sourceSpecializationId}.${link.sourceTalentKey}`);
       }
@@ -499,7 +500,7 @@ export class ActorFFG extends Actor {
 
     for (const talent of talents) {
       const separateAcquisition = CharacteristicIncrease.matches(talent);
-      const species = talent.flags?.starwarsffg?.fromSpecies;
+      const species = talent.flags?.[SYSTEM_ID]?.fromSpecies;
       const source = { type: species ? "species" : "talent", typeLabel: species ? "SWFFG.Species" : "SWFFG.Talent", name: talent.name, id: talent.id };
       const ranked = talent.system?.ranks?.ranked;
       const rank = ranked ? talent.system.ranks.current : "N/A";
@@ -524,7 +525,7 @@ export class ActorFFG extends Actor {
     }
 
     const sorting = actorData.flags?.config?.talentSorting;
-    const group = sorting === "1" || ((!sorting || sorting === "0") && game.settings.get("starwarsffg", "talentSorting"));
+    const group = sorting === "1" || ((!sorting || sorting === "0") && game.settings.get(SYSTEM_ID, "talentSorting"));
     data.talentList = sortTalentRows(rows, group ? this._sortTalents : undefined);
 
     if (data?.obligationlist && Object.keys(data.obligationlist).length > 0) {
@@ -578,7 +579,7 @@ export class ActorFFG extends Actor {
       addSources(effect, purchased ? "User Action" : "Status Effect", purchased ? "XP Purchase" : effect.name);
     }
     for (const item of actorData.items) {
-      if (item.flags?.starwarsffg?.inventoryLocation === "possession") continue;
+      if (item.flags?.[SYSTEM_ID]?.inventoryLocation === "possession") continue;
       for (const effect of item.getEmbeddedCollection("ActiveEffect")) {
         addSources(effect, item.type, item.name);
       }
@@ -592,7 +593,7 @@ export class ActorFFG extends Actor {
 
     // Loop through all items
     items.forEach(function(item) {
-      if((item?.flags?.starwarsffg?.inventoryLocation==='possession'))return;
+      if((item?.flags?.[SYSTEM_ID]?.inventoryLocation==='possession'))return;
       try {
         // Calculate encumbrance, only if encumbrance value exists
         if (item.system?.encumbrance?.adjusted !== undefined || item.system?.encumbrance?.value !== undefined) {
@@ -656,7 +657,7 @@ export class ActorFFG extends Actor {
   /** @override **/
   *allApplicableEffects() {
     for(const effect of super.allApplicableEffects()){
-      if (effect.parent?.flags?.starwarsffg?.inventoryLocation === 'possession' || !workshopEffectAvailable(effect)) continue;
+      if (effect.parent?.flags?.[SYSTEM_ID]?.inventoryLocation === 'possession' || !workshopEffectAvailable(effect)) continue;
       // Older XP purchases increased soak only. Keep the missing threshold bonus
       // on the effect so disabling or refunding it also removes the bonus.
       if (effect.parent === this && AutomaticStats.purchasedCharacteristic(effect) === 'Brawn' &&
@@ -691,7 +692,7 @@ export class ActorFFG extends Actor {
     // v14 calls this again after derived data. Do not count initial bonuses twice.
     if (phase && phase !== "initial") {
       const result = super.applyActiveEffects(phase);
-      if (phase === "final" && this.type === "character" && this.flags?.starwarsffg?.automaticStats?.enabled) AutomaticStats.apply(this);
+      if (phase === "final" && this.type === "character" && this.flags?.[SYSTEM_ID]?.automaticStats?.enabled) AutomaticStats.apply(this);
       return result;
     }
     // A Force bonus can appear after the skill that uses it. Keep those

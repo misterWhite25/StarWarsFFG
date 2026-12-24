@@ -1,5 +1,6 @@
+import { SYSTEM_ID, SYSTEM_PATH } from "../system-id.mjs";
 import {localizeSystem} from "../helpers/system-localization.mjs";
-const scope="starwarsffg";
+const scope=SYSTEM_ID;
 const setting="spaceCombatSceneId";
 
 export function registerCombatScene() {
@@ -16,9 +17,9 @@ export async function ensureCombatScene() {
     scene=await Scene.create({
       name:localizeSystem("SWFFG.UI.SpaceCombat.Title"),active:false,navigation:false,
       width:4000,height:3000,padding:0,tokenVision:false,
-      background:{src:"systems/starwarsffg/assets/space-combat/deep-space.webp"},
+      background:{src:`${SYSTEM_PATH}/assets/space-combat/deep-space.webp`},
       grid:{type:CONST.GRID_TYPES.GRIDLESS},
-      flags:{starwarsffg:{spaceCombatScene:true}}
+      flags:{[SYSTEM_ID]:{spaceCombatScene:true}}
     },{renderSheet:false});
   }
   if(game.settings.get(scope,setting)!==scene.id)await game.settings.set(scope,setting,scene.id);

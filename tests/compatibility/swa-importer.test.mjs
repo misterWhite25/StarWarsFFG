@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import vm from "node:vm";
@@ -28,7 +29,7 @@ function makePack(collection, label, documentName = "Actor") {
 
 async function fixture() {
   const standard = makePack("world.star-wars-adversaries", "Star Wars Adversaries");
-  const system = makePack("starwarsffg.crew", "Crew");
+  const system = makePack(`${SYSTEM_ID}.crew`, "Crew");
   const packs = [standard, system];
   const context = vm.createContext({
     game: {packs, settings: {get: () => "starwars"}, i18n: {localize: key => key}},
@@ -101,10 +102,10 @@ test("an existing world Item pack with the custom archive label is never unlocke
 
 test("SWA reimports reuse embedded IDs and prune only previously imported items", async () => {
   const {importer} = await fixture();
-  const managed = {starwarsffg: {swaImported: true}};
+  const managed = {[SYSTEM_ID]: {swaImported: true}};
   let updated, deleted;
   const actor = {
-    flags: {starwarsffg: {swaManagedItems: true}},
+    flags: {[SYSTEM_ID]: {swaManagedItems: true}},
     items: [
       {id: "player-choice", type: "talent", name: "Toughened", flags: {}},
       {id: "original", type: "talent", name: "Toughened", flags: managed},

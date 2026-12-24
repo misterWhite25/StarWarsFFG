@@ -1,7 +1,7 @@
 <form class="{{cssClass}} item-sheet-armor" autocomplete="off">
   <header class="sheet-header">
     <div class="header-fields">
-      {{> "systems/starwarsffg/templates/parts/shared/ffg-sheet-title.html" documentName=item.name labelKey="SWFFG.Name" editable=editable}}
+      {{> (ffgTemplate "parts/shared/ffg-sheet-title.html") documentName=item.name labelKey="SWFFG.Name" editable=editable}}
       <div class="container flex-group-center">
         <img class="profile-img" src="{{item.img}}" data-edit="img" title="{{item.name}}" />
       </div>
@@ -47,8 +47,8 @@
                 {{localize "SWFFG.ItemWeaponEncumbrance"}}
               </div>
             </div>
-            {{> "systems/starwarsffg/templates/parts/shared/ffg-equipment-stat.html" hardpointStat}}
-            {{#if (or (eq item.flags.starwarsffg.config.enableRarity undefined) (eq item.flags.starwarsffg.config.enableRarity true) )}}
+            {{> (ffgTemplate "parts/shared/ffg-equipment-stat.html") hardpointStat}}
+            {{#if (or (eq (ffgFlag item "config.enableRarity") undefined) (eq (ffgFlag item "config.enableRarity") true) )}}
             <div class="characteristic-item flex-group-center">
               <div class="characteristic">
                 <div class="characteristic-value {{#if data.rarity.isrestricted}}restricted{{/if}}">
@@ -66,11 +66,11 @@
           </div>
 
           <div class="container flex-group-center weapon-values">
-            {{#if (or (eq item.flags.starwarsffg.config.enablePrice undefined) (eq item.flags.starwarsffg.config.enablePrice true) )}}
-              {{> "systems/starwarsffg/templates/parts/shared/ffg-block.html" (object blocktype="single" title="SWFFG.ItemWeaponPrice" type="Number" name="data.price.value" value=data.price.value adjusted=data.price.adjusted)}}
+            {{#if (or (eq (ffgFlag item "config.enablePrice") undefined) (eq (ffgFlag item "config.enablePrice") true) )}}
+              {{> (ffgTemplate "parts/shared/ffg-block.html") (object blocktype="single" title="SWFFG.ItemWeaponPrice" type="Number" name="data.price.value" value=data.price.value adjusted=data.price.adjusted)}}
             {{/if}}
-            {{> "systems/starwarsffg/templates/parts/shared/ffg-block.html" (object blocktype="single" title="SWFFG.ItemWeaponQuantity" type="Number" name="data.quantity.value" value=data.quantity.value)}}
-            {{> "systems/starwarsffg/templates/parts/shared/ffg-block.html" (object blocktype="single" title="SWFFG.IsRestricted" type="Boolean" name="data.rarity.isrestricted" value=data.rarity.isrestricted)}}
+            {{> (ffgTemplate "parts/shared/ffg-block.html") (object blocktype="single" title="SWFFG.ItemWeaponQuantity" type="Number" name="data.quantity.value" value=data.quantity.value)}}
+            {{> (ffgTemplate "parts/shared/ffg-block.html") (object blocktype="single" title="SWFFG.IsRestricted" type="Boolean" name="data.rarity.isrestricted" value=data.rarity.isrestricted)}}
           </div>
           <div class="flex-group-center weapon-values hidden-content">
             <input type="text" name="data.encumbrance.adjusted" value="{{data.encumbrance.adjusted}}" data-dtype="Number"/>
@@ -84,7 +84,7 @@
   </header>
 
   {{!-- Sheet Tab Navigation --}}
-  {{> "systems/starwarsffg/templates/parts/shared/ffg-tabs.html" displayLimited=true limited=limited items=(array
+  {{> (ffgTemplate "parts/shared/ffg-tabs.html") displayLimited=true limited=limited items=(array
     (object tab="description" label="SWFFG.TabDescription" icon="far fa-file-alt" cls=classType)
     (object tab="attributes" label="SWFFG.TabModifiers" icon="fas fa-cog" cls=classType)
     (object tab="sources" label="SWFFG.TabReferences" icon="fa-solid fa-book-open" cls=classType)
@@ -92,18 +92,18 @@
   {{!-- Sheet Body --}}
   <section class="sheet-body small armour">
     {{!-- Description Tab --}}
-    {{> "systems/starwarsffg/templates/parts/shared/ffg-equipment-description.html"}}
+    {{> (ffgTemplate "parts/shared/ffg-equipment-description.html")}}
 
     {{!-- Modifiers Tab --}}
     <div class="tab attributes" data-group="primary" data-tab="attributes">
       <div class="attachments items">
-        {{> "systems/starwarsffg/templates/parts/ffg-qualities-attachments-mods.html"}}
+        {{> (ffgTemplate "parts/ffg-qualities-attachments-mods.html")}}
       </div>
-      {{> "systems/starwarsffg/templates/parts/shared/ffg-modifiers.html"}}
+      {{> (ffgTemplate "parts/shared/ffg-modifiers.html")}}
     </div>
 
     <div class="tab sources" data-group="primary" data-tab="sources">
-      {{> "systems/starwarsffg/templates/parts/shared/ffg-sheet-metadata.html" data=data showLongDescription=true}}
+      {{> (ffgTemplate "parts/shared/ffg-sheet-metadata.html") data=data showLongDescription=true}}
     </div>
   </section>
 </form>

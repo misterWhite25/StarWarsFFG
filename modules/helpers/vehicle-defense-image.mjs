@@ -1,11 +1,12 @@
-const defaultImage='systems/starwarsffg/images/shipdefence.png';
+import { SYSTEM_PATH } from "../system-id.mjs";
+const defaultImage=`${SYSTEM_PATH}/images/shipdefence.png`;
 export function activateVehicleDefenseImage(sheet){
   if(sheet.actor?.type!=='vehicle')return;
   const image=sheet.element?.querySelector('.defense-img');if(!image||image.dataset.ffgDefenseBound)return;
   image.dataset.ffgDefenseBound='';
   const source=String(sheet.actor.name??'')+' '+String(image.getAttribute('src')??'');
   const icon=/cr[\s_-]?90/i.test(source)?'cr90':/tie[\s/_-]*(?:ln|fighter)\b/i.test(source)?'tie-fighter':null;
-  const candidates=icon?['systems/starwarsffg/images/ship-icons/'+icon+'.svg',defaultImage]:[defaultImage];
+  const candidates=icon?[`${SYSTEM_PATH}/images/ship-icons/`+icon+'.svg',defaultImage]:[defaultImage];
   let next=0;
   const fallback=()=>{
     while(next<candidates.length){

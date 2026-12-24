@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../../../system-id.mjs";
 import ImportHelpers from "../../import-helpers.js";
 
 export default class SignatureAbilities {
@@ -137,7 +138,7 @@ export default class SignatureAbilities {
 
           data.data.metadata.tags.push(...ImportHelpers.importTags(item.Categories?.Category, item.Type));
 
-          let imgPath = await ImportHelpers.getImageFilename(zip, "SigAbilities", "", data.flags.starwarsffg.ffgimportid);
+          let imgPath = await ImportHelpers.getImageFilename(zip, "SigAbilities", "", data.flags[SYSTEM_ID].ffgimportid);
           if (imgPath) {
             data.img = await ImportHelpers.importImage(imgPath.name, zip, pack);
           } else {

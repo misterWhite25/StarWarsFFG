@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
 import {systemI18n} from '../system-i18n.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -19,7 +20,7 @@ test('jury rigging adds one state icon per equipment row, never to nested item-i
  }
  const root=new Node();root.area=new Node('sheet-body');root.append(root.area);root.rows=[];
  for(const id of ['a','b']){const row=new Node('item');row.dataset.itemId=id;const cell=new Node(),toggle=new Node('toggle-equipped');toggle.dataset.itemId=id;cell.append(toggle);row.append(cell,new Node('item-controls'));root.rows.push(row);root.append(row);}
- const talent={id:'talent',name:'Bidouillage',type:'talent',system:{ranks:{ranked:true,current:2}}},a={id:'a',name:'Arme A',type:'weapon',flags:{starwarsffg:{juryRigged:{effect:'damage',createdAt:'1'}}}},b={id:'b',name:'Arme B',type:'weapon'};
+ const talent={id:'talent',name:'Bidouillage',type:'talent',system:{ranks:{ranked:true,current:2}}},a={id:'a',name:'Arme A',type:'weapon',flags:{[SYSTEM_ID]:{juryRigged:{effect:'damage',createdAt:'1'}}}},b={id:'b',name:'Arme B',type:'weapon'};
  const items=[talent,a,b];items.get=id=>items.find(i=>i.id===id);const actor={items,isOwner:true,_reviewedTalentPaths:[]};
  const old=globalThis.document;globalThis.document={createElement:()=>new Node()};
  try{

@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
 import {linkWithSystemLocalization} from '../load-system-module.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -9,9 +10,9 @@ async function load() {
  return {api:module.namespace,game:context.game};
 }
 function actor() {
- return {isOwner:true,system:{stats:{strain:{max:20,value:2}}},flags:{starwarsffg:{rollTalentUsage:{}}},
+ return {isOwner:true,system:{stats:{strain:{max:20,value:2}}},flags:{[SYSTEM_ID]:{rollTalentUsage:{}}},
  talentList:[{name:'Concentration Intense',isRanked:false},{name:'Attaque frénétique',isRanked:true,rank:2},{name:'Visée précise',isRanked:true,rank:2}],
- getFlag(_scope,key){return this.flags.starwarsffg[key];},
+ getFlag(_scope,key){return this.flags[SYSTEM_ID][key];},
  async update(data){for(const [path,value]of Object.entries(data)){const parts=path.split('.');let target=this;for(const part of parts.slice(0,-1)){target[part]??={};target=target[part];}target[parts.at(-1)]=value;}}};
 }
 test('only acquired and compatible talents are available; preview does not mutate pool or charge strain',async()=>{
@@ -35,7 +36,7 @@ test('posting charges exact strain and round usage, blocks repeat True Aim, and 
  const selections=[{id:'intense-focus',confirmed:true},{id:'frenzied-attack',amount:2}];
  const transaction=await api.commitRollTalents(pc,'Melee',selections);
  const aim=await api.commitRollTalents(pc,'Ranged: Light',[{id:'true-aim',confirmed:true}]);
- assert.equal(pc.system.stats.strain.value,5);assert.equal(pc.getFlag('starwarsffg','rollTalentUsage')['true-aim'],'fight:2');
+ assert.equal(pc.system.stats.strain.value,5);assert.equal(pc.getFlag(SYSTEM_ID,'rollTalentUsage')['true-aim'],'fight:2');
  assert.equal(api.rollTalentPool({ability:2,proficiency:1,boost:0},aim.selections).boost,1);
  await assert.rejects(()=>api.commitRollTalents(pc,'Ranged: Light',[{id:'true-aim',confirmed:true}]));
  await api.rollbackRollTalents(pc,aim);

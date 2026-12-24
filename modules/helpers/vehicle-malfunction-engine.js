@@ -1,13 +1,14 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {MALFUNCTION_RULES,malfunctionRepairText} from './vehicle-malfunction-rules.js';
 
-export const MALFUNCTION_SCOPE = 'starwarsffg';
+export const MALFUNCTION_SCOPE = SYSTEM_ID;
 const voyageScope = 'swffg-compendium-bilingual-steelers-core_rule';
 const numeric = value => Number.isFinite(Number(value)) ? Number(value) : 0;
 const positive = value => Math.max(0, numeric(value));
 const round = value => Math.round(value * 100) / 100;
 
 export function collectMalfunctions(actor) {
-  const raw = actor?.getFlag?.(MALFUNCTION_SCOPE, 'vehicleMalfunctions') ?? actor?.flags?.starwarsffg?.vehicleMalfunctions;
+  const raw = actor?.getFlag?.(MALFUNCTION_SCOPE, 'vehicleMalfunctions') ?? actor?.flags?.[SYSTEM_ID]?.vehicleMalfunctions;
   const entries = structuredClone(Array.isArray(raw) ? raw : []);
   const rows = new Map(entries.map(entry => [entry.id, entry]));
   const history = actor?.flags?.[voyageScope]?.voyageResources?.history ?? {};
@@ -103,7 +104,7 @@ export function vehicleMalfunctionEffects(actor, EffectClass) {
     const changes = malfunctionChanges(actor, entry);
     return changes.length ? [new EffectClass({
       name: entry.title, type: 'base', disabled: false, transfer: false,
-      flags: {starwarsffg: {vehicleMalfunction: entry.id}}, system: {changes}
+      flags: {[SYSTEM_ID]: {vehicleMalfunction: entry.id}}, system: {changes}
     }, {parent: actor})] : [];
   });
 }

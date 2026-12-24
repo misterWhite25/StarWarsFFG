@@ -7,16 +7,16 @@
 {{/inline}}
 <div class="actor_summary">
   <div class="stats container flex-group-center">
-    {{> "systems/starwarsffg/templates/parts/shared/ffg-block.html" (object blocktype="split" title="SWFFG.Wounds" fields=(array
+    {{> (ffgTemplate "parts/shared/ffg-block.html") (object blocktype="split" title="SWFFG.Wounds" fields=(array
       (object name="data.stats.wounds.max" value=actor.system.stats.wounds.max type="Number" label="SWFFG.Threshold" disabled=true)
       (object name="data.stats.wounds.value" value=actor.system.stats.wounds.value type="Number" label="SWFFG.Current" disabled=true)
     ))}}
-    {{> "systems/starwarsffg/templates/parts/shared/ffg-block.html" (object blocktype="split" title="SWFFG.Strain" fields=(array
+    {{> (ffgTemplate "parts/shared/ffg-block.html") (object blocktype="split" title="SWFFG.Strain" fields=(array
       (object name="data.stats.strain.max" value=actor.system.stats.strain.max type="Number" label="SWFFG.Threshold" disabled=true)
       (object name="data.stats.strain.value" value=actor.system.stats.strain.value type="Number" label="SWFFG.Current" disabled=true)
     ))}}
-    {{> "systems/starwarsffg/templates/parts/shared/ffg-block.html" (object blocktype="single" title="SWFFG.Soak" type="Number" name="data.stats.soak.value" value=actor.system.stats.soak.value disabled=true)}}
-    {{> "systems/starwarsffg/templates/parts/shared/ffg-block.html" (object blocktype="split" title="SWFFG.Defense" fields=(array
+    {{> (ffgTemplate "parts/shared/ffg-block.html") (object blocktype="single" title="SWFFG.Soak" type="Number" name="data.stats.soak.value" value=actor.system.stats.soak.value disabled=true)}}
+    {{> (ffgTemplate "parts/shared/ffg-block.html") (object blocktype="split" title="SWFFG.Defense" fields=(array
       (object name="data.stats.defence.melee" value=actor.system.stats.defence.melee type="Number" label="SWFFG.DefenseMelee" disabled=true)
       (object name="data.stats.defence.ranged" value=actor.system.stats.defence.ranged type="Number" label="SWFFG.DefenseRanged" disabled=true)
     ))}}
@@ -45,7 +45,7 @@
 
   <div class="skills">
     <div class="skills skills-container">
-      {{> "systems/starwarsffg/templates/wizards/char_creator/preview/skills.html" (
+      {{> (ffgTemplate "wizards/char_creator/preview/skills.html") (
         object skillsList=skillsList characteristics=characteristics mode="purchase" purchases=combinedPurchases combinedPurchases=combinedPurchases
       )}}
     </div>
@@ -64,7 +64,7 @@
         <details data-sync="xp-tree-{{draftSpecialization.uuid}}">
           {{> wizardXpTreeSummary name=draftSpecialization.name icon="fa-diagram-project"}}
           <div class="wizard-xp-tree-content">
-            {{> "systems/starwarsffg/templates/wizards/char_creator/preview/specialization.html" (
+            {{> (ffgTemplate "wizards/char_creator/preview/specialization.html") (
               object specialization=draftSpecialization purchased=false
             )}}
           </div>
@@ -76,7 +76,7 @@
         <details data-sync="xp-tree-{{tree.uuid}}">
           {{> wizardXpTreeSummary name=tree.name icon="fa-diagram-project"}}
           <div class="wizard-xp-tree-content">
-            {{> "systems/starwarsffg/templates/wizards/char_creator/preview/specialization.html" (
+            {{> (ffgTemplate "wizards/char_creator/preview/specialization.html") (
               object specialization=tree purchased=true
             )}}
           </div>
@@ -102,7 +102,7 @@
         <details data-sync="xp-tree-{{tree.uuid}}">
           {{> wizardXpTreeSummary name=tree.name icon="fa-bolt"}}
           <div class="wizard-xp-tree-content">
-            {{> "systems/starwarsffg/templates/wizards/char_creator/preview/forcepower.html" (
+            {{> (ffgTemplate "wizards/char_creator/preview/forcepower.html") (
               object forcePower=tree purchased=true
             )}}
           </div>

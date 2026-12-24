@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {advancementTree, affordable, debitXp, serializeXp, treeCost} from './advancement.js';
 import ItemHelpers from './item-helpers.js';
 
@@ -29,7 +30,7 @@ export function specializationPurchase(item, key) {
 export async function setSpecializationTalent(item, owner, key, learned, {render = true, configure} = {}) {
   const talent = item.system.talents[key];
   const linked = owner.items.find(entry => {
-    const source = entry.flags?.starwarsffg?.characteristicIncrease;
+    const source = entry.flags?.[SYSTEM_ID]?.characteristicIncrease;
     return source?.sourceSpecializationId === item.id && source?.sourceTalentKey === key;
   });
   const data = learned && !linked ? await configure?.(talent) : null;

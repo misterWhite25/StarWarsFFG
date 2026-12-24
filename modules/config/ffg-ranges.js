@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 export const personal_ranges = {
   "Engaged": {
     value: "Engaged",
@@ -22,7 +23,7 @@ export const personal_ranges = {
 };
 
 export function configureVehicleRange() {
-  const rangeBands = game.settings.get("starwarsffg", "vehicleRangeBand");
+  const rangeBands = game.settings.get(SYSTEM_ID, "vehicleRangeBand");
   CONFIG.FFG.rangeTheme = rangeBands;
 
   if (rangeBands === "starwars") {

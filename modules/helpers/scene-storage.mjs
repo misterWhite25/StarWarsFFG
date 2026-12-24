@@ -1,5 +1,5 @@
+import { SYSTEM_ID as SYSTEM } from "../system-id.mjs";
 /** Personal staging area. Documents, ownership, sorting and folder ancestry stay native. */
-const SYSTEM = 'starwarsffg';
 const SETTING = 'enableSceneStorage';
 const FLAG = 'sceneStorage';
 const layouts = new WeakMap();

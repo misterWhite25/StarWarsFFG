@@ -1,6 +1,7 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 /** Arrange the local windows; shared content never carries another user's pixels. */
 async function imageDimensions(ship,plan) {
-  const src=ship.getFlag('starwarsffg','vehicleDeck')?.image;
+  const src=ship.getFlag(SYSTEM_ID,'vehicleDeck')?.image;
   if(!src)return null;
   const current=plan.element?.querySelector('.ffg-deck-image');
   if(current?.complete && current.naturalWidth && current.naturalHeight)return {width:current.naturalWidth,height:current.naturalHeight};
@@ -15,7 +16,7 @@ async function imageDimensions(ship,plan) {
 }
 
 export async function fitVehiclePlanImage(ship,plan,bounds) {
-  const source=ship.getFlag('starwarsffg','vehicleDeck')?.image??'';
+  const source=ship.getFlag(SYSTEM_ID,'vehicleDeck')?.image??'';
   const dimensions=await imageDimensions(ship,plan);
   plan.layoutBounds={...bounds};
   if(!dimensions){

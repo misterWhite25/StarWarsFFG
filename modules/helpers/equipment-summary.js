@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {summarizeItemQualities} from './item-view-data.mjs';
 import {renderSummary,summaryDialog} from './summary-render.mjs';
 /** Hide bibliography in this summary without changing the stored item description. */
@@ -13,7 +14,7 @@ export function equipmentDescription(html) {
 }
 const value = field => field && typeof field === 'object' ? (field.adjusted ?? field.value ?? '-') : (field ?? '-');
 export function equippedItems(actor) {
-  return Array.from(actor.items ?? []).filter(item => !(item?.flags?.starwarsffg?.inventoryLocation==='possession') && item.system?.equippable?.equipped === true)
+  return Array.from(actor.items ?? []).filter(item => !(item?.flags?.[SYSTEM_ID]?.inventoryLocation==='possession') && item.system?.equippable?.equipped === true)
     .sort((a,b) => ({weapon:0,armour:1}[a.type] ?? 2) - ({weapon:0,armour:1}[b.type] ?? 2) || a.name.localeCompare(b.name,game.i18n.lang));
 }
 export function equipmentStats(item) {

@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {localizeSystem, localizedSystemError} from "../helpers/system-localization.mjs";
 import {BARRAGES,barrageConfiguration} from './barrage-rules.mjs';
 import {requireLivingVehicleGroup,vehicleGroupRepairValue,vehicleMinionGroup,vehicleDamageResource} from '../helpers/vehicle-minion-group.mjs';
@@ -131,7 +132,7 @@ export async function executeCombat(state,ship,request,user,services={}) {
     combat.reservations??={};
     if(typeof request.rollId!=="string"||request.rollId.length>100)throw localizedSystemError("SWFFG.UI.SpaceCombat.InvalidRollId");
     combat.reservations[reservation]={userId:user.id,actorId:actor.id,action:true,previousAction,previousActionLabel,consumed,weaponId:weapon?.id??null,rollId:request.rollId};
-    if(weapon?.getFlag("starwarsffg","config.enableAmmo")) {
+    if(weapon?.getFlag(SYSTEM_ID,"config.enableAmmo")) {
       const before=Number(weapon.system.ammo?.value);
       if(!Number.isFinite(before)||before<=0)throw localizedSystemError("SWFFG.UI.SpaceCombat.NoAmmunition");
       updates.push({document:weapon,path:"system.ammo.value",before,after:before-1});
@@ -203,7 +204,7 @@ export async function executeCombat(state,ship,request,user,services={}) {
       if(from===to||!Number.isFinite(Number(stats?.[from]))||!Number.isFinite(Number(stats?.[to]))||Number(stats[from])<1||Number(stats[to])>=4)throw localizedSystemError("SWFFG.UI.SpaceCombat.DifferentSectors");
       for(const [key,delta] of [[from,-1],[to,1]])updates.push({document:vehicle,path:"system.stats.shields."+key,before:Number(stats[key]),after:Number(stats[key])+delta});
     } else {
-      const theme=game.settings.get("starwarsffg","skilltheme");
+      const theme=game.settings.get(SYSTEM_ID,"skilltheme");
       let key=action.skill==="pilot"?pilotSkill(vehicle,theme):action.skill;
       if(action.skills) {
         if(!action.skills.includes(request.skill))throw localizedSystemError("SWFFG.UI.SpaceCombat.ChooseAllowedSkill");

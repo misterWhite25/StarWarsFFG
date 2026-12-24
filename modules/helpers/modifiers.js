@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import { getActiveEffectChanges, activeEffectChangesUpdate } from "../compatibility/active-effects.js";
 import { deleteDataField } from "../compatibility/data-operators.js";
 import EffectHelpers from "./effects.js";
@@ -32,7 +33,7 @@ export default class ModifierHelpers {
 
     try {
       items.forEach((item) => {
-        if (!item || (item?.flags?.starwarsffg?.inventoryLocation==='possession')) {
+        if (!item || (item?.flags?.[SYSTEM_ID]?.inventoryLocation==='possession')) {
           // don't process null items
           return;
         }

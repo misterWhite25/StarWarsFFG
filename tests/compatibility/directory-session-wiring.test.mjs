@@ -1,3 +1,4 @@
+import { SYSTEM_ID, SYSTEM_PATH } from "../../modules/system-id.mjs";
 import {systemI18n} from '../system-i18n.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -27,7 +28,7 @@ async function fixture(){
     async set(_scope,key,value){values.set(key,value);registered.get(key)?.onChange?.(value);}
   }};
   const context=vm.createContext({game,ui,structuredClone,queueMicrotask,console,
-    URL:class extends URL {constructor(path,base){super(path,base??'https://foundry.invalid/systems/starwarsffg/modules/helpers/scene-storage.mjs');}},
+    URL:class extends URL {constructor(path,base){super(path,base??`https://foundry.invalid/${SYSTEM_PATH}/modules/helpers/scene-storage.mjs`);}},
     Hooks:{on:(name,callback)=>hooks.push({name,callback}),once:(name,callback)=>hooks.push({name,callback})},
     CONFIG:{ui:interfaces,Folder:{documentClass:class {}}},
     Actor:{implementation:{updateDocuments:async updates=>actorUpdates.push(JSON.parse(JSON.stringify(updates)))}},
@@ -80,7 +81,7 @@ test('the restored scene cleanup patches only stale links and runs under the act
   const f=await fixture();f.scenes.push({id:'present'});
   f.actors.push({id:'actor',getFlag:()=>({present:true,deleted:true})});
   await f.call('deleteScene',{});
-  assert.deepEqual(f.actorUpdates,[[{_id:'actor','flags.starwarsffg.directorySceneLinks.-=deleted':null}]]);
+  assert.deepEqual(f.actorUpdates,[[{_id:'actor',[`flags.${SYSTEM_ID}.directorySceneLinks.-=deleted`]:null}]]);
   f.game.user.isActiveGM=false;await f.call('deleteScene',{});
   assert.equal(f.actorUpdates.length,1);
 });

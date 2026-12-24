@@ -1,4 +1,4 @@
-const scope = 'starwarsffg';
+import { SYSTEM_ID as scope } from "../system-id.mjs";
 const setting = 'sidebarTabOrder';
 const dividerKey = '#separator';
 const primaryTabs = [

@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {localizeSystem, localizedSystemError} from "./system-localization.mjs";
 import {fieldsAffect,passengerFields,identityFields} from './actor-change-fields.mjs';
 import {supportsVehiclePlan} from './actor-types.mjs';
@@ -10,9 +11,9 @@ import {showShipIconPicker,shipIconGlyph} from "./vehicle-deck-icons.mjs";
 import {arrangeVehiclePlan,restoreVehicleSheet,fitVehiclePlanImage} from "./vehicle-plan-layout.mjs";
 import {createSharedWindowSession} from "./shared-window-session.mjs";
 
-const scope = "starwarsffg";
+const scope = SYSTEM_ID;
 const flag = "vehicleDeck";
-const path = "flags.starwarsffg.vehicleDeck";
+const path = `flags.${SYSTEM_ID}.vehicleDeck`;
 const sessions = new Map();
 const windows = new Map();
 const deck = ship => ship.getFlag(scope, flag) ?? {};
@@ -90,7 +91,7 @@ function passenger(document) {
     img:token?.texture?.src ?? portrait(actor)};
 }
 function assertOwner(ship) {
-  if ((!isWorldShip(ship)&&!(ship.isToken&&ship.flags?.starwarsffg?.npcVehicle?.version===1&&game.user.isGM)) || !ship.isOwner) throw Error(game.i18n.localize("SWFFG.UI.Vehicle.DeckOwnerConfiguration"));
+  if ((!isWorldShip(ship)&&!(ship.isToken&&ship.flags?.[SYSTEM_ID]?.npcVehicle?.version===1&&game.user.isGM)) || !ship.isOwner) throw Error(game.i18n.localize("SWFFG.UI.Vehicle.DeckOwnerConfiguration"));
 }
 function point(event, image) {
   const box = image.getBoundingClientRect();
@@ -100,7 +101,7 @@ function point(event, image) {
 }
 async function board(ship, documents, position) {
   assertOwner(ship);
-  if(ship.flags?.starwarsffg?.npcVehicle?.version===1)throw localizedSystemError("SWFFG.UI.Operations.SimplifiedStations");
+  if(ship.flags?.[SYSTEM_ID]?.npcVehicle?.version===1)throw localizedSystemError("SWFFG.UI.Operations.SimplifiedStations");
   const aboard = roster(ship);
   const updates = {};
   for (const doc of documents) {
@@ -316,7 +317,7 @@ function drawPassengers(app,ship) {
     cell.colSpan=editable?5:4;row.append(cell);body.append(row);
   }
   table.append(body);section.replaceChildren(table);
-  if(editable&&ship.flags?.starwarsffg?.npcVehicle?.version!==1) {
+  if(editable&&ship.flags?.[SYSTEM_ID]?.npcVehicle?.version!==1) {
     const zone=el('div','ffg-deck-drop');
     zone.append(el('span',null,game.i18n.localize("SWFFG.UI.Vehicle.AddPassengers")));
     section.append(zone);bindBoarding(section,ship);
@@ -571,7 +572,7 @@ Hooks.on("renderSceneControls",schedule);
 Hooks.on("createScene",schedule);
 Hooks.on("deleteScene",schedule);
 Hooks.on("updateScene",(_scene,changes)=>{
-  if(fieldsAffect(changes,["flags.starwarsffg.planBase","flags.starwarsffg.basePlanShortcut","ownership","active","name"]))schedule();
+  if(fieldsAffect(changes,[`flags.${SYSTEM_ID}.planBase`,`flags.${SYSTEM_ID}.basePlanShortcut`,"ownership","active","name"]))schedule();
 });
 Hooks.on("createActor",actor=>{if(actor.type==="homestead")schedule();});
 Hooks.on("updateActor",(actor,changes)=>{
@@ -582,7 +583,7 @@ Hooks.on("updateActor",(actor,changes)=>{
   if(isWorldShip(actor)){if(fieldsAffect(changes,[path,'system.stats.silhouette']))syncShip(actor);if(fieldsAffect(changes,[path,'system.stats.silhouette',...identityFields]))schedule();}
   for(const [id,app] of windows){
     if(!app.ship || app._changingMode || app.shared&&!mapEnabled(app.ship))continue;
-    if(id===actor.id&&fieldsAffect(changes,[path,"flags.starwarsffg.crew",...identityFields]) || fieldsAffect(changes,[...identityFields,"prototypeToken"])&&roster(app.ship).has("a"+actor.id))app.render().catch(warn);
+    if(id===actor.id&&fieldsAffect(changes,[path,`flags.${SYSTEM_ID}.crew`,...identityFields]) || fieldsAffect(changes,[...identityFields,"prototypeToken"])&&roster(app.ship).has("a"+actor.id))app.render().catch(warn);
   }
 });
 Hooks.on("createActor",actor=>{if(isWorldShip(actor)){syncShip(actor);schedule();}});

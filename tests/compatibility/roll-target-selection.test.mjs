@@ -1,3 +1,4 @@
+import {linkSystemModule} from '../load-system-module.mjs';
 import {systemI18n} from '../system-i18n.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -43,7 +44,7 @@ async function targetFixture() {
   };
   const text = await readFile(new URL('helpers/roll-target-selection.mjs', modules), 'utf8');
   const module = new vm.SourceTextModule(text + '\nexport {RollTargets};', {context});
-  await module.link(specifier => {
+  await linkSystemModule(module, specifier => {
     const values = boundaries[Object.keys(boundaries).find(key => specifier.includes(key))];
     return new vm.SyntheticModule(Object.keys(values), function() {
       for (const [key, value] of Object.entries(values)) this.setExport(key, value);
@@ -148,11 +149,11 @@ async function builderFixture(overrides = {}) {
     const dynamic = new vm.SyntheticModule(['cancelFrenziedAttack'], function() {
       this.setExport('cancelFrenziedAttack', async builder => {refunds++; builder._frenziedPaid = null;});
     }, {context});
-    await dynamic.link(() => {});
+    await linkSystemModule(dynamic, () => {});
     await dynamic.evaluate();
     return dynamic;
   }});
-  await module.link(specifier => {
+  await linkSystemModule(module, specifier => {
     const names = imports.get(specifier);
     return new vm.SyntheticModule(names, function() {
       for (const name of names) this.setExport(name, overrides[name] ?? (

@@ -1,3 +1,4 @@
+import manifest from '../system.json';
 import type { Page, Locator } from '@playwright/test';
 import {expect} from "@playwright/test";
 
@@ -47,7 +48,7 @@ export async function openGame(page: Page) {
     const game = (window as any).game;
     return {world: game.world.id, system: game.system.id, generation: game.release.generation, isGM: game.user.isGM};
   });
-  expect(identity).toEqual({world: process.env.FOUNDRY_TEST_WORLD, system: 'starwarsffg',
+  expect(identity).toEqual({world: process.env.FOUNDRY_TEST_WORLD, system: manifest.id,
     generation: Number(process.env.FOUNDRY_TEST_GENERATION), isGM: true});
 }
 

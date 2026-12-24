@@ -1,3 +1,5 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
+import {linkSystemModule} from '../load-system-module.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import test from 'node:test';
@@ -18,7 +20,7 @@ async function load(file) {
 }
 const signature = await load('signature-ability-purchases.js');
 const advancement = await load('advancement.js');
-await signature.link(async specifier => specifier.endsWith('advancement.js') ? advancement
+await linkSystemModule(signature, async specifier => specifier.endsWith('advancement.js') ? advancement
   : new vm.SyntheticModule(['xpLogEarn', 'xpLogSpend'], function () {
     this.setExport('xpLogEarn', () => {});
     this.setExport('xpLogSpend', async (actor, _action, cost, available, _total, _status, {baseAvailable}) => {
@@ -77,7 +79,7 @@ test('a ranked talent linked to the required slot qualifies without buying that 
   const {actor, abilities} = fixture();
   const specialization = actor.items[1];
   specialization.system.talents.talent16 = {name: 'Endurci', isRanked: true, islearned: false};
-  specialization.flags = {starwarsffg: {existingTalentSlots: {talent16: 'enduring'}}};
+  specialization.flags = {[SYSTEM_ID]: {existingTalentSlots: {talent16: 'enduring'}}};
   const talent = {id: 'enduring', type: 'talent', name: 'Endurci', system: {ranks: {ranked: true, current: 1}}};
   actor.items.push(talent);
 
@@ -93,7 +95,7 @@ test('a stale link cannot satisfy the signature ability requirement', async () =
   const {actor, abilities} = fixture();
   const specialization = actor.items[1];
   specialization.system.talents.talent16 = {name: 'Endurci', isRanked: true, islearned: false};
-  specialization.flags = {starwarsffg: {existingTalentSlots: {talent16: 'deleted'}}};
+  specialization.flags = {[SYSTEM_ID]: {existingTalentSlots: {talent16: 'deleted'}}};
   const result = await purchaseSignatureAbility(actor, abilities[0], specialization.id);
   assert.match(result.warning, /NoMatch/);
   assert.equal(actor.system.experience.available, 70);
@@ -105,7 +107,7 @@ test('serial purchases enforce one attachment per specialization and debit XP on
   assert.equal(results[0], true);
   assert.match(results[1].warning, /NoMatch/);
   const purchased = actor.items.find(item => item.type === 'signatureability');
-  assert.equal(purchased.flags.starwarsffg.signatureAbilitySpecialization, 'embedded-specA');
+  assert.equal(purchased.flags[SYSTEM_ID].signatureAbilitySpecialization, 'embedded-specA');
   assert.equal(purchased._stats.compendiumSource, abilities[0].uuid);
   assert.equal(actor.system.experience.available, 40);
   assert.equal(actor.spending.length, 1);

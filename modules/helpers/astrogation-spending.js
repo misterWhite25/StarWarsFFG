@@ -1,6 +1,7 @@
+import { SYSTEM_ID as scope } from "../system-id.mjs";
 import {vehicleDamageResource} from './vehicle-minion-group.mjs';
 // Aucune question indiscrète, table 3-4, p. 76. Targeted strain is a campaign adaptation.
-const scope='starwarsffg',key='combatActions',voyageScope='swffg-compendium-bilingual-steelers-core_rule';
+const key='combatActions',voyageScope='swffg-compendium-bilingual-steelers-core_rule';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clone=v=>foundry.utils.deepClone(v);
 const numeric=v=>Number.isFinite(Number(v))?Number(v):0;

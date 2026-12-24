@@ -1,3 +1,4 @@
+import { SYSTEM_ID, SYSTEM_PATH, SYSTEM_SOCKET } from "./system-id.mjs";
 import { FormApplicationV2 } from "./applications/form-application-v2.js";
 import { changeDestinyPool } from "./helpers/reviewed-destiny.js";
 import { DicePoolFFG } from "./dice/pool.js";
@@ -21,15 +22,15 @@ export default class DestinyTracker extends FormApplicationV2 {
       title: game.i18n.localize("SWFFG.UI.Root.DestinyTracker"),
       // This HUD is anchored by CSS, independently of ApplicationV2 window positioning.
       window: { frame: false, positioned: false },
-      template: "systems/starwarsffg/templates/ffg-destiny-tracker.html",
+      template: `${SYSTEM_PATH}/templates/ffg-destiny-tracker.html`,
     });
   }
 
   /** @override */
   getData() {
     // Get current value
-    let destinyPool = { light: game.settings.get("starwarsffg", "dPoolLight"), dark: game.settings.get("starwarsffg", "dPoolDark") };
-    let destinyPoolLabel = { light: game.settings.get("starwarsffg", "destiny-pool-light"), dark: game.settings.get("starwarsffg", "destiny-pool-dark") };
+    let destinyPool = { light: game.settings.get(SYSTEM_ID, "dPoolLight"), dark: game.settings.get(SYSTEM_ID, "dPoolDark") };
+    let destinyPoolLabel = { light: game.settings.get(SYSTEM_ID, "destiny-pool-light"), dark: game.settings.get(SYSTEM_ID, "destiny-pool-dark") };
 
     // filter menu based on role.
 
@@ -41,7 +42,7 @@ export default class DestinyTracker extends FormApplicationV2 {
       destinyPoolLabel,
       isGM: game.user.isGM,
       menu,
-      theme: game.settings.get("starwarsffg", "dicetheme"),
+      theme: game.settings.get(SYSTEM_ID, "dicetheme"),
     };
   }
 
@@ -74,7 +75,7 @@ export default class DestinyTracker extends FormApplicationV2 {
     Hooks.on("renderChatMessageHTML", (message, element) => {
       if (message.content.includes("ffg-destiny-roll")) bindRoll(element);
     });
-    game.socket.on("system.starwarsffg", (message, senderId) =>
+    game.socket.on(SYSTEM_SOCKET, (message, senderId) =>
       this._handleDestinyMessage(message, senderId).catch(error => ui.notifications.warn(error.message)));
   }
 
@@ -90,7 +91,7 @@ export default class DestinyTracker extends FormApplicationV2 {
 
   async _changePoints(side, action) {
     if (action !== "flip" && !game.user.isGM) throw Error(game.i18n.localize("SWFFG.UI.Root.DestinyGMOnly"));
-    const type = game.i18n.localize(game.settings.get("starwarsffg", "destiny-pool-" + side));
+    const type = game.i18n.localize(game.settings.get(SYSTEM_ID, "destiny-pool-" + side));
     const other = side === "light" ? "dark" : "light";
     const delta = action === "add" ? 1 : -1;
     const otherDelta = action === "flip" ? 1 : 0;
@@ -106,7 +107,7 @@ export default class DestinyTracker extends FormApplicationV2 {
     const escape = foundry.utils.escapeHTML;
     const content = action === "flip" ? `<div class="destiny-flip ${flipType}">
       <div class="destiny-title">${game.i18n.localize("SWFFG.DestinyFlipMessage")}: <span>${escape(type)}</span></div>
-      ${["dark","light"].map(key => `<div class="destiny-left ${key !== other} ${key}">${escape(game.i18n.localize(game.settings.get("starwarsffg", "destiny-pool-" + key)))} ${game.i18n.localize("SWFFG.DestinyFlipRemaining")}: ${pool[key]}</div>`).join("")}
+      ${["dark","light"].map(key => `<div class="destiny-left ${key !== other} ${key}">${escape(game.i18n.localize(game.settings.get(SYSTEM_ID, "destiny-pool-" + key)))} ${game.i18n.localize("SWFFG.DestinyFlipRemaining")}: ${pool[key]}</div>`).join("")}
       </div>` : game.i18n.format(action === "add" ? "SWFFG.UI.Root.DestinyAdded" : "SWFFG.UI.Root.DestinyRemoved", {type: escape(type)});
     await ChatMessage.create({author: game.user.id, content});
   }
@@ -125,28 +126,28 @@ export default class DestinyTracker extends FormApplicationV2 {
         else if ([reply.pool?.light, reply.pool?.dark].every(n => Number.isSafeInteger(n) && n >= 0)) resolve(reply.pool);
         else reject(Error(game.i18n.localize("SWFFG.UI.Root.DestinyWriteFailed")));
       }});
-      game.socket.emit("system.starwarsffg", {destinyFlip: side, id}, {recipients: [gmId]});
+      game.socket.emit(SYSTEM_SOCKET, {destinyFlip: side, id}, {recipients: [gmId]});
     });
   }
 
   _destinyRequest(chatId) {
     const message = chatId && game.messages.get(chatId);
-    const isRequest = entry => entry?.author?.isGM && (entry.getFlag("starwarsffg", "destinyRequest")
+    const isRequest = entry => entry?.author?.isGM && (entry.getFlag(SYSTEM_ID, "destinyRequest")
       || entry.content.includes('class="ffg-destiny-roll"'));
     if (!isRequest(message)) return null;
     return game.messages.contents.findLast(isRequest)?.id === chatId ? message : null;
   }
 
   _alreadyRolled(request, userId) {
-    if (request.getFlag("starwarsffg", "destinyRollers." + userId)) return true;
-    if (request.getFlag("starwarsffg", "destinyRequest")) return false;
+    if (request.getFlag(SYSTEM_ID, "destinyRollers." + userId)) return true;
+    if (request.getFlag(SYSTEM_ID, "destinyRequest")) return false;
     // Older requests tracked rolls in a client setting on the GM who posted the prompt.
     if (game.user.id !== request.author.id) return false;
     const key = "destinyrollers" + userId;
-    if (!game.settings.settings.has("starwarsffg." + key)) {
-      game.settings.register("starwarsffg", key, {scope: "client", config: false, default: false, type: Boolean});
+    if (!game.settings.settings.has(`${SYSTEM_ID}.` + key)) {
+      game.settings.register(SYSTEM_ID, key, {scope: "client", config: false, default: false, type: Boolean});
     }
-    return game.settings.get("starwarsffg", key);
+    return game.settings.get(SYSTEM_ID, key);
   }
 
   async _handleDestinyMessage(message, senderId) {
@@ -162,7 +163,7 @@ export default class DestinyTracker extends FormApplicationV2 {
       this.rollApproval = null;
       if (message.rolled) return ui.notifications.warn(game.i18n.localize("SWFFG.DestinyAlreadyRolled"));
       const roll = await this._rollDestiny();
-      game.socket.emit("system.starwarsffg", {destiny: game.user.id, light: roll.ffg.light, dark: roll.ffg.dark,
+      game.socket.emit(SYSTEM_SOCKET, {destiny: game.user.id, light: roll.ffg.light, dark: roll.ffg.dark,
         destinyChatId: message.destinyChatId}, {recipients: [senderId]});
       return;
     }
@@ -175,7 +176,7 @@ export default class DestinyTracker extends FormApplicationV2 {
         const empty = "SWFFG.UI.Talent.DestinyEmpty";
         response = {error: error.message === game.i18n.localize(empty) ? empty : "SWFFG.UI.Root.DestinyWriteFailed"};
       }
-      game.socket.emit("system.starwarsffg", {destinyFlipResult: message.id, ...response}, {recipients: [senderId]});
+      game.socket.emit(SYSTEM_SOCKET, {destinyFlipResult: message.id, ...response}, {recipients: [senderId]});
       return;
     }
     if (message.canIRollDestiny !== senderId && message.destiny !== senderId) return;
@@ -183,13 +184,13 @@ export default class DestinyTracker extends FormApplicationV2 {
     if (!request || (request.author.active ? request.author.id : game.users.activeGM?.id) !== game.user.id) return;
     if (message.canIRollDestiny === senderId) {
       const rolled = this._alreadyRolled(request, senderId);
-      game.socket.emit("system.starwarsffg", {canIRollDestinyResponse: senderId, rolled, destinyChatId: request.id}, {recipients: [senderId]});
+      game.socket.emit(SYSTEM_SOCKET, {canIRollDestinyResponse: senderId, rolled, destinyChatId: request.id}, {recipients: [senderId]});
     } else if (message.destiny === senderId) {
       const {light, dark} = message;
       if (![light, dark].every(n => Number.isInteger(n) && n >= 0) || ![1, 2].includes(light + dark) || (light && dark)) return;
       await changeDestinyPool(light, dark, {
         used: () => !this._destinyRequest(request.id) || this._alreadyRolled(request, senderId),
-        record: () => request.setFlag("starwarsffg", "destinyRollers." + senderId, true)
+        record: () => request.setFlag(SYSTEM_ID, "destinyRollers." + senderId, true)
       });
     }
   }
@@ -201,7 +202,7 @@ export default class DestinyTracker extends FormApplicationV2 {
     const { signal } = this._positionEvents;
     const element = this.element;
     const handle = element.querySelector(".destiny-drag-handle");
-    const key = `starwarsffg.destiny-position.${game.world.id}.${game.user.id}`;
+    const key = `${SYSTEM_ID}.destiny-position.${game.world.id}.${game.user.id}`;
     const place = ({ left: requestedLeft, top: requestedTop }) => {
       const bounds = element.getBoundingClientRect();
       const left = Math.max(0, Math.min(requestedLeft, window.innerWidth - bounds.width));
@@ -255,7 +256,7 @@ export default class DestinyTracker extends FormApplicationV2 {
       if (!request) return ui.notifications.warn(game.i18n.localize("SWFFG.UI.Root.DestinyRequestExpired"));
       const gm = request.author.active ? request.author : game.users.activeGM;
       this.rollApproval = {chatId: request.id, gmId: gm.id};
-      game.socket.emit("system.starwarsffg", {canIRollDestiny: game.user.id, destinyChatId}, {recipients: [gm.id]});
+      game.socket.emit(SYSTEM_SOCKET, {canIRollDestiny: game.user.id, destinyChatId}, {recipients: [gm.id]});
       return;
     }
     const roll = await this._rollDestiny();

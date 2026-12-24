@@ -1,7 +1,8 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {changedFields,isDocumentMetadataField} from './actor-change-fields.mjs';
 
 const types=new Set(['character','rival','nemesis','minion','vehicle']);
-const eligible=actor=>types.has(actor.type)&&!(actor.type==='vehicle'&&actor.flags?.starwarsffg?.vehicleMinionGroup?.enabled);
+const eligible=actor=>types.has(actor.type)&&!(actor.type==='vehicle'&&actor.flags?.[SYSTEM_ID]?.vehicleMinionGroup?.enabled);
 const allowed=new Set(['system.stats.wounds.value','system.stats.strain.value','system.quantity.max','system.unit_wounds.value','system.stats.hullTrauma.value','system.stats.systemStrain.value']);
 const signatures=actor=>new Map(Object.entries(actor.system.skills??{}).map(([key,skill])=>[key,JSON.stringify([skill,actor.system.characteristics?.[skill.characteristic]])]));
 export function captureCombatRefresh(sheet){

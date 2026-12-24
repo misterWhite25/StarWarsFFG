@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
 import {loadSystemModule} from '../load-system-module.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -35,20 +36,20 @@ test('ship weapons restrict stations independently of skill and deduplicate crew
   const context=vm.createContext({foundry:{applications:{api:{}}}});
   const mod = await loadCrew(context);
   const {canCrewUseWeapon,weaponCrewCandidates}=mod.namespace;
-  const weapon={id:'gun',type:'shipweapon',flags:{starwarsffg:{weaponCrew:{pilot:true,copilot:true,gunner:false}}}};
+  const weapon={id:'gun',type:'shipweapon',flags:{[SYSTEM_ID]:{weaponCrew:{pilot:true,copilot:true,gunner:false}}}};
   const crew=[{actor_id:'p',role:'Pilot'},{actor_id:'c',role:'Co-Pilote'},{actor_id:'g',role:'Artilleur'},{actor_id:'p',role:'Co-Pilot'}];
   const skillRoles=[{role_name:'Artilleur'}];
   assert.deepEqual(Array.from(weaponCrewCandidates(weapon,crew,skillRoles),c=>c.actor_id),['p','c']);
   assert.equal(canCrewUseWeapon(weapon,'Pilote'),true);
   assert.equal(canCrewUseWeapon(weapon,'Gunner'),false);
   assert.equal(canCrewUseWeapon(weapon,'Engineer'),false);
-  weapon.flags.starwarsffg.weaponCrew={gunner:true};
+  weapon.flags[SYSTEM_ID].weaponCrew={gunner:true};
   crew[2].weapon_id='gun';
   assert.deepEqual(Array.from(weaponCrewCandidates(weapon,crew,skillRoles),c=>c.actor_id),['g']);
   assert.equal(canCrewUseWeapon(weapon,'Gunner'),true);
   assert.equal(weaponCrewCandidates(weapon,[],skillRoles).length,0);
   delete crew[2].weapon_id;
-  for(const legacy of [{},{flags:{starwarsffg:{weaponCrew:{pilot:false,copilot:false,gunner:false}}}}]) {
+  for(const legacy of [{},{flags:{[SYSTEM_ID]:{weaponCrew:{pilot:false,copilot:false,gunner:false}}}}]) {
     assert.equal(canCrewUseWeapon(legacy,'Custom station'),true);
     assert.deepEqual(Array.from(weaponCrewCandidates(legacy,crew,skillRoles),c=>c.actor_id),['g']);
   }
@@ -58,7 +59,7 @@ test('an old crew can fire its available station without first saving a reassign
   const context = vm.createContext({foundry: {applications: {api: {}}}});
   const {weaponCrewCandidates} = (await loadCrew(context)).namespace;
   const {vehicleCrew} = (await loadSystemModule('helpers/crew-gunners.mjs', context)).namespace;
-  const guns = ['left', 'right'].map(id => ({id, type:'shipweapon', flags:{starwarsffg:{weaponCrew:{gunner:true}}}}));
+  const guns = ['left', 'right'].map(id => ({id, type:'shipweapon', flags:{[SYSTEM_ID]:{weaponCrew:{gunner:true}}}}));
   const original = [{actor_id:'a',role:'Gunner'}, {actor_id:'b',role:'Artilleur',weapon_id:'left'}];
   const crew = vehicleCrew({items:guns, getFlag:()=>original});
   assert.deepEqual(Array.from(weaponCrewCandidates(guns[0], crew), c => c.actor_id), ['b']);
@@ -95,7 +96,7 @@ async function loadCrewActorSheet(context, dice) {
 
 test('the crew sheet rolls the assigned weapon with its malfunction setback and current gunner', async () => {
   const member = {actor_id:'a',role:'Gunner'};
-  const gun = {type:'shipweapon',id:'laser',flags:{starwarsffg:{weaponCrew:{gunner:true}}}};
+  const gun = {type:'shipweapon',id:'laser',flags:{[SYSTEM_ID]:{weaponCrew:{gunner:true}}}};
   const malfunction = {id:'fault',mechanics:{target:'weapon',targetId:'laser',setback:2}};
   const ship = {type:'vehicle',name:'Transport',img:'ship.webp',items:[gun],
     getFlag:(_s,key)=>key==='crew'?[member]:key==='vehicleMalfunctions'?[malfunction]:undefined};
@@ -130,7 +131,7 @@ test('the crew sheet rolls the assigned weapon with its malfunction setback and 
   malfunction.mechanics.weaponOff = false;
   actors.splice(1);
   ship.id='ship';ship.uuid='Actor.ship';
-  ship.flags={starwarsffg:{npcVehicle:{version:1,type:'rival',stations:{a:{
+  ship.flags={[SYSTEM_ID]:{npcVehicle:{version:1,type:'rival',stations:{a:{
     id:'a',name:'Artilleur',kind:'gunner',station:'laser',skills:{Gunnery:{ability:3,rank:2}}
   }}}}};
   const original=JSON.stringify(member);

@@ -1,8 +1,9 @@
+import { SYSTEM_ID as scope } from "../system-id.mjs";
 import {fieldsAffect,identityFields} from './actor-change-fields.mjs';
 import {characterShortcuts,collapsedCharacters,gmShortcutFlag,gmCharacterShortcutKey,gmCharacterShortcut} from './player-character-data.mjs';
 import {movableHud,shortcutPositionKey} from './character-shortcut-position.mjs';
 
-const scope='starwarsffg',setting='enablePlayerCharacterPortraits',flag='collapsedCharacterPortraits',id='ffg-player-characters';
+const setting='enablePlayerCharacterPortraits',flag='collapsedCharacterPortraits',id='ffg-player-characters';
 const gmSetting='enableGmCharacterShortcuts';
 let frame,position,stylesReady=false,writes=Promise.resolve();
 const label=key=>game.i18n.localize('SWFFG.UI.PlayerCharacters.'+key);

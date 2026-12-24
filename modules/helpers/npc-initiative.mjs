@@ -1,6 +1,7 @@
+import { SYSTEM_ID, SYSTEM_SOCKET } from "../system-id.mjs";
 import {errorFromLocalization, localizeSystem, localizedSystemError} from "./system-localization.mjs";
 import {initiativeContext} from '../space-combat/initiative.mjs';
-const scope='starwarsffg',queues=new Map(),waiting=new Map();
+const scope=SYSTEM_ID,queues=new Map(),waiting=new Map();
 const flag=(combat,key)=>combat?.getFlag(scope,key);
 const serial=(combat,fn)=>{const next=(queues.get(combat.id)??Promise.resolve()).catch(()=>{}).then(fn);queues.set(combat.id,next);return next;};
 export function seedClaims(turns,claims={},seeded=[]) {
@@ -46,8 +47,8 @@ async function seed(combat) {
     const claims=flag(combat,'combatClaims')??{},mark=flag(combat,'npcInitiativeDefaults')??{},old=mark.round===combat.round?mark.slots:[];
     const result=seedClaims(combat.turns,claims[combat.round],old);
     const update={};
-    if(JSON.stringify(result.claims)!==JSON.stringify(claims[combat.round]??{}))update['flags.starwarsffg.combatClaims']={...claims,[combat.round]:result.claims};
-    if(mark.round!==combat.round||JSON.stringify(old)!==JSON.stringify(result.seeded))update['flags.starwarsffg.npcInitiativeDefaults']={round:combat.round,slots:result.seeded};
+    if(JSON.stringify(result.claims)!==JSON.stringify(claims[combat.round]??{}))update[`flags.${SYSTEM_ID}.combatClaims`]={...claims,[combat.round]:result.claims};
+    if(mark.round!==combat.round||JSON.stringify(old)!==JSON.stringify(result.seeded))update[`flags.${SYSTEM_ID}.npcInitiativeDefaults`]={round:combat.round,slots:result.seeded};
     if(Object.keys(update).length)await combat.update(update);
   });
 }
@@ -67,14 +68,14 @@ async function requestAssignment(combat,slotId,participantId){
   if(!game.users.activeGM)throw localizedSystemError("SWFFG.UI.Operations.SlotGMRequired");
   const id=foundry.utils.randomID();let resolve,reject;const result=new Promise((a,b)=>{resolve=a;reject=b;});
   const timer=setTimeout(()=>{waiting.delete(id);reject(localizedSystemError("SWFFG.UI.Operations.SlotTimeout"));},20000);waiting.set(id,{resolve,reject,timer});
-  game.socket.emit('system.starwarsffg',{event:'npcInitiativeSwap',data:{id,combatId:combat.id,round:combat.round,slotId,participantId,userId:game.user.id}});return result;
+  game.socket.emit(SYSTEM_SOCKET,{event:'npcInitiativeSwap',data:{id,combatId:combat.id,round:combat.round,slotId,participantId,userId:game.user.id}});return result;
 }
 export function installNpcInitiative() {
   const prototype=CONFIG.Combat.documentClass.prototype;
   if(prototype._npcClaimsInstalled||!prototype.claimSlot)return;
   prototype._npcClaimsInstalled=true;const original=prototype.claimSlot;
   prototype.claimSlot=function(round,slotId,participantId){return game.user.isGM?assignSlot(this,round,slotId,participantId):original.call(this,round,slotId,participantId);};
-  game.socket.on('system.starwarsffg',async message=>{
+  game.socket.on(SYSTEM_SOCKET,async message=>{
     const data=message.data;if(!data)return;
     if(message.event==='npcInitiativeSwapResult'&&data.userId===game.user.id){const request=waiting.get(data.id);if(request){clearTimeout(request.timer);waiting.delete(data.id);data.error?request.reject(errorFromLocalization(data.errorLocale, data.error)):request.resolve();}return;}
     if(message.event!=='npcInitiativeSwap'||!game.user.isGM||game.users.activeGM?.id!==game.user.id)return;
@@ -84,7 +85,7 @@ export function installNpcInitiative() {
       if(!user?.active||!participant?.actor?.testUserPermission(user,'OWNER')||occupant&&!occupant.actor?.testUserPermission(user,'OWNER'))throw localizedSystemError("SWFFG.UI.Operations.SlotPermission");
       await assignSlot(combat,data.round,data.slotId,data.participantId);
     }catch(reason){error=reason.message;errorLocale=reason.localization??null;}
-    game.socket.emit('system.starwarsffg',{event:'npcInitiativeSwapResult',data:{id:data.id,userId:data.userId,error,errorLocale}});
+    game.socket.emit(SYSTEM_SOCKET,{event:'npcInitiativeSwapResult',data:{id:data.id,userId:data.userId,error,errorLocale}});
   });
   const refresh=combat=>seed(combat?.documentName==='Combat'?combat:combat?.parent?.documentName==='Combat'?combat.parent:game.combat).catch(error=>ui.notifications.warn(error.message));
   for(const hook of ['createCombat','updateCombat','createCombatant','updateCombatant','renderCombatTracker'])Hooks.on(hook,refresh);

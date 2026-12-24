@@ -1,6 +1,7 @@
+import { SYSTEM_ID as scope, SYSTEM_PATH } from "../system-id.mjs";
 import {renderPanelWhenActive} from '../applications/legacy-sheet-layout.js';
 import {formatQuantity} from './system-localization.mjs';
-const scope='starwarsffg',key='vehicleLogbook',voyageScope='swffg-compendium-bilingual-steelers-core_rule';
+const key='vehicleLogbook',voyageScope='swffg-compendium-bilingual-steelers-core_rule';
 const pending=new Map();
 const clone=v=>foundry.utils.deepClone(v);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -52,7 +53,7 @@ export function prepareVehicleLogbook(actor){
   return worldJourneys(actor).map(row=>({...row,dateLabel:row.dateLabel||formatDate(row.when),hoursLabel:row.hours===null||row.hours===undefined?'':`${number(row.hours)} h`,statusLabel:statusName(row.status),automatic:row.source==='astrogation',canEdit:actor.isOwner&&row.source==='manual',canDelete:actor.isOwner}));
 }
 export function renderVehicleLogbook(sheet) {
-  return foundry.applications.handlebars.renderTemplate('systems/starwarsffg/templates/parts/actor/ffg-vehicle-logbook.html', {
+  return foundry.applications.handlebars.renderTemplate(`${SYSTEM_PATH}/templates/parts/actor/ffg-vehicle-logbook.html`, {
     vehicleJourneys: prepareVehicleLogbook(sheet.actor),
     canEditVehicle: sheet.isEditable && sheet.actor.isOwner,
   });

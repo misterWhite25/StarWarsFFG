@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {localizeSystem, localizedSystemError} from "../helpers/system-localization.mjs";
 import {vehicleMinionGroup} from '../helpers/vehicle-minion-group.mjs';
 import {isAntiFighterWeapon} from '../helpers/ship-weapon-profile.mjs';
@@ -57,7 +58,7 @@ export function renderCrewWeapon(ship,actor,item,report,options={},member){
   });
   if(data.special?.value)qualities.push(String(data.special.value));
   if(qualities.length)row.append(node("p","sc-card-note",qualities.join(" · ")));
-  if(item.flags?.starwarsffg?.config?.enableAmmo)row.append(node("p","sc-card-note","Munitions "+number(data.ammo?.value)+" / "+number(data.ammo?.max)));
+  if(item.flags?.[SYSTEM_ID]?.config?.enableAmmo)row.append(node("p","sc-card-note","Munitions "+number(data.ammo?.value)+" / "+number(data.ammo?.max)));
   if(canSelectShip(ship)) {
     const shoot=button(localizeSystem("SWFFG.UI.SpaceCombat.AttackShort"),()=>fireCrewWeapon(ship,actor,item,options,member),report);
     const candidates=availableGunners(ship,actor,item,member);

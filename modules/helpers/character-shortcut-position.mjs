@@ -1,6 +1,7 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 /** A position is local to a world, user and browser, like the destiny tracker. */
 export function shortcutPositionKey(worldId,userId){
-  return `starwarsffg.character-shortcuts-position.${worldId}.${userId}`;
+  return `${SYSTEM_ID}.character-shortcuts-position.${worldId}.${userId}`;
 }
 
 export function shortcutPosition(value){

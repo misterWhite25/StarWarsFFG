@@ -1,3 +1,4 @@
+import { SYSTEM_ID, SYSTEM_PATH, SYSTEM_SOCKET } from "./system-id.mjs";
 import {dialogDiceSymbols} from "./helpers/journal.js";
 import {resolveCrewActor} from './helpers/integrated-crew.mjs';
 import {crewRoleDefinition} from './helpers/crew-role-definitions.mjs';
@@ -53,8 +54,8 @@ export class CombatFFG extends Combat {
 
     const createdSlotId = (await this.createEmbeddedDocuments("Combatant", [data]))[0].id;
     const createdSlot = this.combatants.get(createdSlotId);
-    await createdSlot.setFlag("starwarsffg", "fake", true);
-    await createdSlot.setFlag("starwarsffg", "disposition", disposition);
+    await createdSlot.setFlag(SYSTEM_ID, "fake", true);
+    await createdSlot.setFlag(SYSTEM_ID, "disposition", disposition);
     return createdSlotId;
   }
 
@@ -128,7 +129,7 @@ export class CombatFFG extends Combat {
             this.debounceRender();
             await this.addExtraSlot(this.round, disposition, parseInt(initiative));
             this.setupTurns();
-            game.socket.emit("system.starwarsffg", {event: "trackerRender", combatId: this.id});
+            game.socket.emit(SYSTEM_SOCKET, {event: "trackerRender", combatId: this.id});
           }
         }
       },
@@ -208,7 +209,7 @@ export class CombatFFG extends Combat {
         name, label: "SWFFG." + label, glyph: diceSymbols[symbol], unsigned
       }));
       const title = game.i18n.localize("SWFFG.InitiativeRoll");
-      const content = await foundry.applications.handlebars.renderTemplate("systems/starwarsffg/templates/dialogs/ffg-initiative.html", {
+      const content = await foundry.applications.handlebars.renderTemplate(`${SYSTEM_PATH}/templates/dialogs/ffg-initiative.html`, {
         id, dicePools, modifiers, defaultInitiativeFormula,
         participants: participant?.name || game.i18n.format("SWFFG.InitDialog.Group", {count: ids.length})
       });
@@ -303,7 +304,7 @@ export class CombatFFG extends Combat {
    * @returns {undefined|*}
    */
   getSlotClaims(round, slot_id) {
-    const claims = this.getFlag('starwarsffg', 'combatClaims') || undefined;
+    const claims = this.getFlag(SYSTEM_ID, 'combatClaims') || undefined;
     if (!claims) {
       return undefined;
     }
@@ -318,7 +319,7 @@ export class CombatFFG extends Combat {
    * @returns {string|undefined} - an array of
    */
   findSlotClaims(round, combatantId) {
-    const claims = this.getFlag('starwarsffg', 'combatClaims') || undefined;
+    const claims = this.getFlag(SYSTEM_ID, 'combatClaims') || undefined;
     if (!claims) {
       return undefined;
     }
@@ -337,7 +338,7 @@ export class CombatFFG extends Combat {
    * @returns {*|*[]} - a list of combatant IDs (NOT token IDs, NOT actor IDs)
    */
   getClaims(round) {
-    const combatClaims = this.getFlag('starwarsffg', 'combatClaims');
+    const combatClaims = this.getFlag(SYSTEM_ID, 'combatClaims');
     if (combatClaims) {
       return combatClaims[round] || [];
     }
@@ -402,17 +403,17 @@ export class CombatFFG extends Combat {
         slot: slot_id,
         combatantId: combatantId,
       }
-      game.socket.emit("system.starwarsffg", {event: "combat", data: data});
+      game.socket.emit(SYSTEM_SOCKET, {event: "combat", data: data});
       return;
     }
     const claims = {
-      ...this.getFlag('starwarsffg', 'combatClaims')
+      ...this.getFlag(SYSTEM_ID, 'combatClaims')
     };
     if (!claims[round]) {
       claims[round] = {};
     }
     claims[round][slot_id] = combatantId;
-    await this.setFlag('starwarsffg', 'combatClaims', claims);
+    await this.setFlag(SYSTEM_ID, 'combatClaims', claims);
   }
 
   /**
@@ -426,7 +427,7 @@ export class CombatFFG extends Combat {
       // only the GM can un-claim a slot
       return;
     }
-    await this.unsetFlag('starwarsffg', `combatClaims.${round}.${slot_id}`);
+    await this.unsetFlag(SYSTEM_ID, `combatClaims.${round}.${slot_id}`);
   }
 
   /**
@@ -456,7 +457,7 @@ export class CombatFFG extends Combat {
       return;
     }
     await combatant.update({initiative});
-    game.socket.emit("system.starwarsffg", {event: "trackerRender", combatId: this.id});
+    game.socket.emit(SYSTEM_SOCKET, {event: "trackerRender", combatId: this.id});
   }
 
   async removeCombatant(el) {
@@ -531,7 +532,7 @@ function _findActorForInitiative(c) {
   
   if (c.actor.type === "vehicle") {
     
-    const crew = c.actor.getFlag("starwarsffg", "crew");
+    const crew = c.actor.getFlag(SYSTEM_ID, "crew");
     if (crew?.length) {
       const initiativeCrew = crew.find(member => crewRoleDefinition(c.actor,member.role)?.kind === 'pilot');
       if (initiativeCrew) {
@@ -603,13 +604,13 @@ export class CombatTrackerFFG extends foundry.applications.sidebar.tabs.CombatTr
 
   static PARTS = {
     header: {
-      template: "systems/starwarsffg/templates/combat/ffg-combat-tracker-header.html",
+      template: `${SYSTEM_PATH}/templates/combat/ffg-combat-tracker-header.html`,
     },
     tracker: {
-      template: "systems/starwarsffg/templates/combat/ffg-combat-tracker-body.html",
+      template: `${SYSTEM_PATH}/templates/combat/ffg-combat-tracker-body.html`,
     },
     footer: {
-      template: "systems/starwarsffg/templates/combat/ffg-combat-tracker-footer.html",
+      template: `${SYSTEM_PATH}/templates/combat/ffg-combat-tracker-footer.html`,
     },
   };
 
@@ -630,7 +631,7 @@ export class CombatTrackerFFG extends foundry.applications.sidebar.tabs.CombatTr
       if (!actor || game.users.contents.some(user => !user.isGM && actor.testUserPermission(user, 'OWNER'))) continue;
       const talents = (actor.talentList ?? []).filter(talent => {
         const owned = actor.items?.get?.(talent.itemId);
-        return !owned?.flags?.starwarsffg?.characteristicIncrease?.creationTool &&
+        return !owned?.flags?.[SYSTEM_ID]?.characteristicIncrease?.creationTool &&
           !['augmenter un attribut', 'increase a characteristic'].includes(String(talent.name ?? '').trim().toLowerCase());
       });
       const heading = row.querySelector('.token-name h4');
@@ -700,7 +701,7 @@ export class CombatTrackerFFG extends foundry.applications.sidebar.tabs.CombatTr
     return {
       ...data, hasCombat: combat.started, round: combat.round, turnData,
       custom_turns: combat.customTurns, customControl: combat.customTurns[combat.turn]?.owner ?? false,
-      diceTheme: game.settings.get("starwarsffg", "dicetheme")
+      diceTheme: game.settings.get(SYSTEM_ID, "dicetheme")
     };
   }
 
@@ -761,8 +762,8 @@ export class CombatTrackerFFG extends foundry.applications.sidebar.tabs.CombatTr
 
 export default class CombatantFFG extends Combatant {
   get disposition() {
-    if (this.getFlag("starwarsffg", "fake")) {
-      return this.getFlag("starwarsffg", "disposition");
+    if (this.getFlag(SYSTEM_ID, "fake")) {
+      return this.getFlag(SYSTEM_ID, "disposition");
     } else {
       return this?.token ? this.token?.disposition : this?.actor?.prototypeToken?.disposition;
     }
@@ -797,7 +798,7 @@ export default class CombatantFFG extends Combatant {
  */
 export function updateCombatTracker() {
   // Used to force the tracker to re-render based on updated visibility state
-  if (game.combat && game.settings.get("starwarsffg", "useGenericSlots")) {
+  if (game.combat && game.settings.get(SYSTEM_ID, "useGenericSlots")) {
     ui.combat.render(true);
   }
 }

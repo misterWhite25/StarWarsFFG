@@ -1,3 +1,5 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
+import {linkSystemModule} from '../load-system-module.mjs';
 import test from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";
@@ -34,10 +36,10 @@ async function loadSheet(drawConnections = () => {}) {
     context,
     importModuleDynamically: async () => {
       const helper = new vm.SyntheticModule(["annotateTalentMechanisms"], function () { this.setExport("annotateTalentMechanisms", () => {}); }, {context});
-      await helper.link(() => {}); await helper.evaluate(); return helper;
+      await linkSystemModule(helper, () => {}); await helper.evaluate(); return helper;
     },
   });
-  await module.link(specifier => {
+  await linkSystemModule(module, specifier => {
     if (specifier.endsWith("book-tree-presentation.js")) {
       return new vm.SyntheticModule(["installBookTreeConnections"], function () {
         this.setExport("installBookTreeConnections", drawConnections);
@@ -136,7 +138,7 @@ test("existing talent links share the acquired rank budget across trees and unlo
   const direct = {id: 'direct', name: 'Endurci', type: 'talent', system: {ranks: {ranked: true, current: 1}}};
   const owned = {name: 'Endurci', isRanked: true, islearned: false};
   const first = {id: 'first', type: 'specialization', system: {talents: {talent5: owned, talent9: {name: 'Suite', 'links-top-1': true}}},
-    flags: {starwarsffg: {existingTalentSlots: {talent5: direct.id}}}};
+    flags: {[SYSTEM_ID]: {existingTalentSlots: {talent5: direct.id}}}};
   const second = {id: 'second', type: 'specialization', system: {talents: {talent5: owned}}};
   const trees = [first, second];
   assert.equal(namespace.specializationTalentLinkOptions(first, 'talent5', trees, [direct]).length, 1);
@@ -174,7 +176,7 @@ test("only a GM in character edit mode can link and unlink an acquired talent wi
   const updates = [];
   const item = {
     id: 'tree', type: 'specialization', actor: owner,
-    flags: {starwarsffg: {existingTalentSlots: links}},
+    flags: {[SYSTEM_ID]: {existingTalentSlots: links}},
     system: {talents: {talent1: {name: 'Endurci', isRanked: true}}},
     async update(fields) {
       updates.push(Object.entries(fields)[0]);
@@ -199,7 +201,7 @@ test("only a GM in character edit mode can link and unlink an acquired talent wi
   const module = new vm.SourceTextModule(fs.readFileSync(root + 'modules/items/item-sheet-ffg.js', 'utf8'), {context});
   const realAdvancement = new vm.SourceTextModule(fs.readFileSync(root + 'modules/helpers/advancement.js', 'utf8'), {context});
   const specialization = new vm.SourceTextModule(fs.readFileSync(root + 'modules/helpers/specialization-purchases.js', 'utf8'), {context});
-  await module.link(specifier => {
+  await linkSystemModule(module, specifier => {
     if (specifier === '../helpers/specialization-purchases.js') return specialization;
     if (specifier === './advancement.js') return realAdvancement;
     if (specifier === '../helpers/advancement.js') return realAdvancement;
@@ -224,8 +226,8 @@ test("only a GM in character edit mode can link and unlink an acquired talent wi
   await sheet._linkExistingSpecializationTalent('talent1');
   assert.equal(links.talent1, undefined);
   assert.deepEqual(updates, [
-    ['flags.starwarsffg.existingTalentSlots.talent1', 'direct'],
-    ['flags.starwarsffg.existingTalentSlots.-=talent1', null],
+    [`flags.${SYSTEM_ID}.existingTalentSlots.talent1`, 'direct'],
+    [`flags.${SYSTEM_ID}.existingTalentSlots.-=talent1`, null],
   ]);
   assert.deepEqual(owner.system.experience, {available: 0, total: 0});
   assert.equal(talent.system.ranks.current, 1);

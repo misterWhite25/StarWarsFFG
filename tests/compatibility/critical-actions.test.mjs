@@ -1,3 +1,5 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
+import {linkSystemModule} from '../load-system-module.mjs';
 import {linkWithSystemLocalization} from '../load-system-module.mjs';
 import {systemI18n} from '../system-i18n.mjs';
 const frI18n=await systemI18n('fr');
@@ -11,8 +13,8 @@ async function load() {
  foundry:{utils:{deepClone:structuredClone}},fromUuid:async id=>id.startsWith('Actor.')?[...actors.values()].find(a=>a.uuid===id):(actors.has(id)?{uuid:id,actorLink:true,actor:actors.get(id)}:undefined),
  CONST:{CHAT_MESSAGE_STYLES:{ROLL:5}},ChatMessage:{create:async data=>messages.push(data)},Roll:{fromJSON:json=>JSON.parse(json)},ui:{notifications:{warn(){}}}});
  const talent=new vm.SourceTextModule(await readFile(new URL('../../modules/helpers/roll-talents.js',import.meta.url),'utf8'),{context});await linkWithSystemLocalization(talent, context, ()=>{});await talent.evaluate();
- const targetHelper=new vm.SourceTextModule(await readFile(new URL('../../modules/helpers/critical-target.js',import.meta.url),'utf8'),{context});await targetHelper.link(()=>{});await targetHelper.evaluate();
- const picker=new vm.SourceTextModule(await readFile(new URL('../../modules/helpers/token-target-picker.js',import.meta.url),'utf8'),{context});await picker.link(()=>{});await picker.evaluate();
+ const targetHelper=new vm.SourceTextModule(await readFile(new URL('../../modules/helpers/critical-target.js',import.meta.url),'utf8'),{context});await linkSystemModule(targetHelper, ()=>{});await targetHelper.evaluate();
+ const picker=new vm.SourceTextModule(await readFile(new URL('../../modules/helpers/token-target-picker.js',import.meta.url),'utf8'),{context});await linkSystemModule(picker, ()=>{});await picker.evaluate();
  const groups=new vm.SourceTextModule(await readFile(new URL('../../modules/helpers/vehicle-minion-group.mjs',import.meta.url),'utf8'),{context});await linkWithSystemLocalization(groups, context, ()=>{});await groups.evaluate();
  const module=new vm.SourceTextModule(await readFile(new URL('../../modules/helpers/critical-actions.js',import.meta.url),'utf8'),{context});await linkWithSystemLocalization(module, context, specifier=>specifier.includes('vehicle-minion-group')?groups:specifier.includes('token-target-picker')?picker:specifier.includes('critical-target')?targetHelper:talent);await module.evaluate();
  return {api:module.namespace,actors,messages,game:context.game};
@@ -32,17 +34,17 @@ test('critical modifier includes existing injuries, Vicious, talent ranks and ex
 });
 test('table result preserves name, description, range and severity and rejects incomplete custom data',async()=>{
  const {api}=await load();
- const data=api.criticalItemData({name:'Injury',description:'<p>Rule</p>',range:[151,999999],flags:{starwarsffg:{severity:4}}},170,{message:'ChatMessage.m',group:'a:t',kind:'character'});
- assert.equal(data.type,'criticalinjury');assert.equal(data.system.severity,4);assert.equal(data.system.max,999999);assert.equal(data.flags.starwarsffg.criticalOrigin.total,170);
+ const data=api.criticalItemData({name:'Injury',description:'<p>Rule</p>',range:[151,999999],flags:{[SYSTEM_ID]:{severity:4}}},170,{message:'ChatMessage.m',group:'a:t',kind:'character'});
+ assert.equal(data.type,'criticalinjury');assert.equal(data.system.severity,4);assert.equal(data.system.max,999999);assert.equal(data.flags[SYSTEM_ID].criticalOrigin.total,170);
  assert.throws(()=>api.criticalItemData({name:'Bad',range:[1,5]},1,{kind:'character'}));
 });
 test('a saved critical creates one injury, supports safe undo and keeps original roll privacy',async()=>{
  const {api,actors,messages}=await load(),msg=message();let creates=0;
  const items=[];
  const target={uuid:'Actor.target',type:'character',isOwner:true,items:{contents:items,get:id=>items.find(item=>item.id===id)},
- async createEmbeddedDocuments(_type,data){creates++;const item={...structuredClone(data[0]),id:'injury',getFlag(_s,k){return this.flags.starwarsffg[k];},toObject(){return {name:this.name,system:this.system};}};items.push(item);return [item];},
+ async createEmbeddedDocuments(_type,data){creates++;const item={...structuredClone(data[0]),id:'injury',getFlag(_s,k){return this.flags[SYSTEM_ID][k];},toObject(){return {name:this.name,system:this.system};}};items.push(item);return [item];},
  async deleteEmbeddedDocuments(_type,ids){for(const id of ids){items.splice(items.findIndex(item=>item.id===id),1);}}};actors.set('Token.target',target);
- const data=api.criticalItemData({name:'Injury',description:'Rule',range:[1,5],flags:{starwarsffg:{severity:1}}},3,{message:msg.uuid,group:'a:t',kind:'character'});
+ const data=api.criticalItemData({name:'Injury',description:'Rule',range:[1,5],flags:{[SYSTEM_ID]:{severity:1}}},3,{message:msg.uuid,group:'a:t',kind:'character'});
  const saved={status:'rolled',target:'Token.target',targetIdentity:{tokenUuid:'Token.target',actorUuid:target.uuid,linked:true},data,roll:'{"total":3}',summary:'Injury (3)'};
  const applied=await api.applyRolledCritical(msg,['a','t'],saved);assert.equal(creates,1);assert.equal(items.length,1);
  assert.deepEqual(messages[0].whisper,['gm']);assert.equal(messages[0].blind,true);
@@ -87,10 +89,10 @@ test('a minion critical cannot be applied or undone on a replacement token actor
 
 test('a grouped vehicle critical defeats exactly one craft and safe undo restores it',async()=>{
   const {api,actors}=await load(),msg=message();
-  const target={uuid:'Actor.ship',type:'vehicle',isOwner:true,flags:{starwarsffg:{vehicleMinionGroup:{enabled:true,count:3}}},system:{stats:{hullTrauma:{max:6,value:0}}},async update(data){this.system.stats.hullTrauma.value=data['system.stats.hullTrauma.value'];}};
+  const target={uuid:'Actor.ship',type:'vehicle',isOwner:true,flags:{[SYSTEM_ID]:{vehicleMinionGroup:{enabled:true,count:3}}},system:{stats:{hullTrauma:{max:6,value:0}}},async update(data){this.system.stats.hullTrauma.value=data['system.stats.hullTrauma.value'];}};
   actors.set('Token.ship',target);
   const saved={status:'rolled',target:'Token.ship',targetIdentity:{tokenUuid:'Token.ship',actorUuid:target.uuid,linked:true},minion:true,vehicleGroup:{count:3,hullPerVehicle:6},change:{actor:target.uuid,path:'system.stats.hullTrauma.value',before:0,after:7}};
   await api.applyRolledCritical(msg,['a','t'],saved);assert.equal(target.system.stats.hullTrauma.value,7);
-  target.flags.starwarsffg.vehicleMinionGroup.count=4;await assert.rejects(api.undoCritical(msg,msg.flags.entries[0]));
-  target.flags.starwarsffg.vehicleMinionGroup.count=3;await api.undoCritical(msg,msg.flags.entries[0]);assert.equal(target.system.stats.hullTrauma.value,0);
+  target.flags[SYSTEM_ID].vehicleMinionGroup.count=4;await assert.rejects(api.undoCritical(msg,msg.flags.entries[0]));
+  target.flags[SYSTEM_ID].vehicleMinionGroup.count=3;await api.undoCritical(msg,msg.flags.entries[0]);assert.equal(target.system.stats.hullTrauma.value,0);
 });

@@ -1,6 +1,7 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {cleanPool,requestData,recipientFor,canAnswerRequest,text} from './roll-request-model.mjs';
 import {rollContext} from './roll-context.mjs';
-const scope='starwarsffg';
+const scope=SYSTEM_ID;
 const requestWindows=new Map(),requestWrites=new Map();
 const tr=(key,data)=>data?game.i18n.format('SWFFG.UI.RollRequests.'+key,data):game.i18n.localize('SWFFG.UI.RollRequests.'+key);
 const gmIds=()=>game.users.filter(user=>user.active&&user.isGM).map(user=>user.id);
@@ -25,7 +26,7 @@ function updateRequest(message,userId,patch){
  const next=previous.catch(()=>{}).then(async()=>{
   if(game.users.activeGM?.id!==game.user.id)return;
   const data=requestData(message);if(!data||data.cancelled||data.states?.[userId]?.status==='rolled')return;
-  await message.update({['flags.starwarsffg.rollRequest.states.'+userId]:patch});
+  await message.update({[`flags.${SYSTEM_ID}.rollRequest.states.`+userId]:patch});
  });
  requestWrites.set(message.id,next);
  return next.finally(()=>{if(requestWrites.get(message.id)===next)requestWrites.delete(message.id);});
@@ -158,7 +159,7 @@ function renderRequest(message,element){
   button.hidden=data.cancelled || data.recipients.every(row=>data.states?.[row.userId]?.status==='rolled');
   button.addEventListener('click',async()=>{
    button.disabled=true;
-   try { await message.update({'flags.starwarsffg.rollRequest.cancelled':true}); }
+   try { await message.update({[`flags.${SYSTEM_ID}.rollRequest.cancelled`]:true}); }
    catch(error){ button.disabled=false; ui.notifications.warn(error.message); }
   });
   return;

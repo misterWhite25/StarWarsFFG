@@ -1,5 +1,6 @@
+import { SYSTEM_ID as scope } from "../system-id.mjs";
 import {localizedSystemError} from "./system-localization.mjs";
-const scope='starwarsffg',flag='vehicleMinionGroup';
+const flag='vehicleMinionGroup';
 export const DEFAULT_VEHICLE_GROUP_SKILLS=['Piloting: Space','Piloting: Planetary','Gunnery'];
 const normalize=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z]/g,'');
 const finite=value=>Number.isFinite(Number(value))?Number(value):0;

@@ -1,10 +1,11 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {vehicleDamageResource} from './vehicle-minion-group.mjs';
 import { chooseTokenTarget, preferredTokenTarget as preferredDamageTarget, watchTokenTarget as watchDamageTarget } from './token-target-picker.js';
 export { preferredDamageTarget, watchDamageTarget };
 import { damageModeFromSnapshot, weaponQualityName, combatModeForRoll } from "./weapon-selection.js";
 import { tonioRulesEnabled, weaponSuccessDamage } from "./custom-rules.js";
 // Post-roll helpers. Only message authors/GMs spend results; damage respects Actor ownership.
-const scope = 'starwarsffg';
+const scope = SYSTEM_ID;
 const key = 'combatActions';
 const activeQualities = [
   {names:['auto-fire','auto fire','autofire','automatique','tir automatique'],cost:2,note:"SWFFG.UI.Combat.Spending.RequiresIncreasedDifficultyBeforeRollingEachActivationAddsA"},
@@ -62,7 +63,7 @@ export function weaponBaseDamage(item) {
 // Point Blank is already included in the saved first-hit weapon snapshot.
 // Any later hit, on any target, uses the original damage. Undo releases the first hit.
 export function weaponHitDamage(item, entries = []) {
-  const bonus = num(item?.flags?.starwarsffg?.rollTalentWeapon?.damageBonus);
+  const bonus = num(item?.flags?.[SYSTEM_ID]?.rollTalentWeapon?.damageBonus);
   const spent = entries.some(entry => entry.kind === 'damage' && !entry.undone);
   return weaponBaseDamage(item) - (spent ? bonus : 0)+(spent?0:entries.filter(e=>e.kind==='destiny-talent'&&!e.undone).reduce((n,e)=>n+num(e.damageBonus),0));
 }
@@ -76,8 +77,8 @@ export function weaponEffects(item, successful, autoFire = false) {
     if(!rule || (rule.names[0]==='auto-fire' && !autoFire)) return [];
     const blast=rule.names[0]==='blast',guided=rule.names[0]==='guided';
     if((guided&&successful)||(!successful&&!blast&&!guided)) return [];
-    const rig=item?.flags?.starwarsffg?.juryRiggedApplied;const reduction=rig?.effect==='quality'&&normalized(quality.name).replace(/[^a-z]/g,'')===rig.quality?1:0;
-    return [{...quality,id:`quality-${index}`,cost:Math.max(1,(blast&&!successful?3:rule.cost)-reduction-(blast&&item?.flags?.starwarsffg?.masterGrenadier?1:0)),preselected:rule.names[0]==='auto-fire',note:rule.note,variable:rule.names[0]==='knockdown'}];
+    const rig=item?.flags?.[SYSTEM_ID]?.juryRiggedApplied;const reduction=rig?.effect==='quality'&&normalized(quality.name).replace(/[^a-z]/g,'')===rig.quality?1:0;
+    return [{...quality,id:`quality-${index}`,cost:Math.max(1,(blast&&!successful?3:rule.cost)-reduction-(blast&&item?.flags?.[SYSTEM_ID]?.masterGrenadier?1:0)),preselected:rule.names[0]==='auto-fire',note:rule.note,variable:rule.names[0]==='knockdown'}];
   });
 }
 function qualityRank(item, names) {
@@ -345,7 +346,7 @@ export function smoothTalkerForMessage(actor,message,kind='smoothTalker'){
  for(const item of Array.from(actor?.items?.contents??actor?.items??[])){
   if(item.system?.active===false)continue;
   const nodes=item.type==='talent'?[['_self',{...item.system,name:item.name,islearned:true,isRanked:item.system?.ranks?.ranked,rank:item.system?.ranks?.current}]]:item.type==='specialization'?Object.entries(item.system?.talents??{}):[];
-  for(const [slot,node] of nodes)if(node.islearned===true&&(kind==='knowledgeSpecialization'?['knowledgespecialization','connaissancesspecialisees']:['smoothtalker','beauparleur']).includes(normalize(node.name))){rank+=node.isRanked?Math.max(0,Number(node.rank??1)||0):1;for(const k of item.flags?.starwarsffg?.reviewedTalentChoices?.[slot]?.skills??[])skills.add(k);}
+  for(const [slot,node] of nodes)if(node.islearned===true&&(kind==='knowledgeSpecialization'?['knowledgespecialization','connaissancesspecialisees']:['smoothtalker','beauparleur']).includes(normalize(node.name))){rank+=node.isRanked?Math.max(0,Number(node.rank??1)||0):1;for(const k of item.flags?.[SYSTEM_ID]?.reviewedTalentChoices?.[slot]?.skills??[])skills.add(k);}
  }
  const localize=value=>game.i18n.localize(String(value??''));
  const rolled=new Set([normalize(skill),normalize(localize(skill))]);
@@ -443,10 +444,10 @@ async function damageDialog(message) {
 async function markUndone(message,id) {const current=state(message);const entry=current.entries.find(e=>e.id===id);if(entry) entry.undone=true;await message.setFlag(scope,key,current);}
 async function undo(message,id) {
   const entry=state(message).entries.find(e=>e.id===id);if(!entry||entry.undone) return;
-  if(entry.effect==='encounter-recovery'){const target=await fromUuid(entry.change.actor);if(!target?.isOwner||num(target.system.stats.strain.value)!==entry.change.after||target.getFlag(scope,'lastRecoveredEncounter')!==entry.encounter)throw Error(game.i18n.localize("SWFFG.UI.Combat.Talents.RecoveryChanged"));await target.update({[entry.change.path]:entry.change.before,'flags.starwarsffg.lastRecoveredEncounter':entry.previous});await markUndone(message,id);return;}
-  if(entry.effect==='rhetoric'){for(const change of entry.changes){const target=await fromUuid(change.actor);if(!target?.isOwner||num(foundry.utils.getProperty(target,change.path))!==change.after)throw Error(game.i18n.localize("SWFFG.UI.Combat.Talents.RecipientChangedUndoBlocked"));}for(const change of entry.changes){const target=await fromUuid(change.actor);await target.update({[change.path]:change.before,'flags.starwarsffg.timedTalentModifiers':(target.getFlag(scope,'timedTalentModifiers')??[]).filter(e=>e.id!==entry.id)});}await markUndone(message,id);return;}
-  if(entry.effect==='full-throttle'){const vehicle=await fromUuid(entry.vehicle);if(!vehicle?.isOwner||vehicle.getFlag(scope,'fullThrottle')?.source!==message.uuid)throw Error(game.i18n.localize("SWFFG.UI.Combat.Talents.VehicleEffectChanged"));await vehicle.update({'flags.starwarsffg.fullThrottle':entry.previous??null});await markUndone(message,id);return;}
-  if(entry.effect==='stim-application'){const target=await fromUuid(entry.change.actor);if(!target?.isOwner||num(foundry.utils.getProperty(target,entry.change.path))!==entry.change.after)throw Error(game.i18n.localize("SWFFG.UI.Combat.Talents.RecipientChangedConsultGM"));await target.update({[entry.change.path]:entry.change.before,'flags.starwarsffg.stimBonuses':(target.getFlag(scope,'stimBonuses')??[]).filter(b=>!entry.stimBonusIds.includes(b.id))});await markUndone(message,id);return;}
+  if(entry.effect==='encounter-recovery'){const target=await fromUuid(entry.change.actor);if(!target?.isOwner||num(target.system.stats.strain.value)!==entry.change.after||target.getFlag(scope,'lastRecoveredEncounter')!==entry.encounter)throw Error(game.i18n.localize("SWFFG.UI.Combat.Talents.RecoveryChanged"));await target.update({[entry.change.path]:entry.change.before,[`flags.${SYSTEM_ID}.lastRecoveredEncounter`]:entry.previous});await markUndone(message,id);return;}
+  if(entry.effect==='rhetoric'){for(const change of entry.changes){const target=await fromUuid(change.actor);if(!target?.isOwner||num(foundry.utils.getProperty(target,change.path))!==change.after)throw Error(game.i18n.localize("SWFFG.UI.Combat.Talents.RecipientChangedUndoBlocked"));}for(const change of entry.changes){const target=await fromUuid(change.actor);await target.update({[change.path]:change.before,[`flags.${SYSTEM_ID}.timedTalentModifiers`]:(target.getFlag(scope,'timedTalentModifiers')??[]).filter(e=>e.id!==entry.id)});}await markUndone(message,id);return;}
+  if(entry.effect==='full-throttle'){const vehicle=await fromUuid(entry.vehicle);if(!vehicle?.isOwner||vehicle.getFlag(scope,'fullThrottle')?.source!==message.uuid)throw Error(game.i18n.localize("SWFFG.UI.Combat.Talents.VehicleEffectChanged"));await vehicle.update({[`flags.${SYSTEM_ID}.fullThrottle`]:entry.previous??null});await markUndone(message,id);return;}
+  if(entry.effect==='stim-application'){const target=await fromUuid(entry.change.actor);if(!target?.isOwner||num(foundry.utils.getProperty(target,entry.change.path))!==entry.change.after)throw Error(game.i18n.localize("SWFFG.UI.Combat.Talents.RecipientChangedConsultGM"));await target.update({[entry.change.path]:entry.change.before,[`flags.${SYSTEM_ID}.stimBonuses`]:(target.getFlag(scope,'stimBonuses')??[]).filter(b=>!entry.stimBonusIds.includes(b.id))});await markUndone(message,id);return;}
   if(entry.kind==='destiny-talent'){if(state(message).entries.some(e=>e.kind==='damage'&&!e.undone))throw Error(game.i18n.localize("SWFFG.UI.Combat.Talents.UndoDamageFirst"));const {refundTalentDestiny}=await import('./reviewed-destiny.js');await refundTalentDestiny(entry.destiny);await markUndone(message,id);return;}
   if(entry.kind==='astrogation'){const {undoAstrogationEntry}=await import('./astrogation-spending.js');return undoAstrogationEntry(message,entry);}
   if(entry.effect==='critical') {
@@ -568,15 +569,15 @@ export async function rerollWithTalent(message,id){
   const option=talentRerollOptions(actor,message).find(r=>r.id===id),old=message.rolls?.find(r=>r.hasFFG);
   if(!option||!old)throw Error(game.i18n.localize("SWFFG.UI.Combat.Talents.RerollUnavailable"));
   const additions={};for(const a of old.addedResults??[]){if(a.talentGenerated)continue;const field=String(a.type??'').toLowerCase();if(['success','failure','advantage','threat','triumph','despair','light','dark'].includes(field))additions[field]=(additions[field]??0)+Number(a.value)*(a.negative?-1:1);}
-  await actor.update({['flags.starwarsffg.talentSessionUsage.'+id]:true});used=true;
+  await actor.update({[`flags.${SYSTEM_ID}.talentSessionUsage.`+id]:true});used=true;
   if(old.forceTalentMode)additions._forceTalent=foundry.utils.deepClone(old.forceTalentMode);
-  const flags=foundry.utils.deepClone(message.flags?.starwarsffg??{});delete flags.combatActions;delete flags.usedAid;
+  const flags=foundry.utils.deepClone(message.flags?.[SYSTEM_ID]??{});delete flags.combatActions;delete flags.usedAid;
   flags.talentReroll={id,source:message.uuid};
   const roll=new game.ffg.RollFFG(old.formula,foundry.utils.deepClone(old.data),additions,old.flavor);
-  const messageData=await roll.toMessage({speaker:message.speaker,flavor:game.i18n.format("SWFFG.UI.Combat.Talents.TalentRerollFlavor",{flavor:message.flavor??''}),flags:{starwarsffg:flags}},{create:false});messageData.whisper=Array.from(message.whisper??[]);messageData.blind=Boolean(message.blind);replacement=await ChatMessage.create(messageData);
+  const messageData=await roll.toMessage({speaker:message.speaker,flavor:game.i18n.format("SWFFG.UI.Combat.Talents.TalentRerollFlavor",{flavor:message.flavor??''}),flags:{[SYSTEM_ID]:flags}},{create:false});messageData.whisper=Array.from(message.whisper??[]);messageData.blind=Boolean(message.blind);replacement=await ChatMessage.create(messageData);
   await message.setFlag(scope,'talentReplacement',replacement.uuid);
   return replacement;
- }catch(error){if(used&&!replacement)await actor.update({['flags.starwarsffg.talentSessionUsage.'+id]:false});throw error;}
+ }catch(error){if(used&&!replacement)await actor.update({[`flags.${SYSTEM_ID}.talentSessionUsage.`+id]:false});throw error;}
  finally{rerollLocks.delete(actor.uuid);}
 }
 
@@ -642,8 +643,8 @@ export async function applyStimulus(message,target,choices,contactConfirmed){
  if(!stat)throw Error(game.i18n.localize("SWFFG.UI.Combat.Talents.RecipientStrainNeedsGM"));
  const id=foundry.utils.randomID(),cost=improved?1:4,bonuses=choices.map(k=>({id:id+':'+k,source:message.uuid,encounterId:combat.id,characteristic:k}));
  const entry={id,kind:'effect',effect:'stim-application',label:game.i18n.format("SWFFG.UI.Combat.Talents.StimReceipt",{traits:choices.map(k=>game.i18n.localize('SWFFG.Characteristic'+k)).join(', ')}),note:target.name,stimBonusIds:bonuses.map(b=>b.id),change:{actor:target.uuid,path:stat.path,before:num(stat.value),after:num(stat.value)+cost},...(choices.length>1?{currency:'triumph',cost:choices.length-1}:{} )};
- await target.update({[stat.path]:entry.change.after,'flags.starwarsffg.stimBonuses':[...old,...bonuses]});
- try{current.entries.push(entry);await message.setFlag(scope,key,current);}catch(error){await target.update({[stat.path]:entry.change.before,'flags.starwarsffg.stimBonuses':old});throw error;}
+ await target.update({[stat.path]:entry.change.after,[`flags.${SYSTEM_ID}.stimBonuses`]:[...old,...bonuses]});
+ try{current.entries.push(entry);await message.setFlag(scope,key,current);}catch(error){await target.update({[stat.path]:entry.change.before,[`flags.${SYSTEM_ID}.stimBonuses`]:old});throw error;}
  return entry;
 }
 async function stimulusDialog(message){
@@ -679,8 +680,8 @@ export async function applyFullThrottle(message,vehicle,pilotingConfirmed){
  const current=state(message);if(current.entries.some(e=>e.effect==='full-throttle'&&!e.undone))throw Error(game.i18n.localize("SWFFG.UI.Combat.Talents.FullThrottleAlreadyApplied"));
  const previous=vehicle.getFlag(scope,'fullThrottle')??null;if(previous&&!previous.expired&&previous.combatId===combat.id&&(combat.round<previous.expiresRound||combat.round===previous.expiresRound&&combat.turn<previous.expiresTurn))throw Error(game.i18n.localize("SWFFG.UI.Combat.Talents.FullThrottleAlreadyActive"));
  const bonus=reviewedRank(actor,['fullthrottlesupreme','pleinsgazultime'])>0?2:1,effect={source:message.uuid,actor:actor.uuid,combatId:combat.id,bonus,expiresRound:combat.round+duration,expiresTurn:combat.turn};
- await vehicle.update({'flags.starwarsffg.fullThrottle':effect});
- try{current.entries.push({id:foundry.utils.randomID(),kind:'effect',effect:'full-throttle',vehicle:vehicle.uuid,previous,label:game.i18n.format("SWFFG.UI.Combat.Talents.FullThrottleReceipt",{bonus,rounds:duration}),note:game.i18n.format("SWFFG.UI.Combat.Talents.FullThrottleNote",{vehicle:vehicle.name})});await message.setFlag(scope,key,current);}catch(error){if(vehicle.getFlag(scope,'fullThrottle')?.source===message.uuid)await vehicle.update({'flags.starwarsffg.fullThrottle':previous});throw error;}return effect;
+ await vehicle.update({[`flags.${SYSTEM_ID}.fullThrottle`]:effect});
+ try{current.entries.push({id:foundry.utils.randomID(),kind:'effect',effect:'full-throttle',vehicle:vehicle.uuid,previous,label:game.i18n.format("SWFFG.UI.Combat.Talents.FullThrottleReceipt",{bonus,rounds:duration}),note:game.i18n.format("SWFFG.UI.Combat.Talents.FullThrottleNote",{vehicle:vehicle.name})});await message.setFlag(scope,key,current);}catch(error){if(vehicle.getFlag(scope,'fullThrottle')?.source===message.uuid)await vehicle.update({[`flags.${SYSTEM_ID}.fullThrottle`]:previous});throw error;}return effect;
 }
 async function fullThrottleDialog(message){
  const vehicles=Array.from(game.actors?.contents??[]).filter(a=>a.type==='vehicle'&&a.isOwner);if(!vehicles.length)throw Error(game.i18n.localize("SWFFG.UI.Combat.Talents.NoVehicle"));
@@ -700,9 +701,9 @@ export async function applyRhetoric(message,allocations,rangeConfirmed){
  for(const allocation of allocations){const target=allocation.actor;if(!target?.isOwner||!present.has(target.uuid)||inspiring&&target.uuid===actor.uuid)throw Error(game.i18n.localize("SWFFG.UI.Combat.Talents.RhetoricTargetRequired"));const strain=target.system.stats?.strain;const account=Number(strain?.max)>0?{path:'system.stats.strain.value',stat:strain}:!inspiring&&target.type==='rival'?{path:'system.stats.wounds.value',stat:target.system.stats.wounds}:null;if(!account)throw Error(game.i18n.localize("SWFFG.UI.Combat.Talents.TargetStrainNeedsGM"));const before=Number(account.stat.value);if(!Number.isFinite(before)||inspiring&&before<=0)throw Error(game.i18n.localize("SWFFG.UI.Combat.Talents.NoTargetStrain"));const after=inspiring?Math.max(0,before-1-allocation.extra):before+1+allocation.extra;changes.push({actor:target.uuid,path:account.path,before,after,target,modifiers:target.getFlag(scope,'timedTalentModifiers')??[]});}
  const receipt = changes.map(({actor, path, before, after}) => ({actor, path, before, after}));
  const applied=[];
- try{for(const change of changes){const update={[change.path]:change.after};if(improved){const kind=inspiring?'boost':'setback',family=inspiring?'inspiring-rhetoric':'scathing-tirade';update['flags.starwarsffg.timedTalentModifiers']=[...change.modifiers,{id,kind,family,source:message.uuid,combatId:combat.id,expiresRound:combat.round+duration,expiresTurn:combat.turn}];}await change.target.update(update);applied.push(change);}
+ try{for(const change of changes){const update={[change.path]:change.after};if(improved){const kind=inspiring?'boost':'setback',family=inspiring?'inspiring-rhetoric':'scathing-tirade';update[`flags.${SYSTEM_ID}.timedTalentModifiers`]=[...change.modifiers,{id,kind,family,source:message.uuid,combatId:combat.id,expiresRound:combat.round+duration,expiresTurn:combat.turn}];}await change.target.update(update);applied.push(change);}
  current.entries.push({id,kind:'effect',effect:'rhetoric',label:game.i18n.format("SWFFG.UI.Combat.Talents.RhetoricReceipt",{talent:inspiring?game.i18n.localize("SWFFG.UI.Combat.Talents.InspiringRhetoric"):game.i18n.localize("SWFFG.UI.Combat.Talents.ScathingTirade"),targets:changes.length,advantages:extra}),changes:receipt,...(extra?{currency:'advantage',cost:extra}:{})});await message.setFlag(scope,key,current);
- }catch(error){for(const change of applied)if(num(foundry.utils.getProperty(change.target,change.path))===change.after)await change.target.update({[change.path]:change.before,'flags.starwarsffg.timedTalentModifiers':change.modifiers});throw error;}return receipt;
+ }catch(error){for(const change of applied)if(num(foundry.utils.getProperty(change.target,change.path))===change.after)await change.target.update({[change.path]:change.before,[`flags.${SYSTEM_ID}.timedTalentModifiers`]:change.modifiers});throw error;}return receipt;
 }
 async function rhetoricDialog(message){
  const candidates=Array.from(new Map((canvas.tokens?.placeables??[]).filter(t=>t.actor?.isOwner&&(game.user.isGM||t.visible&&!t.document.hidden)).map(t=>[t.actor.uuid,t.actor])).values());
@@ -720,8 +721,8 @@ export async function recoverEncounterStrain(message,confirmed){
  try{if(actor.getFlag(scope,'lastRecoveredEncounter')===encounter)throw Error(game.i18n.localize("SWFFG.UI.Combat.Talents.RecoveryAlreadyDone"));
  const rapid=reviewedRank(actor,['rapidrecovery','recuperationrapide']),balance=message.getFlag(scope,'rollTalents')?.some(t=>t.id==='balance'),rolled=result(message),light=balance?Math.max(0,Math.floor(num(rolled?.light))):0,successes=Math.max(0,Math.floor(num(rolled?.success))),before=num(actor.system.stats?.strain?.value),amount=successes+rapid+light,after=Math.max(0,before-amount);
  if(!(Number(actor.system.stats?.strain?.max)>0))throw Error(game.i18n.localize("SWFFG.UI.Combat.Talents.NoPersonalStrain"));
- const previous=actor.getFlag(scope,'lastRecoveredEncounter')??null;await actor.update({'system.stats.strain.value':after,'flags.starwarsffg.lastRecoveredEncounter':encounter});
- try{const current=state(message);current.entries.push({id:foundry.utils.randomID(),kind:'effect',effect:'encounter-recovery',label:game.i18n.format("SWFFG.UI.Combat.Talents.RecoveryReceipt",{successes,rapid,light,recovered:before-after,after}),change:{actor:actor.uuid,path:'system.stats.strain.value',before,after},encounter,previous});await message.setFlag(scope,key,current);}catch(error){if(actor.system.stats.strain.value===after)await actor.update({'system.stats.strain.value':before,'flags.starwarsffg.lastRecoveredEncounter':previous});throw error;}
+ const previous=actor.getFlag(scope,'lastRecoveredEncounter')??null;await actor.update({'system.stats.strain.value':after,[`flags.${SYSTEM_ID}.lastRecoveredEncounter`]:encounter});
+ try{const current=state(message);current.entries.push({id:foundry.utils.randomID(),kind:'effect',effect:'encounter-recovery',label:game.i18n.format("SWFFG.UI.Combat.Talents.RecoveryReceipt",{successes,rapid,light,recovered:before-after,after}),change:{actor:actor.uuid,path:'system.stats.strain.value',before,after},encounter,previous});await message.setFlag(scope,key,current);}catch(error){if(actor.system.stats.strain.value===after)await actor.update({'system.stats.strain.value':before,[`flags.${SYSTEM_ID}.lastRecoveredEncounter`]:previous});throw error;}
  return {successes,rapid,light,recovered:before-after,after};
  }finally{encounterRecoveryLocks.delete(actor.uuid);}
 }
@@ -740,4 +741,4 @@ async function halvedTaskDialog(message){
  return foundry.applications.api.DialogV2.prompt({window:{title:game.i18n.localize("SWFFG.UI.Combat.Talents.TaskDuration")},classes:['starwarsffg','themed'],rejectClose:false,content:`<label>${game.i18n.localize("SWFFG.UI.Combat.Talents.NormalMinutes")}<input name="minutes" type="number" min="0.01" step="any"></label><p style="text-align:justify">${game.i18n.localize("SWFFG.UI.Combat.Talents.HalfTimeHint")}</p>`,ok:{label:game.i18n.localize("SWFFG.UI.Combat.Talents.Calculate"),callback:async(_e,_b,app)=>{const base=Number(field(app.element,'minutes')),after=halvedTaskDuration(base),current=state(message);if(current.entries.some(e=>e.effect==='halved-task-duration'&&!e.undone))throw Error(game.i18n.localize("SWFFG.UI.Combat.Talents.TaskAlreadyCalculated"));current.entries.push({id:foundry.utils.randomID(),kind:'effect',effect:'halved-task-duration',label:talents.map(t=>t.name??t.id).join(', ')+' : '+base+' min → '+after+' min',note:game.i18n.localize("SWFFG.UI.Combat.Talents.TaskTimeOnlyHint")});await message.setFlag(scope,key,current);return after;}}});
 }
 
-export function pressurePointApplies(item,target){return Boolean(target?.type!=='vehicle'&&typeof target?.uuid==='string'&&item?.flags?.starwarsffg?.brawlAttack?.unarmed&&item.flags.starwarsffg.pressurePointTarget===target.uuid);}
+export function pressurePointApplies(item,target){return Boolean(target?.type!=='vehicle'&&typeof target?.uuid==='string'&&item?.flags?.[SYSTEM_ID]?.brawlAttack?.unarmed&&item.flags[SYSTEM_ID].pressurePointTarget===target.uuid);}

@@ -1,15 +1,15 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
 import {loadActorModule, loadSystemModule} from '../load-system-module.mjs';
 import {systemI18n} from '../system-i18n.mjs';
 import vm from 'node:vm';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
-const source = await readFile(new URL('../../modules/helpers/automatic-stats.js', import.meta.url),'utf8');
-const {calculateStats, default:AutomaticStats} = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+
+import AutomaticStats, {calculateStats} from '../../modules/helpers/automatic-stats.js';
 function fixture() {
  const species={documentName:'Item',type:'species',name:'Humain',system:{attributes:{Wounds:{value:10},Strain:{value:10}}}};
  const armour={documentName:'Item',type:'armour',name:'Armure',system:{soak:{adjusted:3},defence:{adjusted:1},equippable:{equipped:true}}};
- const a={type:'character',flags:{starwarsffg:{automaticStats:{enabled:true,creationBrawn:3,creationWillpower:2}}},
+ const a={type:'character',flags:{[SYSTEM_ID]:{automaticStats:{enabled:true,creationBrawn:3,creationWillpower:2}}},
  system:{characteristics:{Brawn:{value:4}},stats:{wounds:{max:99,value:6},strain:{max:99,value:2},soak:{value:99},defence:{melee:99,ranged:99},encumbrance:{max:99,value:11}}},
  items:[species,armour],effects:[],allApplicableEffects(){return this.effects;}};
  return {a,species,armour};
@@ -27,19 +27,19 @@ test('starting scores use the species, purchased ranks and creation grants witho
   const {a, species} = fixture();
   species.id = 'human';
   Object.assign(species.system.attributes, {Brawn: {value: 2}, Willpower: {value: 2}});
-  a.flags.starwarsffg = {};
+  a.flags[SYSTEM_ID] = {};
   a._source = {system: {characteristics: {Brawn: {value: 1}, Willpower: {value: 0}}}};
   a.effects = ['creation', 'progression'].map(phase => ({
     active: true, name: 'attrCharacteristicIncrease',
-    parent: {flags: {starwarsffg: {characteristicIncrease: {phase, characteristic: 'Willpower'}}}},
+    parent: {flags: {[SYSTEM_ID]: {characteristicIncrease: {phase, characteristic: 'Willpower'}}}},
   }));
   const initial = startingScores(a, species);
   assert.equal(initial.Brawn.value, 3);
   assert.equal(initial.Willpower.value, 3);
   assert.equal(initial.Willpower.source, 'Estimated');
-  assert.equal(a.flags.starwarsffg.automaticStats, undefined);
+  assert.equal(a.flags[SYSTEM_ID].automaticStats, undefined);
 
-  a.flags.starwarsffg.automaticStats = {speciesId: species.id, creationBrawn: 2};
+  a.flags[SYSTEM_ID].automaticStats = {speciesId: species.id, creationBrawn: 2};
   assert.equal(startingScores(a, species).Brawn.value, 2);
   assert.equal(startingScores(a, species).Brawn.source, 'Saved');
   assert.equal(startingScores(a, species).Willpower.value, 3);
@@ -57,7 +57,7 @@ test('sheet corner scores share estimates and only persist the edited creation v
   species.id = 'human';
   Object.assign(species.system.attributes, {Brawn: {value: 2}, Willpower: {value: 2}});
   a._source = {system: {characteristics: {Brawn: {value: 1}, Willpower: {value: 0}}}};
-  a.flags.starwarsffg = {};
+  a.flags[SYSTEM_ID] = {};
   a.isOwner = true;
   const sheet = {actor: a, isEditable: true, _manualEditMode: false};
   const fields = startingScoreFields(sheet);
@@ -70,8 +70,8 @@ test('sheet corner scores share estimates and only persist the edited creation v
   sheet._manualEditMode = true;
   assert.equal(startingScoreFields(sheet).Brawn.editable, true);
   assert.deepEqual({...startingScoreUpdate(sheet, 'Brawn', 2, 'human')}, {
-    'flags.starwarsffg.automaticStats.creationBrawn': 2,
-    'flags.starwarsffg.automaticStats.speciesId': 'human',
+    [`flags.${SYSTEM_ID}.automaticStats.creationBrawn`]: 2,
+    [`flags.${SYSTEM_ID}.automaticStats.speciesId`]: 'human',
   });
   for (const invalid of [0, 6, 2.5, NaN]) assert.equal(startingScoreUpdate(sheet, 'Brawn', invalid, 'human'), null);
   assert.equal(startingScoreUpdate(sheet, 'Agility', 3, 'human'), null);
@@ -83,7 +83,7 @@ test('sheet corner scores share estimates and only persist the edited creation v
   assert.equal(startingScores(a, null).Brawn.value, null);
   assert.equal(startingScoreFields(sheet).Willpower.value, null);
   assert.deepEqual({...startingScoreUpdate(sheet, 'Willpower', 3, '')}, {
-    'flags.starwarsffg.automaticStats.creationWillpower': 3,
+    [`flags.${SYSTEM_ID}.automaticStats.creationWillpower`]: 3,
   });
 });
 
@@ -94,7 +94,7 @@ test('manual XP purchases must be active, not refunded, and not later than wizar
   a._source = {system: {characteristics: {Brawn: {value: 0}, Willpower: {value: 0}}}};
   const xpLog = ['paid', 'disabled', 'refunded', 'missing'].map(id => ({id, action: 'purchased'}));
   xpLog[2].id = undefined;
-  a.flags.starwarsffg = {xpLog};
+  a.flags[SYSTEM_ID] = {xpLog};
   a.effects = ['paid', 'disabled', 'refunded', 'unknown'].map(id => ({
     name: 'purchased-' + id, active: id !== 'disabled',
     system: {changes: [{key: 'system.characteristics.Brawn.value', type: 'add', value: 1}]},
@@ -127,7 +127,7 @@ test('manual recalculation writes only selected verified bases, never worn or te
   const {a, species} = fixture();
   species.id = 'human';
   Object.assign(species.system.attributes, {Brawn: {value: 2}, Willpower: {value: 2}});
-  a.flags.starwarsffg.automaticStats = {creationBrawn: 3, creationWillpower: 2, speciesId: species.id};
+  a.flags[SYSTEM_ID].automaticStats = {creationBrawn: 3, creationWillpower: 2, speciesId: species.id};
   a._source = {system: {characteristics: {Brawn: {value: 1}}}};
   a.clone = changes => {
     assert.equal(changes['system.stats.wounds.max'], 1);
@@ -158,7 +158,7 @@ test('creation increases already included in starting scores do not raise thresh
   const {a} = fixture();
   a.effects = [['Brawn', 'wounds'], ['Willpower', 'strain']].map(([characteristic, stat]) => ({
     active: true, name: 'attrCharacteristicIncrease',
-    parent: {documentName: 'Item', type: 'talent', flags: {starwarsffg: {characteristicIncrease: {phase: 'creation', characteristic}}}},
+    parent: {documentName: 'Item', type: 'talent', flags: {[SYSTEM_ID]: {characteristicIncrease: {phase: 'creation', characteristic}}}},
     system: {changes: [{key: 'system.stats.' + stat + '.max', value: 1, type: 'add'}]},
   }));
   const result = totals(calculateStats(a));
@@ -174,14 +174,14 @@ test('does not double species/armour effects and reacts to unequipping',()=>{
 });
 test('effects and adjustments apply once and defense is capped',()=>{
  const {a}=fixture();a.effects=[{active:true,name:'Talent',system:{changes:[{key:'system.stats.wounds.max',value:2,type:'add'},{key:'system.stats.defence.melee',value:6,type:'add'}]}}];
- a.flags.starwarsffg.automaticStats.adjustments={wounds:1};
+ a.flags[SYSTEM_ID].automaticStats.adjustments={wounds:1};
  assert.equal(totals(calculateStats(a)).wounds,16);assert.equal(totals(calculateStats(a)).melee,4);
  a.effects[0].active=false;assert.equal(totals(calculateStats(a)).wounds,14);
 });
 test('incomplete histories and unsupported effects block activation instead of guessing',()=>{
- const {a}=fixture();delete a.flags.starwarsffg.automaticStats.creationBrawn;
+ const {a}=fixture();delete a.flags[SYSTEM_ID].automaticStats.creationBrawn;
  assert.ok(calculateStats(a).errors.length);AutomaticStats.apply(a);assert.equal(a.system.stats.wounds.max,99);
- a.flags.starwarsffg.automaticStats.creationBrawn=3;a.effects=[{active:true,name:'Formula',system:{changes:[{key:'system.stats.soak.value',value:'@foo',type:'add'}]}}];
+ a.flags[SYSTEM_ID].automaticStats.creationBrawn=3;a.effects=[{active:true,name:'Formula',system:{changes:[{key:'system.stats.soak.value',value:'@foo',type:'add'}]}}];
  assert.ok(calculateStats(a).errors.some(e=>e.includes('Formula')));
 });
 test('flags suspect weapon effects and missing talent effects without changing documents',()=>{

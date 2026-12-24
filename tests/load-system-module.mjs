@@ -37,8 +37,16 @@ export function loadActorModule(context) {
 
 /** Add the system translator to fixtures with explicit dependency linkers. */
 export function linkWithSystemLocalization(module, context, link) {
-  return module.link((specifier, ...args) => {
+  return linkSystemModule(module, (specifier, ...args) => {
     if (!specifier.endsWith('/system-localization.mjs')) return link(specifier, ...args);
     return new vm.SourceTextModule(readFileSync(new URL('helpers/system-localization.mjs', modules), 'utf8'), {context});
+  });
+}
+
+// Isolated fixtures stub feature dependencies but use the real package identity.
+export function linkSystemModule(module, link) {
+  return module.link((specifier, ...args) => {
+    if (!specifier.endsWith('/system-id.mjs')) return link(specifier, ...args);
+    return new vm.SourceTextModule(readFileSync(new URL('system-id.mjs', modules), 'utf8'), {context: module.context});
   });
 }

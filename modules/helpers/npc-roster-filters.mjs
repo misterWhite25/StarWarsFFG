@@ -1,5 +1,5 @@
+import { SYSTEM_ID as scope } from "../system-id.mjs";
 import {localizedSystemError} from "./system-localization.mjs";
-const scope='starwarsffg';
 export const rosterFilters=[['all','Tous'],['initiative','Initiative'],['scene','Scène'],['favorites','Favoris']];
 const valid=new Set(rosterFilters.map(([key])=>key));
 export function npcRosterFilter(model,side=model.side){

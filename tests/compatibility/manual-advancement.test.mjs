@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import vm from 'node:vm';
@@ -22,7 +23,7 @@ async function fixture() {
       experience.available += available - raw.available;
       Object.assign(raw, {available, total});
       experience.total = total;
-      this.log = fields['flags.starwarsffg.xpLog'];
+      this.log = fields[`flags.${SYSTEM_ID}.xpLog`];
       return this;
     },
     attempts: 0,
