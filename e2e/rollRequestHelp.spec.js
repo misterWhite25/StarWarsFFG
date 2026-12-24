@@ -49,7 +49,7 @@ test('roll request skill help opens on demand and tracks the selected skill', as
   await toggle.click();
   await expect(help).toBeVisible();
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-  await expect(help.locator('h2')).toHaveText('Armes légères');
+  await expect(help.locator('[data-request-rule-name]')).toHaveText('Armes légères');
   await expect(help.locator('[data-reference-id="6-1"] summary')).toContainText('Difficulté des attaques');
   const formBounds = await request.boundingBox();
   const helpBounds = await help.boundingBox();
@@ -57,7 +57,7 @@ test('roll request skill help opens on demand and tracks the selected skill', as
   expect(await help.evaluate(element => element.matches(':modal'))).toBe(false);
 
   await skill.selectOption('Medicine');
-  await expect(help.locator('h2')).toHaveText('Médecine');
+  await expect(help.locator('[data-request-rule-name]')).toHaveText('Médecine');
   await expect(help.locator('[data-request-description]')).not.toHaveAttribute('aria-busy', 'true');
   await expect(skill).toHaveValue('Medicine');
   await help.getByRole('button', {name: 'Fermer les informations'}).click();
@@ -65,7 +65,7 @@ test('roll request skill help opens on demand and tracks the selected skill', as
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 
   await toggle.click();
-  await expect(help.locator('h2')).toHaveText('Médecine');
+  await expect(help.locator('[data-request-rule-name]')).toHaveText('Médecine');
   await toggle.click();
   await expect(help).toHaveCount(0);
   await toggle.click();

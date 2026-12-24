@@ -3,6 +3,7 @@ const rollTokens = {advantage: "[AD]", success: "[SU]", threat: "[TH]", failure:
 const initiativeTokens = {advantage: "[AD]", success: "[SU]", threat: "[TH]", failure: "[FA]", upgrade: "[PR]", force: "[FO]"};
 const symbolHTML = new Map();
 let symbolLanguage;
+let diceEnricher;
 
 // Enrich only the symbols used by this dialog. Concurrent windows share the same pending reads.
 export async function dialogDiceSymbols({initiative = false} = {}) {
@@ -64,7 +65,7 @@ export function register_dice_enricher() {
 
   // Foundry traverses the text nodes for each registered pattern.
   const tokens = [...glyphs.keys()].map(tag => tag.replace(/[[\]]/g, "\\$&"));
-  CONFIG.TextEditor.enrichers.push({
+  diceEnricher = {
     pattern: new RegExp(tokens.join("|"), "gi"),
     enricher: ([token]) => {
       const {css, glyph, font} = glyphs.get(token.toLowerCase());
@@ -73,7 +74,14 @@ export function register_dice_enricher() {
       element.textContent = glyph;
       return element;
     }
-  });
+  };
+  CONFIG.TextEditor.enrichers.push(diceEnricher);
+}
+
+// Synchronous previews only expand dice, never links, rolls or arbitrary HTML.
+export function renderDiceTokens(escapedText) {
+  if (!diceEnricher) return escapedText;
+  return escapedText.replace(diceEnricher.pattern, token => diceEnricher.enricher([token]).outerHTML);
 }
 
 export function register_oggdude_tag_enricher() {

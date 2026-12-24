@@ -15,7 +15,7 @@ import {renderCharacterCredits} from "../helpers/character-credit-balance.mjs";
 import {characterPdfHeaderControl} from "../helpers/character-pdf-ui.mjs";
 import {prepareCombatSheet,fitCombatSheet,resizeActorSheet} from "../helpers/combat-sheet.mjs";
 import {prepareVehiclePlanButton,configureVehiclePlan} from "../helpers/vehicle-plan-action.mjs";
-import {isCompendiumDocument, prepareLegacySheetContext, renderPanelWhenActive, revealSheetFrame} from '../applications/legacy-sheet-layout.js';
+import {sheetHeaderButtons, sheetHeaderEntries, isCompendiumDocument, prepareLegacySheetContext, renderPanelWhenActive, revealSheetFrame} from '../applications/legacy-sheet-layout.js';
 import {basePlanAction,basePlanContext} from '../helpers/base-plan.mjs';
 import {baseGalleryAction, baseGalleryContext} from '../helpers/base-gallery.mjs';
 import {activateHomesteadFields} from '../helpers/homestead-fields.js';
@@ -28,6 +28,8 @@ import {isPossession} from '../helpers/inventory-location.js';
 import {activateInventoryPossessions,dropPossession} from '../helpers/inventory-possessions.js';
 import {showEquipmentSummary} from "../helpers/equipment-summary.js";
 import {showCalculationDetails} from "../helpers/stat-calculation-dialog.js";
+import {canEditIdentity, observeIdentityLists} from "../helpers/character-identity.mjs";
+import {showStatRecalculation, startingScoreFields, startingScoreUpdate} from "../helpers/stat-recalculation.js";
 import {annotateTalentMechanisms, showTalentSummary, hasSummaryTalents} from "../helpers/talent-summary.js";
 import { activateSheetPortrait, activateInventoryImagePreview } from "../helpers/sheet-portrait.js";
 import { ActorSheetFFG } from "./actor-sheet-ffg.js";
@@ -160,7 +162,11 @@ export class ActorSheetFFGV2 extends HandlebarsApplicationMixin(ActorSheetV2) {
     await this._triggeredTalentsWindow?.close();
     this._triggeredTalentsWindow = undefined;
     const result = await super.close(options);
-    if(!this.rendered)this._ffgCombatRefresh=null;
+    if (!this.rendered) {
+      this._identityObserver?.disconnect();
+      this._identityObserver = null;
+      this._ffgCombatRefresh = null;
+    }
     // Keep the selected tab during edits, but start at the first tab on reopening.
     if (!this.rendered) {this._sheetTab=undefined;this._ffgCombatMode=false;this._ffgCombatAllSkills=false;this._ffgCombatAllWeapons=false;this._ffgCombatAllTalents=false;}
     return result;
@@ -182,18 +188,11 @@ export class ActorSheetFFGV2 extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   *_headerControlButtons() {
-    // Run all native/module hooks before placing system controls last.
-    const controls = Array.from(super._headerControlButtons());
-    this._ffgSystemHeaderLabels = new Set(controls
-      .filter(control => control.action?.startsWith("ffg")).map(control => control.label));
-    yield* controls.filter(control => !control.action?.startsWith('ffg'));
-    yield* controls.filter(control => control.action?.startsWith('ffg'));
+    yield* sheetHeaderButtons(this, super._headerControlButtons());
   }
 
   *_headerControlContextEntries() {
-    for (const entry of super._headerControlContextEntries()) {
-      yield {...entry, group: this._ffgSystemHeaderLabels.has(entry.label) ? 'starwarsffg-header' : (entry.group ?? 'standard-header')};
-    }
+    yield* sheetHeaderEntries(this, super._headerControlContextEntries());
   }
 
   _getHeaderControls() {
@@ -208,7 +207,25 @@ export class ActorSheetFFGV2 extends HandlebarsApplicationMixin(ActorSheetV2) {
       visible: this.isEditable,
       onClick: () => this.sheetoptions?.handler(),
     });
-    if (this.actor.type === "character") controls.splice(1, 0, {action: "ffgCalculationDetails", icon: "fas fa-calculator", label: game.i18n.localize("SWFFG.UI.Actor.CalculationDetails"), onClick: () => showCalculationDetails(this.actor)});
+    if (this.actor.type === "character") {
+      controls.splice(1, 0, {
+        action: "ffgCalculationDetails", icon: "fas fa-calculator",
+        label: game.i18n.localize("SWFFG.UI.Actor.CalculationDetails"),
+        onClick: () => showCalculationDetails(this.actor),
+      });
+      if (this.isEditable && this.actor.isOwner) controls.splice(2, 0, {
+        action: "ffgRecalculateStats", icon: "fas fa-arrows-rotate",
+        label: game.i18n.localize("SWFFG.UI.Recalculate.Title"),
+        onClick: () => showStatRecalculation(this),
+      });
+      if (this.isEditable && this.actor.isOwner && this.actor.items.some(item => item.type === 'specialization')) {
+        controls.splice(3, 0, {
+          action: "ffgRefreshTrees", icon: "fas fa-book-open",
+          label: game.i18n.localize("SWFFG.UI.RefreshTrees.Title"),
+          onClick: async () => (await import('../helpers/refresh-trees.js')).refreshTrees(this),
+        });
+      }
+    }
     if(this.actor.type==='character') controls.push({action:'ffgCreationGuide',icon:'fas fa-graduation-cap',label:game.i18n.localize("SWFFG.UI.Actor.CreationAndXP"),onClick:async()=>{const {showCreationGuide}=await import('../helpers/creation-guide.js');return showCreationGuide(this.actor);}});
     const pdfControl = characterPdfHeaderControl(this);
     if (pdfControl) controls.push(pdfControl);
@@ -234,6 +251,10 @@ export class ActorSheetFFGV2 extends HandlebarsApplicationMixin(ActorSheetV2) {
       await consolidateNpcPassengers(this.actor,{render:false});
     }
     const context = await prepareLegacySheetContext(this, options, ActorSheetFFG.prototype.getData);
+    if (this.actor.type === "character") context.canEditIdentity = canEditIdentity(this);
+    if (this.actor.type === "character" && context.data?.characteristics) {
+      context.startingScores = startingScoreFields(this);
+    }
     if (this.actor.type === 'vehicle') {
       const editable = this.isEditable && this.actor.isOwner;
       context.vehicleHardpoints = vehicleHardpoints(this.actor);
@@ -442,6 +463,15 @@ export class ActorSheetFFGV2 extends HandlebarsApplicationMixin(ActorSheetV2) {
     else if (this._talentSummary?.rendered) void this._talentSummary.close();
     if (isCharacter) {
       void showEquipmentSummary(this, true);
+      this._identityObserver?.disconnect();
+      this._identityObserver = observeIdentityLists(this);
+      for (const input of this.element.querySelectorAll("select[data-starting-score]")) {
+        input.addEventListener("change", async event => {
+          event.stopPropagation();
+          const update = startingScoreUpdate(this, input.dataset.startingScore, Number(input.value), input.dataset.speciesId);
+          if (!update || !await this.actor.update(update)) await this.render(false);
+        });
+      }
       if (this.actor.flags?.starwarsffg?.automaticStats?.enabled) {
         for (const path of ["wounds.max", "strain.max", "soak.value", "defence.melee", "defence.ranged", "encumbrance.max"]) {
           const input = this.element.querySelector(`[name="data.stats.${path}"], [name="system.stats.${path}"]`);
@@ -468,6 +498,14 @@ export class ActorSheetFFGV2 extends HandlebarsApplicationMixin(ActorSheetV2) {
     const title = header?.querySelector('.window-title');
     if (!title) return;
 
+    this.element.querySelector('.ffg-edit-mode-notice')?.remove();
+    if (this._manualEditMode && ['character', 'nemesis', 'rival', 'minion'].includes(this.actor.type)) {
+      const notice = header.ownerDocument.createElement('p');
+      notice.className = 'ffg-edit-mode-notice';
+      notice.setAttribute('role', 'status');
+      notice.textContent = game.i18n.localize('SWFFG.EditModeNotice');
+      header.after(notice);
+    }
     let button = header.querySelector('.ffg-edit-mode-toggle');
     const canToggle = () => (game.user.isGM || ["character", "homestead"].includes(this.actor.type))
       && this.isEditable && this.actor.isOwner && this.sheetoptions?.options.enableEditMode;

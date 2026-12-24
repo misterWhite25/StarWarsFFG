@@ -1,3 +1,4 @@
+import {superiorKitBonus} from '../helpers/superior-kit.mjs';
 import {prepareVehicleCreation,chooseVehicleMode} from '../helpers/npc-vehicle-ui.mjs';
 import {npcVehicle} from '../helpers/npc-vehicle.mjs';
 import {prepareIntegratedCrewCopy} from '../helpers/integrated-crew-model.mjs';
@@ -656,6 +657,28 @@ export class ActorFFG extends Actor {
   *allApplicableEffects() {
     for(const effect of super.allApplicableEffects()){
       if (effect.parent?.flags?.starwarsffg?.inventoryLocation === 'possession' || !workshopEffectAvailable(effect)) continue;
+      // Older XP purchases increased soak only. Keep the missing threshold bonus
+      // on the effect so disabling or refunding it also removes the bonus.
+      if (effect.parent === this && AutomaticStats.purchasedCharacteristic(effect) === 'Brawn' &&
+          !effect._source.system.changes.some(change => change.key === 'system.stats.encumbrance.max')) {
+        const data = effect.toObject();
+        data.system.changes.push({key: 'system.stats.encumbrance.max', type: 'add', value: 1});
+        yield new CONFIG.ActiveEffect.documentClass(data, {parent: this});
+        continue;
+      }
+      // Ordinary sheets read base soak from the inherent effect. Automatic
+      // statistics already use adjusted armour and ignore this effect.
+      const armour = effect.parent;
+      if (armour?.type === 'armour' && effect.name === '(inherent)' && armour.system.equippable?.equipped
+          && Number(armour.system.quantity?.value ?? 1) > 0 && superiorKitBonus(armour)?.soak) {
+        const data = effect.toObject();
+        const soak = data.system.changes.find(change => change.key === 'system.stats.soak.value');
+        if (soak && Number(soak.value) === Number(armour.system.soak.value)) {
+          soak.value = Number(soak.value) + 1;
+          yield new CONFIG.ActiveEffect.documentClass(data, {parent: armour});
+          continue;
+        }
+      }
       const remaining=withoutReviewedChanges(effect);
       if(remaining){if(remaining.length){const data=effect.toObject();data.system.changes=remaining;yield new CONFIG.ActiveEffect.documentClass(data,{parent:effect.parent});}}
       else yield effect;

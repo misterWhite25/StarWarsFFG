@@ -1,3 +1,4 @@
+import {duplicateSuperiorKit, isSuperiorKit} from './superior-kit.mjs';
 import {applyItemAttachment} from './item-attachments.js';
 import {activeEffectCreateData, getActiveEffectChanges, getPreparedActiveEffectChanges} from '../compatibility/active-effects.js';
 import {localizeSystem, localizedSystemError} from './system-localization.mjs';
@@ -97,7 +98,7 @@ const change = (key, value) => ({key, value, type: 'add'});
 
 export function installationPlan(target, kit, {replaceId, arc, combined = false, sourceUuid} = {}) {
   const vehicle = vehicleTarget(target);
-  const profile = vehicle ? kitProfile(kit) : null;
+  const profile = vehicle ? kitProfile(kit) : isSuperiorKit(target.type, kit, sourceUuid) ? 'superior' : null;
   const stats = target.system.stats;
   const remaining = remainingSlots(target);
   let replaced = null;
@@ -106,6 +107,7 @@ export function installationPlan(target, kit, {replaceId, arc, combined = false,
   let reason = null;
 
   if (!kitTypeMatches(target, kit, sourceUuid)) reason = 'Incompatible';
+  else if (profile === 'superior' && duplicateSuperiorKit(target, kit, sourceUuid)) reason = 'AlreadySuperior';
   else if (!Number.isSafeInteger(slots) || slots < 0) reason = 'UnknownSlots';
   else if (profile === 'hyperdrive' && (!target.system.spaceShip || !(Number(stats?.hyperdrive?.value) > 0))) reason = 'RequiresHyperdrive';
   else if (profile === 'hyperdrive' && target.items.some(item => item.type === 'shipattachment' && kitProfile(item) === profile)) reason = 'HyperdriveAlreadyInstalled';
@@ -290,11 +292,11 @@ export function installEquipmentKit(target, source, stock, reviewed, sourceUuid 
   return queue(target, async () => {
     authorize?.();
     ensureAccess(target);
-    if (!reviewed) throw workshopError('ReviewRequired');
     const currentStock = stock && availableStock(stock, sourceUuid);
     const kit = stowedKitData(currentStock) ?? source;
     if (!kit) throw workshopError('StockMissing');
     const plan = installationPlan(target, kit, {sourceUuid});
+    if (plan.requiresReview && !reviewed) throw workshopError('ReviewRequired');
     if (plan.reason) throw workshopError(plan.reason);
 
     const installation = {id: foundry.utils.randomID(), effectIds: []};

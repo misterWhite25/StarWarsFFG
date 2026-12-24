@@ -25,6 +25,7 @@ export default class TemplateHelpers {
       "systems/starwarsffg/templates/parts/shared/ffg-force-tree.html",
       "systems/starwarsffg/templates/parts/shared/ffg-specialization-tree.html",
       "systems/starwarsffg/templates/parts/shared/ffg-equipment-stat.html",
+      "systems/starwarsffg/templates/parts/shared/ffg-equipment-description.html",
       "systems/starwarsffg/templates/parts/actor/ffg-criticalinjury.html",
       "systems/starwarsffg/templates/parts/shared/ffg-block.html",
       "systems/starwarsffg/templates/parts/actor/ffg-signatureability.html",

@@ -76,6 +76,23 @@ test('armour accepts armour and true universal kits, including free kits at zero
   }
 });
 
+test('Superior kits consume one slot, bypass manual review and refuse duplicate purchases', async () => {
+  const {logic, sheet} = await fixture();
+  for (const [type, key] of [['armour', 'attachment.sacust'], ['weapon', 'attachment.swc']]) {
+    const target = sheet(2, type).item;
+    const kit = attachment(type);
+    kit.flags = {starwarsffg: {ffgimportid: 'BILINGUAL:' + key}};
+    assert.equal(logic.installationPlan(target, kit).requiresReview, false);
+    await logic.installEquipmentKit(target, kit, null, false);
+    assert.equal(logic.remainingSlots(target), 1);
+    await assert.rejects(logic.installEquipmentKit(target, kit, null, false), /AlreadySuperior/);
+    assert.equal(logic.remainingSlots(target), 1);
+    target.system.itemattachment = [];
+    target.system.itemmodifier = [{name: 'Superior'}];
+    assert.equal(logic.installationPlan(target, kit).reason, 'AlreadySuperior');
+  }
+});
+
 test('native install saves the attachment, transfers its effects, leaves optional mods inactive and rechecks capacity', async () => {
   const {logic, sheet, ctx} = await fixture();
   const target = sheet(1);

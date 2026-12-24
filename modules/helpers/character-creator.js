@@ -4,13 +4,14 @@ import { ItemSheetFFGV2 } from "../items/item-sheet-ffg-v2.js";
 import { observeBookTree, observeForceTree, prepareBookForceUpgrades, prepareBookTalents } from './wizard-book-trees.mjs';
 import PopoutEditor from '../popout-editor.js';
 import EffectHelpers from "./effects.js";
+import {promptWizardMotivation} from './actor-narrative-items.mjs';
 import {updateWizardPreview} from './wizard-preview.mjs';
 import {xpLogEarn, xpLogSpend} from "./actor-helpers.js";
 import DiceHelpers from "./dice-helpers.js";
 import CharacteristicIncrease from './characteristic-increase.js';
 import {sortDataBy} from "../actors/actor-sheet-ffg.js";
 import {weaponQualityName} from './weapon-selection.js';
-import {advancementCatalogue, advancementTree, careerSpecializations, CREATION_CHARACTERISTIC_MAX, CREATION_SKILL_MAX, forceRatingRequirement, sameAdvancementItem, skillCost, specializationCost, specializationOptions, startingRanks, treeCost} from './advancement.js';
+import {advancementCatalogue, advancementTree, careerSpecializations, CORE_ADVANCEMENT_PACK, CREATION_CHARACTERISTIC_MAX, CREATION_SKILL_MAX, forceRatingRequirement, sameAdvancementItem, skillCost, specializationCost, specializationOptions, startingRanks, treeCost} from './advancement.js';
 
 const wizardTableLanguage = () => ({
   emptyTable: game.i18n.localize("SWFFG.UI.Actor.WizardTable.emptyTable"),
@@ -77,6 +78,29 @@ const CORE_MOTIVATION_CATALOGUE = {
   Cause: {page: 106, entries: ['Freedom', 'RestoreTheJedi', 'GalacticPeace', 'Justice', 'StopTheRebellion', 'Equality', 'HelpTheHelpless', 'FreeEnterprise', 'OverthrowTheEmpire', 'Knowledge']},
   Faith: {page: 107, entries: ['NaturalWorld', 'GoodnessOfPeople', 'FriendsAndFamily', 'CosmicForce', 'ScienceAndReason', 'JediCode', 'ImperialRule', 'Rebellion', 'ReligiousCode', 'Nothing']},
 };
+
+// Short prompts for worlds without a configured motivation pack.
+const MOTIVATION_PROMPTS = {
+  eote: {
+    Ambition: {entries: ['Wealth', 'Power', 'Expertise', 'Glory', 'Discovery', 'Revenge']},
+    Cause: {entries: ['Freedom', 'FreeEnterprise', 'HelpTheHelpless', 'Justice']},
+    Relationship: {entries: ['Family', 'Crew', 'Mentor', 'Home']},
+  },
+  aor: {
+    Belief: {entries: ['Freedom', 'Equality', 'Justice', 'GalacticPeace']},
+    Connections: {entries: ['Family', 'Crew', 'Mentor', 'Home']},
+    Quest: {entries: ['OverthrowTheEmpire', 'Rescue', 'Truth', 'Revenge']},
+  },
+  fad: CORE_MOTIVATION_CATALOGUE,
+};
+
+function motivationSummary(item) {
+  const el = document.createElement('template');
+  el.innerHTML = item.system.description ?? '';
+  for (const br of el.content.querySelectorAll('br')) br.replaceWith(' ');
+  return {name: item.name, type: item.system.type, uuid: item.uuid, pill: item.pill,
+    description: el.content.textContent.trim()};
+}
 
 // Suggestions only need a name, description and stable selection key for the list.
 function suggestedItem(type, name, system) {
@@ -396,6 +420,7 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
         specializationCareerSkillRanks: [],
         rules: 'fad',
         motivations: [],
+        characterName: '',
         artwork: {portrait: '', token: ''},
       },
       // filtered list of specializations based on the selected career
@@ -440,8 +465,9 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
           if (this._previewUpdating === update) this._previewUpdating = null;
         }
       } else if (message.event === "createFinalActorResponse" && this._finalRequest && message.requestId === this._finalRequest) {
+        clearTimeout(this._finalTimer);
         this._finalRequest = null;
-        await this.createActor(message.actorId);
+        await this._finishCreation(message.actorId);
       }
     };
     game.socket.on("system.starwarsffg", this._wizardSocketHandler);
@@ -494,6 +520,7 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
 
   async _postRender(context, options) {
     await super._postRender(context, options);
+    if (this.tabGroups.primary === 'species') this.presentSpeciesChoices();
     if (options.stepScroll) {
       // Restore after the tables have reapplied their saved search and pagination.
       this.element.querySelector('.tab.active[data-group="primary"]')?.scrollTo({...options.stepScroll, behavior: 'instant'});
@@ -501,6 +528,7 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
   }
 
   async _onClose(options) {
+    if (this._finalRequest) this._discardPendingRequest();
     this.destroyStepWidgets();
     if (this._wizardSocketHandler) game.socket.off('system.starwarsffg', this._wizardSocketHandler);
     const purchase = CharacterCreator.#specializationPurchase;
@@ -621,6 +649,11 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
       case 'motivation':
         if (section.querySelector('#selected_motivations')) this.createStepTable(section, 'selected_motivations');
         this.createStepTable(section, 'motivations');
+        on('click', '.motivation-manual', () => promptWizardMotivation(this, async ({name, system}) => {
+          const item = selectCreationItem(suggestedItem('motivation', name, system));
+          this.data.selected.motivations.push({item});
+          await this.render();
+        }));
         on('click', '.motivation-spend', this.handleMotivationPurchase);
         on('click', '.motivation-refund', this.handleMotivationRefund);
         break;
@@ -630,6 +663,9 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
         on('click', '.credit-refund', this.handleCreditRefund);
         break;
       case 'review':
+        on('input', '[name="characterName"]', event => {
+          this.data.selected.characterName = event.currentTarget.value;
+        });
         this.bindReviewArtwork(section);
         break;
       case 'xp_spend':
@@ -763,6 +799,7 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
     }
     if (step === 'career' || step === 'specialization') {
       context.availableCareers = this.compendiumData.availableCareers ?? [];
+      context.speciesConflict = this.speciesCareerConflict();
       context.filteredSpecializations = this.data.available.specializations;
       if (step === 'specialization') {
         context.specializationTalents = Object.fromEntries(context.filteredSpecializations.map(item => [
@@ -781,9 +818,12 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
         }),
       );
     }
+    if (step === 'motivation' || step === 'review') {
+      context.chosenMotivations = this.data.selected.motivations.map(({item}) => motivationSummary(item));
+    }
     if (step === 'motivation') {
-      context.availableMotivations = this.compendiumData.availableMotivations;
-      const types = new Set(context.availableMotivations.map(item => item.system.type));
+      context.availableMotivations = this.compendiumData.availableMotivations.map(motivationSummary);
+      const types = new Set([...context.availableMotivations, ...context.chosenMotivations].map(item => item.type));
       const configuredTypes = Object.values(CONFIG.FFG.characterCreator.motivationTypes);
       context.motivationTypes = Object.fromEntries([...types].map(type => {
         const configured = configuredTypes.find(entry => entry.value.toLowerCase() === type?.toLowerCase());
@@ -877,6 +917,7 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
         const node = tree?.system?.talents?.[purchase.key] ?? tree?.system?.upgrades?.[purchase.key];
         return {name: node?.name ?? purchase.specName, cost: purchase.cost};
       });
+      context.reviewDefaultName = this.defaultCharacterName;
       context.reviewSpeciesPortrait = speciesPortrait(this.data.selected.species);
       context.reviewPortrait = this.data.selected.artwork.portrait || context.reviewSpeciesPortrait;
       context.reviewXpPurchases = [
@@ -936,10 +977,15 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
   async getConfiguredCreationItems(type) {
     const items = [];
     const sources = new Set(this.getSources(type).map(source => source.trim()).filter(Boolean));
+    if (type === 'motivation') sources.add(CORE_ADVANCEMENT_PACK);
     for (const source of sources) {
       const pack = game.packs.get(source);
       if (pack?.documentName === 'Item' && pack.visible) {
-        items.push(...await pack.getDocuments({type}));
+        const documents = await pack.getDocuments({type});
+        if (source === CORE_ADVANCEMENT_PACK && type === 'motivation') {
+          items.push(...documents.filter(item =>
+            item.flags?.['swffg-compendium-bilingual']?.motivationRules === this.data.selected.rules));
+        } else items.push(...documents);
       }
     }
     items.push(...game.items.filter(item => item.type === type));
@@ -1030,13 +1076,18 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
    * @returns {Promise<*[]>}
    */
   async getAvailableMotivations() {
-    const items = await this.getConfiguredCreationItems('motivation');
-    if (items.length || this.data.selected.rules !== 'fad') {
+    const available = await this.getConfiguredCreationItems('motivation');
+    // Keep an imported world copy in preference to the same catalogue entry.
+    const unique = new Map(available.map(item => [
+      item.flags?.['swffg-compendium-bilingual']?.key ?? item.uuid, item,
+    ]));
+    const items = [...unique.values()];
+    if (items.length) {
       for (const item of items) item.pill = item.toAnchor().outerHTML;
       return items;
     }
 
-    return Object.entries(CORE_MOTIVATION_CATALOGUE).flatMap(([type, {page, entries}]) =>
+    return Object.entries(MOTIVATION_PROMPTS[this.data.selected.rules] ?? {}).flatMap(([type, {page, entries}]) =>
       entries.map(key => {
         const label = `SWFFG.CharacterCreator.Motivation.Core.${key}`;
         const name = game.i18n.localize(`${label}.Name`);
@@ -1045,7 +1096,7 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
         return suggestedItem('motivation', name, {
           type,
           description: game.i18n.localize(`${label}.Description`),
-          metadata: {sources: [game.i18n.format('SWFFG.CharacterCreator.Motivation.Core.Source', {page})]},
+          ...(page ? {metadata: {sources: [game.i18n.format('SWFFG.CharacterCreator.Motivation.Core.Source', {page})]}} : {}),
         });
       }));
   }
@@ -1067,6 +1118,8 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
     if (rules !== 'fad') selected.background.forceAttitude = null;
     delete this.compendiumData.availableBackgrounds;
     delete this.compendiumData.availableMotivations;
+    this.stepTableStates.delete('motivations');
+    this.stepTableStates.delete('selected_motivations');
     const limits = this.getStartingRanks();
     selected.careerCareerSkillRanks.splice(limits.career);
     selected.specializationCareerSkillRanks.splice(limits.specialization);
@@ -1093,6 +1146,90 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
     return this.tempActor ? this.showCharacterStatusShim() : this.render(true);
   }
 
+  // Core Rule inserts the picker during renderCharacterCreator. Keep its dialog and
+  // validation, but place the action before the searchable catalogue.
+  presentSpeciesChoices() {
+    const container = this.element.querySelector('.species-container');
+    const box = container?.querySelector('.steelers-wizard-species-grants');
+    const button = box?.querySelector('button');
+    const message = box?.querySelector('p');
+    if (!button || !message || box.querySelector('h3')) return;
+
+    const {species} = this.data.selected;
+    const state = this._steelersSpeciesStatus;
+    const pending = state?.pending ?? [];
+    const required = Boolean(this.speciesStepBlockReason());
+    const skills = pending.length > 0 && pending.every(choice => choice.kind !== 'branch');
+    const heading = document.createElement('h3');
+    heading.textContent = game.i18n.format(required
+      ? 'SWFFG.CharacterCreator.Entry.SpeciesChoicesRequired'
+      : 'SWFFG.CharacterCreator.Entry.SpeciesChoicesComplete', {name: species.name});
+    box.prepend(heading);
+    box.classList.add('wizard-species-choices');
+    box.toggleAttribute('data-attention', required);
+    box.setAttribute('role', 'status');
+    container.prepend(box);
+
+    if (state?.status === 'blocked') {
+      message.textContent = this.speciesCareerConflict() ??
+        (typeof state.error === 'string' ? state.error : game.i18n.localize('SWFFG.CharacterCreator.Entry.SpeciesIncomplete'));
+    } else if (skills && pending.length === 1) {
+      message.textContent = game.i18n.localize('SWFFG.CharacterCreator.Entry.SpeciesSkill');
+    } else if (skills) {
+      const pair = pending.length === 2 && pending[0].distinctGroup &&
+        pending.every(choice => choice.filter === 'non-career' && choice.distinctGroup === pending[0].distinctGroup && choice.ranks === 1);
+      message.textContent = pair ? game.i18n.localize('SWFFG.CharacterCreator.Entry.SpeciesNonCareerPair')
+        : game.i18n.format('SWFFG.CharacterCreator.Entry.SpeciesSkills', {count: pending.length});
+    } else if (required) {
+      message.textContent = game.i18n.localize('SWFFG.CharacterCreator.Entry.SpeciesOptions');
+    } else if (state?.granted?.length) {
+      message.textContent = state.granted.map(({skill, ranks}) =>
+        game.i18n.localize(CONFIG.FFG.skills[skill]?.label ?? skill) + ' (+' + ranks + ')').join(' · ');
+    }
+    let action = 'SWFFG.CharacterCreator.Entry.SpeciesPick';
+    if (!required) action = 'SWFFG.CharacterCreator.Entry.SpeciesEdit';
+    else if (skills) action = pending.length === 1
+      ? 'SWFFG.CharacterCreator.Entry.SpeciesPickSkill' : 'SWFFG.CharacterCreator.Entry.SpeciesPickSkills';
+    button.textContent = game.i18n.localize(action);
+  }
+
+  // Non-career grants are chosen before the career and specialization are known.
+  speciesCareerConflict() {
+    if (this._steelersSpeciesStatus?.status !== 'blocked') return null;
+    const {species, speciesStartingChoices} = this.data.selected;
+    const profile = species?.flags?.['swffg-compendium-bilingual']?.startingGrants;
+    const conflicts = (profile?.choices ?? [])
+      .filter(choice => choice.filter === 'non-career')
+      .map(choice => speciesStartingChoices[choice.id])
+      .filter(key => this.tempActor?.system.skills[key]?.careerskill)
+      .map(key => game.i18n.localize(CONFIG.FFG.skills[key]?.label ?? key));
+    return conflicts.length ? game.i18n.format('SWFFG.CharacterCreator.Entry.SpeciesConflict', {
+      skills: conflicts.join(', '),
+    }) : null;
+  }
+
+  speciesStepBlockReason() {
+    const {species} = this.data.selected;
+    if (!species) return game.i18n.localize('SWFFG.CharacterCreator.Entry.SpeciesRequired');
+    if (this._previewUpdating && this._steelersSpeciesPreviewPending) {
+      return game.i18n.localize('SWFFG.CharacterCreator.Entry.SpeciesChecking');
+    }
+    const state = this._steelersSpeciesStatus;
+    if (state?.status === 'choices-required' || state?.status === 'blocked') {
+      return game.i18n.localize('SWFFG.CharacterCreator.Entry.SpeciesIncomplete');
+    }
+    return null;
+  }
+
+  stepBlockReason(step) {
+    if (step === 'species') return this.speciesStepBlockReason();
+    if (['career', 'specialization'].includes(step) && this.speciesCareerConflict()) {
+      return game.i18n.localize('SWFFG.CharacterCreator.Entry.SpeciesIncomplete');
+    }
+    if (step === 'career') return this.careerStepBlockReason();
+    return null;
+  }
+
   careerStepBlockReason() {
     const {career, careerCareerSkillRanks} = this.data.selected;
     if (!career) return game.i18n.localize('SWFFG.CharacterCreator.Entry.CareerRequired');
@@ -1114,12 +1251,13 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
     progress.max = steps.length;
     progress.value = index + 1;
     const footer = this.element.querySelector('.wizard-step-navigation');
-    footer.querySelector('[data-direction="back"]').disabled = index === 0;
+    footer.querySelector('[data-direction="back"]').disabled = index === 0 || Boolean(this._finalizing);
     const forward = footer.querySelector('[data-direction="forward"]');
-    const blocker = steps[index].id === 'career' ? this.careerStepBlockReason() : null;
+    const blocker = this.stepBlockReason(steps[index].id);
     forward.disabled = Boolean(blocker);
     forward.hidden = index === steps.length - 1;
     footer.querySelector('.create-actor').hidden = !forward.hidden;
+    footer.querySelector('.create-actor').disabled = Boolean(this._finalizing);
     if (!forward.hidden) {
       forward.querySelector('[data-wizard-next-label]').textContent = blocker ?? game.i18n.localize(steps[index + 1].label);
     }
@@ -1132,11 +1270,9 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
     const forward = target.dataset.direction === 'forward';
     const next = steps[index + (forward ? 1 : -1)];
     if (!next) return;
-    if (forward && current === 'career') {
-      const blocker = this.careerStepBlockReason();
-      if (blocker) return ui.notifications.warn(blocker);
-    }
-    if (forward && ['species', 'specialization'].includes(current) && !this.data.selected[current]) {
+    const blocker = forward && this.stepBlockReason(current);
+    if (blocker) return ui.notifications.warn(blocker);
+    if (forward && current === 'specialization' && !this.data.selected.specialization) {
       return ui.notifications.warn(game.i18n.localize('SWFFG.CharacterCreator.Entry.ChoiceRequired'));
     }
     if (this.stepNavigationPending) return;
@@ -1234,6 +1370,7 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
     const update = Symbol('preview');
     this._previewUpdating = update;
     this._steelersSpeciesPreviewPending = true;
+    if (this.rendered && this.tabGroups.primary === 'species') this.updateCreationSteps();
     this._wizardSession ??= foundry.utils.randomID();
     if (game.user.isGM) {
       try {
@@ -1387,6 +1524,8 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
     if (repricedXp !== availableXp) {
       await tempActor.update({'system.experience.available': repricedXp}, {render: false});
     }
+    if (update !== this._previewUpdating) return;
+    this._steelersSpeciesPreviewPending = false;
     this.render();
   }
 
@@ -1895,7 +2034,8 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
     if (!item) return ui.notifications.warn(game.i18n.localize('SWFFG.UI.Actor.WizardMotivationNotFound'));
     if (this.data.selected.motivations.some(choice => choice.item.uuid === uuid)) return;
     this.data.selected.motivations.push({item: selectCreationItem(item)});
-    await this.showCharacterStatusShim();
+    if (item.suggestedSource) await this.render();
+    else await this.showCharacterStatusShim();
   }
 
   async handleMotivationRefund(event) {
@@ -1903,11 +2043,40 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
     const choices = this.data.selected.motivations;
     const index = choices.findIndex(({item}) => item.uuid === uuid);
     if (index < 0) return;
-    choices.splice(index, 1);
-    await this.showCharacterStatusShim();
+    const [{item}] = choices.splice(index, 1);
+    if (item.pack || game.items.get(item.id) === item) await this.showCharacterStatusShim();
+    else await this.render();
+  }
+
+  _setFinalizing(value) {
+    this._finalizing = value;
+    if (this.element?.querySelector('.wizard-step-navigation')) this.updateCreationSteps();
+  }
+
+  _discardPendingRequest() {
+    clearTimeout(this._finalTimer);
+    this._finalRequest = null;
+    game.socket.emit('system.starwarsffg', {
+      eventType: 'pcWizard', event: 'deleteCharacter', wizardId: this._draftSession,
+    });
+    this._draftSession = null;
+  }
+
+  get defaultCharacterName() {
+    return game.i18n.format('SWFFG.UI.Actor.WizardNewCharacter', {name: game.user.name});
   }
 
   async createActorShim() {
+    if (this._finalizing || this._completed) return false;
+    this._setFinalizing(true);
+    try {
+      return await this._requestCreation();
+    } finally {
+      if (!this._finalRequest && !this._completed) this._setFinalizing(false);
+    }
+  }
+
+  async _requestCreation() {
     if (this._previewUpdating || (this._steelersSpeciesPreviewPending && !this.tempActor)) return false;
     if (!this.data.selected.species || !this.data.selected.career || !this.data.selected.specialization) {
       return this.refusePurchase();
@@ -1923,25 +2092,53 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
       }
     }
     if (game.user.isGM) {
-      // temporary: create a new actor to add stuff to
-      
-      const finalActor = await Actor.create(
-        {
-          name: game.i18n.format("SWFFG.UI.Actor.WizardNewCharacter", {name: game.user.name}),
-          type: "character",
-          displaySheet: false,
-        },
-      );
-      await this.createActor(finalActor.id);
-    } else {
-      this._wizardSession ??= foundry.utils.randomID();
-      this._finalRequest = foundry.utils.randomID();
-      game.socket.emit("system.starwarsffg", {
-        eventType: "pcWizard",
-        event: "createFinalActorRequest",
-        wizardId: this._wizardSession,
-        requestId: this._finalRequest,
-      });
+      const actor = await Actor.create({
+        name: this.data.selected.characterName.trim() || this.defaultCharacterName,
+        type: 'character',
+        flags: {starwarsffg: {speciesWizardManaged: true}},
+      }, {renderSheet: false});
+      return this._finishCreation(actor.id);
+    }
+
+    if (!game.users.activeGM) return this.refusePurchase('SWFFG.CharacterCreator.Checks.GM');
+    this._wizardSession ??= foundry.utils.randomID();
+    this._finalRequest = foundry.utils.randomID();
+    this._draftSession = this._wizardSession + ':' + this._finalRequest;
+    this._finalTimer = setTimeout(() => {
+      this._discardPendingRequest();
+      this._setFinalizing(false);
+      ui.notifications.error(game.i18n.localize('SWFFG.CharacterCreator.FinalFailed'));
+    }, 30000);
+    game.socket.emit('system.starwarsffg', {
+      eventType: 'pcWizard', event: 'createFinalActorRequest',
+      wizardId: this._wizardSession, requestId: this._finalRequest,
+    });
+  }
+
+  async _finishCreation(actorId) {
+    const actor = game.actors.get(actorId);
+    try {
+      if (this._draftSession && (actor?.getFlag('starwarsffg', 'wizardId') !== this._draftSession
+          || actor.getFlag('starwarsffg', 'wizardPreviewOwner') !== game.user.id)) {
+        throw Error(game.i18n.localize('SWFFG.UI.Actor.WizardActorNotFound'));
+      }
+      return await this.createActor(actorId);
+    } catch (error) {
+      CONFIG.logger.error('Character creation', error);
+      if (this._completed) throw error;
+      return false;
+    } finally {
+      if (!this._completed) {
+        try {
+          if (this._draftSession) this._discardPendingRequest();
+          else if (game.user.isGM && actor?.getFlag('starwarsffg', 'speciesWizardManaged')) await actor.delete();
+          ui.notifications.warn(game.i18n.localize('SWFFG.CharacterCreator.FinalFailed'));
+        } catch (error) {
+          CONFIG.logger.error('Character draft cleanup', error);
+          ui.notifications.error(game.i18n.format('SWFFG.CharacterCreator.FinalCleanupFailed', {name: actor?.name}));
+        }
+        if (!game.user.isGM) this._setFinalizing(false);
+      }
     }
   }
 
@@ -2013,6 +2210,11 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
 
     await newActor.createEmbeddedDocuments("Item", items);
     await this.applyCreationTalentGrants(newActor);
+
+    // Snapshot creation purchases and species before equipment can modify characteristics.
+    const species = newActor.items.find(item => item.type === "species");
+    const creationBrawn = Number(newActor.system.characteristics?.Brawn?.value);
+    const creationWillpower = Number(newActor.system.characteristics?.Willpower?.value);
 
     // apply credit purchases
     const credits = await this.calcCredits();
@@ -2100,15 +2302,37 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
       return false;
     }
 
-    const artwork = {};
-    if (portrait) artwork.img = portrait;
-    if (token) artwork['prototypeToken.texture.src'] = token;
-    if (portrait || token) await newActor.update(artwork);
+    // A player's draft is created by the GM with a temporary name.
+    const name = this.data.selected.characterName.trim();
+    const profile = {};
+    if (species && [creationBrawn, creationWillpower].every(value => Number.isInteger(value) && value > 0)) {
+      profile["flags.starwarsffg.automaticStats.creationBrawn"] = creationBrawn;
+      profile["flags.starwarsffg.automaticStats.creationWillpower"] = creationWillpower;
+      profile["flags.starwarsffg.automaticStats.speciesId"] = species.id;
+    }
+    if (name) {
+      if (newActor.name !== name) profile.name = name;
+      profile['prototypeToken.name'] = name;
+    }
+    if (portrait) profile.img = portrait;
+    if (token) profile['prototypeToken.texture.src'] = token;
+    if (Object.keys(profile).length) await newActor.update(profile);
 
     await xpLogEarn(newActor, totalXp, totalXp, totalXp, "Initial State");
     await xpLogSpend(newActor, "Character Creation Changes", totalXp - availableXp, availableXp, totalXp);
 
-    await newActor.unsetFlag("starwarsffg", "speciesWizardManaged");
+    if (this._draftSession) {
+      // Remove all draft markers in one update before any sheet/UI work.
+      await newActor.update({
+        'flags.starwarsffg.-=wizardPreviewOwner': null,
+        'flags.starwarsffg.-=wizardId': null,
+        'flags.starwarsffg.-=speciesWizardManaged': null,
+      });
+      this._draftSession = null;
+    } else {
+      await newActor.unsetFlag('starwarsffg', 'speciesWizardManaged');
+    }
+    this._completed = true;
     await newActor.sheet.render(true);
     await this.close();
   }

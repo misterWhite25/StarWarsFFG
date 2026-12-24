@@ -85,17 +85,7 @@
   {{!-- Sheet Body --}}
   <section class="sheet-body small weapon">
     {{!-- Description Tab --}}
-    <div class="tab" data-group="primary" data-tab="description">
-      <div class="ffg-weapon-description">
-        {{#if (and owner editable)}}
-          <button type="button" class="ffg-weapon-description-edit" data-action="ffgEditWeaponDescription"
-            title="{{localize 'SWFFG.Editor.EditDescription'}}" aria-label="{{localize 'SWFFG.Editor.EditDescription'}}">
-            <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
-          </button>
-        {{/if}}
-        <div class="editor-content">{{{data.enrichedDescription}}}</div>
-      </div>
-    </div>
+    {{> "systems/starwarsffg/templates/parts/shared/ffg-equipment-description.html" popout=true}}
 
     {{!-- Modifiers Tab --}}
     <div class="tab attributes" data-group="primary" data-tab="attributes">

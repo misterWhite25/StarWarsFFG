@@ -1,3 +1,4 @@
+import {kitDescription} from '../helpers/equipment-kits.mjs';
 import {buySpecializationTalent, setSpecializationTalent, specializationProgress, specializationPurchase, specializationSources} from '../helpers/specialization-purchases.js';
 import {applyItemAttachment, transferItemEffects} from '../helpers/item-attachments.js';
 import {enrichedSheetText,enrichTreeDescriptions} from '../helpers/sheet-text-cache.mjs';
@@ -36,10 +37,11 @@ async function prepareUpgradeConnections(item, upgrades, count) {
   }
 }
 
-function attachmentDescription(system) {
+function attachmentDescription(attachment) {
+  const {system} = attachment;
   const localize = key => game.i18n.localize(key);
   const escape = value => foundry.utils.escapeHTML(String(value ?? ''));
-  let html = system.description ?? '';
+  let html = kitDescription(attachment);
   const price = system.price?.value;
   const rarity = system.rarity?.value;
   if (price && price !== '0') html = `<span class="statt" title="${localize('SWFFG.ItemsPrice')}"><i class="fa-solid fa-dollar-sign"></i>${escape(price)}</span>${html}`;
@@ -139,7 +141,8 @@ export class ItemSheetFFG extends foundry.appv1.sheets.ItemSheet {
       }
     }
 
-    const {description, longDesc} = data.data;
+    const {longDesc} = data.data;
+    const description = this.item.type === 'itemattachment' ? kitDescription(this.item, data.data.description) : data.data.description;
     data.data.hasLongDesc = longDesc !== undefined;
     if (description || data.data.hasLongDesc) {
       const [shortHtml, longHtml] = await Promise.all([
@@ -186,16 +189,16 @@ export class ItemSheetFFG extends foundry.appv1.sheets.ItemSheet {
         break;
       case "itemattachment":
         this.position.width = 500;
-        this.position.height = 450;
+        this.position.height = 550;
         data.modTypeSelected = this.object.system.type;
         break;
       case "itemmodifier":
         this.position.width = 450;
-        this.position.height = 350;
+        this.position.height = 470;
         data.modTypeSelected = this.object.system.type;
         break;
       case "armour":
-        this.position.width = 385;
+        this.position.width = 500;
         this.position.height = 750;
         data.modTypeSelected = "armor";
         break;
@@ -205,7 +208,7 @@ export class ItemSheetFFG extends foundry.appv1.sheets.ItemSheet {
         break;
       case "shipattachment":
         this.position.width = 385;
-        this.position.height = 615;
+        this.position.height = 720;
         data.modTypeSelected = "vehicle";
         break;
       case "ability":
@@ -447,6 +450,11 @@ export class ItemSheetFFG extends foundry.appv1.sheets.ItemSheet {
   /** Bind Star Wars FFG listeners independently from the V1 sheet lifecycle. */
   _activateFFGListeners(html) {
     void this._promptForUnconfiguredCharacteristicTalents();
+    const editDescription = html.find(".ffg-description prose-mirror > button.toggle");
+    if (editDescription.length) {
+      const label = game.i18n.localize("SWFFG.Editor.EditDescription");
+      editDescription.attr({ title: label, "aria-label": label });
+    }
     html.find('.specialization-talent input[data-manual-talent]').on('change', async event => {
       event.stopPropagation();
       const input = event.currentTarget;
@@ -1805,7 +1813,7 @@ export class ItemSheetFFG extends foundry.appv1.sheets.ItemSheet {
       if (li.data("item-type") === "itemattachment") {
         const attachment = this.item.system.itemattachment?.[li.data("item-index")];
         if (!attachment) return;
-        description = attachmentDescription(attachment.system);
+        description = attachmentDescription(attachment);
       }
       let div = $(`<div class="item-details">${await foundry.applications.ux.TextEditor.enrichHTML(description)}</div>`);
       li.append(div.hide());

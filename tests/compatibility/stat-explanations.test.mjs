@@ -35,3 +35,28 @@ test('calculation diagnostics and explanations are bilingual without changing nu
  assert.equal(englishRows[0].sources[0].operation,'Base');assert.equal(englishRows[0].sources[0].operationLabel,'Base');
  assert.equal(JSON.stringify(actor),before);
 });
+
+test('Legacy and current effects use the same phase and priority order in both stat views', () => {
+  const key = 'system.stats.soak.value';
+  const changes = [
+    {key, type: 'multiply', value: 2, phase: 'final'},
+    {key, mode: 2, value: 1},
+    {key, mode: 1, value: 3},
+  ];
+  const actor = {
+    items: [{type: 'species', system: {attributes: {Wounds: {value: 10}, Strain: {value: 10}}}}],
+    flags: {starwarsffg: {automaticStats: {creationBrawn: 2, creationWillpower: 2}}},
+    system: {stats: {soak: {value: 14}}, characteristics: {Brawn: {value: 2}}},
+    _source: {system: {stats: {soak: {value: 2}}}},
+    allApplicableEffects: () => [{name: 'Test', active: true, system: {changes}}],
+  };
+  const automatic = calculateStats(actor);
+  assert.deepEqual(automatic.errors, []);
+  assert.equal(automatic.rows.find(row => row.id === 'soak').total, 14);
+  for (const enabled of [false, true]) {
+    actor.flags.starwarsffg.automaticStats.enabled = enabled;
+    const soak = explainStats(actor, french).find(row => row.id === 'soak');
+    assert.deepEqual(soak.sources.map(source => source.value), [2, 3, 1, 2]);
+    assert.ok(!soak.notes.includes(french.localize('SWFFG.UI.Calculation.Data.UnexplainedTotal')));
+  }
+});

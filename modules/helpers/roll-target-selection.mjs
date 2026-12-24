@@ -42,7 +42,7 @@ class RollTargets{
    const actor=actorFor(this.builder),vehicle=sourceActor(this.builder),others=[...foundry.applications.instances.values()].filter(app=>app.rendered&&app.actor&&[actor?.uuid,vehicle?.uuid].includes(app.actor.uuid));
    void chooseGroundTarget(this.builder,sourceToken(this.builder),()=>this.sync(),{sourceOptional:true,canTarget:doc=>doc.documentName==='Token'&&!!doc.actor,hideApps:others}).catch(error=>ui.notifications.warn(error.message));
   });label.append(this.pick);row.append(label);
-  this.clear=el('button','ffg-sheet-target-clear');this.clear.type='button';this.clear.dataset.rollTargetClear='';this.clear.setAttribute('aria-label',game.i18n.localize("SWFFG.UI.Dice.ClearTarget"));this.clear.title=this.clear.getAttribute('aria-label');this.clear.append(el('i','fa-solid fa-xmark'));this.clear.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();if(!this.busy&&!this.builder._postingRoll){canvas.tokens.setTargets([],{mode:'replace'});void this.sync();}});row.append(this.clear);field.append(row);
+  this.clear=el('button','ffg-sheet-target-clear');this.clear.type='button';this.clear.dataset.rollTargetClear='';this.clear.setAttribute('aria-label',game.i18n.localize("SWFFG.UI.Dice.ClearTarget"));this.clear.title=this.clear.getAttribute('aria-label');this.clear.append(el('i','fa-solid fa-xmark'));this.clear.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();if(canvas.ready&&canvas.scene&&!this.busy&&!this.builder._postingRoll){canvas.tokens.setTargets([],{mode:'replace'});void this.sync();}});row.append(this.clear);field.append(row);
   this.info=el('p','hint');this.info.style.cssText='font-size:11px;font-style:italic;margin:4px 0;text-align:justify';this.info.setAttribute('aria-live','polite');field.append(this.info);
   const anchor=host.querySelector(':scope>select')??host.firstElementChild;if(anchor)anchor.after(field);else host.append(field);
   this.root=field;this.refreshUI();void this.sync(true);
@@ -50,9 +50,10 @@ class RollTargets{
  refreshUI(){
   if(!this.root||this.closed)return;const targets=this.targets(),range=this.range(targets);
   this.name.textContent=targets.length===1?targets[0].name:targets.length>1?game.i18n.format('SWFFG.UI.Dice.SelectedTargets',{count:targets.length}):game.i18n.localize("SWFFG.UI.Dice.ChooseATarget");
-  this.clear.hidden=targets.length===0;this.clear.disabled=this.busy||!!this.builder._postingRoll;this.pick.disabled=this.busy||!!this.builder._postingRoll||!canvas.ready;
+  const canTarget=canvas.ready&&Boolean(canvas.scene);
+  this.clear.hidden=!canTarget||targets.length===0;this.clear.disabled=this.busy||!!this.builder._postingRoll;this.pick.disabled=this.busy||!!this.builder._postingRoll||!canTarget;
   if(!this.builder._postingRoll)this.builder.roll.targetTokenUuids=targets.map(token=>token.document.uuid);
-  this.info.textContent=this.error??(range?(bands[range.band]?game.i18n.localize(bands[range.band]):game.i18n.localize("SWFFG.UI.Dice.BeyondExtreme"))+(Number.isFinite(range.distance)?' · '+dualDistance(range.distance,canvas.scene):''):!canvas.ready?(game.i18n.localize("SWFFG.UI.Dice.OpenASceneToSelectATarget")):'');
+  this.info.textContent=this.error??(range?(bands[range.band]?game.i18n.localize(bands[range.band]):game.i18n.localize("SWFFG.UI.Dice.BeyondExtreme"))+(Number.isFinite(range.distance)?' · '+dualDistance(range.distance,canvas.scene):''):!canTarget?(game.i18n.localize("SWFFG.UI.Dice.OpenASceneToSelectATarget")):'');
   const base=range?.band===0?groundAttackDifficulty(actorFor(this.builder),this.builder.roll.item):range?.band;
   if(!this.error&&Number.isInteger(base)&&base>0&&base<=4){
    const dice=el('span','ffg-roll-range-dice');dice.style.cssText='display:inline-flex;gap:2px;margin-left:7px;vertical-align:middle;font-style:normal';

@@ -46,7 +46,7 @@
     --checkbox-checkmark-color: var(--ffg-input);
   }
 
-  & .window-content button:not(.header-control, .ffg-kit-sheet-link, .ffg-weapon-description-edit) {
+  & .window-content button:not(.header-control, .ffg-kit-sheet-link, .ffg-weapon-description-edit, .ffg-description button.toggle) {
     background: var(--ffg-panel);
     color: var(--ffg-ink);
     border: 1px solid var(--ffg-line);
@@ -77,7 +77,7 @@
     border: 0;
   }
 
-  & .sheet-body > .tab {
+  & .sheet-body > .tab:not(.ffg-description) {
     background: var(--ffg-panel);
     color: var(--ffg-ink);
     border: 1px solid var(--ffg-line);

@@ -1,27 +1,22 @@
 <form>
   <nav class="tabs" data-group="myGroup">
-    <a class="item" data-tab="basics">{{ localize "SWFFG.Items.Popout.Tabs.Basics" }}</a>
-    <a class="item" data-tab="base-mods">{{ localize "SWFFG.Items.Popout.Tabs.BaseMods"}}</a>
+    <button type="button" data-tab="basics">{{ localize "SWFFG.Items.Popout.Tabs.Basics" }}</button>
+    <button type="button" data-tab="base-mods">{{ localize "SWFFG.Items.Popout.Tabs.BaseMods"}}</button>
   </nav>
 
   <section class="content">
     {{!-- Basics Tab --}}
     <div class="tab" data-tab="basics" data-group="myGroup">
-      <div class="form-group">
+      <div class="form-group ffg-name">
         <label for="name">{{ localize "SWFFG.Name" }}</label>
         <input name="name" type="text" value="{{ data.clickedObject.name }}" placeholder="{{ localize "SWFFG.Name" }}">
       </div>
-      <div class="form-group">
-        <label for="description">{{ localize "SWFFG.TabDescription" }}</label>
-        {{editor data.clickedObject.system.enrichedDescription target="system.description"  button=true owner=owner editable=editable}}
+      <div class="ffg-description">
+        <div class="ffg-description-heading">{{ localize "SWFFG.TabDescription" }}</div>
+        <prose-mirror name="system.description" value="{{data.clickedObject.system.description}}" toggled>{{{data.clickedObject.system.enrichedDescription}}}</prose-mirror>
       </div>
       <div class="form-group">
-        <label for="system.type">
-          {{ localize "SWFFG.Type" }}&nbsp;
-          <span data-tooltip="{{ localize "SWFFG.Items.Popout.Type.Warning" }}" data-tooltip-direction="DOWN">
-            <i class="fa-regular fa-triangle-exclamation"></i>
-          </span>
-        </label>
+        <label for="system.type">{{ localize "SWFFG.Type" }}</label>
         <select name="system.type">
           {{ selectOptions data.typeChoices selected=data.clickedObject.system.type }}
         </select>

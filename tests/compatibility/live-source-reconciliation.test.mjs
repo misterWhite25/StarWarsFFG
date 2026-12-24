@@ -11,7 +11,7 @@ async function wizardFixture(api) {
   const events=[],errors=[],modules=new Map(),actors=new Map();
   if(api)modules.set(CORE,{api:{species:api}});
   const game={i18n:await systemI18n('fr'),modules,actors,packs:new Map(),items:[],user:{isGM:true,name:'GM'},users:[{isGM:true,active:true}],settings:{get:()=>0},socket:{on(){},emit(){events.push('socket');}}};
-  const context=vm.createContext({game,Number,CONFIG:{logger:{error:(...args)=>errors.push(args)}},Actor:{create:async()=>{events.push('create');return {id:'new'};}},
+  const context=vm.createContext({game,Number,setTimeout,clearTimeout,CONFIG:{logger:{error:(...args)=>errors.push(args)}},Actor:{create:async()=>{events.push('create');return {id:'new'};}},
     fromUuid:async uuid=>({uuid,type:'species',system:{startingXP:100}}),$:value=>({data:()=>value}),
     ui:{notifications:{warn(){},error(){}}},foundry:{applications:{api:{ApplicationV2:class{},HandlebarsApplicationMixin:C=>C},ux:{TextEditor:{enrichHTML:async value=>value}}}}});
   const {CharacterCreator}= (await loadSystemModule('helpers/character-creator.js',context,{
@@ -66,6 +66,51 @@ test('species choices remain for the same UUID and reset when changing species',
   assert.equal(wizard._steelersSpeciesStatus,undefined);assert.equal(previews,2);
 });
 
+test('species step checks both the navigation button and direct forward actions, never back',async()=>{
+  const {wizard}=await wizardFixture();
+  const moves=[];
+  wizard.tabGroups={primary:'species'};
+  wizard.rendered=true;
+  wizard.loadStepCatalogue=async step=>moves.push(step);
+  const move=direction=>wizard.constructor.moveCreationStep.call(wizard,null,{dataset:{direction}});
+  assert.ok(wizard.stepBlockReason('species'));
+  await move('forward');
+  wizard.data.selected.species={uuid:'Item.human'};
+  wizard._previewUpdating=Symbol();
+  wizard._steelersSpeciesPreviewPending=true;
+  await move('forward');
+  wizard._previewUpdating=null;
+  wizard._steelersSpeciesPreviewPending=false;
+  for(const status of ['choices-required','blocked']){
+    wizard._steelersSpeciesStatus={status};
+    assert.ok(wizard.stepBlockReason('species'));
+    await move('forward');
+  }
+  await move('back');
+  assert.deepEqual(moves,['background']);
+  for(const status of ['ready','already-applied','not-applicable']){
+    wizard._steelersSpeciesStatus={status};
+    assert.equal(wizard.stepBlockReason('species'),null);
+    await move('forward');
+  }
+  assert.deepEqual(moves,['background','career','career','career']);
+});
+
+test('a later career or specialization cannot invalidate a non-career grant silently',async()=>{
+  const {wizard,context}=await wizardFixture();
+  const choices=[{id:'one',filter:'non-career'},{id:'two',filter:'non-career'}];
+  context.CONFIG.FFG={skills:{Brawl:{label:'Pugilat'}}};
+  wizard.data.selected.species={flags:{'swffg-compendium-bilingual':{startingGrants:{choices}}}};
+  wizard.data.selected.speciesStartingChoices={one:'Brawl',two:'Charm'};
+  wizard.tempActor={system:{skills:{Brawl:{careerskill:true},Charm:{careerskill:false}}}};
+  wizard._steelersSpeciesStatus={status:'blocked'};
+  assert.match(wizard.speciesCareerConflict(),/Pugilat/);
+  assert.doesNotMatch(wizard.speciesCareerConflict(),/Charm/);
+  assert.ok(wizard.stepBlockReason('specialization'));
+  wizard._steelersSpeciesStatus={status:'ready'};
+  assert.equal(wizard.stepBlockReason('specialization'),null);
+});
+
 test('species XP bonus is optional, added once, and must be a safe integer',async()=>{
   const {wizard,game}=await wizardFixture();
   wizard.data.selected.species={system:{startingXP:100}};
@@ -118,6 +163,37 @@ test('species preview and final actor stay managed until synchronization has com
   }
 });
 
+test('the review name applies to the character and token, including drafts created by the GM for a player',async()=>{
+  for (const isGM of [true,false]) {
+    for (const entered of ['', '   ', '  Kaél "Vif" Naru  ']) {
+      const {wizard,game,actor,context}=await wizardFixture();
+      game.user.isGM=isGM;
+      game.user.id='owner';
+      actor.name='Nouveau PJ de GM';
+      const updates=[];
+      actor.update=async changes=>updates.push(changes);
+      const selected=wizard.data.selected;
+      Object.assign(selected,{species:{system:{startingXP:100}},career:{},specialization:{},characterName:entered});
+      selected.artwork={portrait:'portrait.webp',token:'token.webp'};
+      if (isGM) {
+        context.Actor.create=async data=>{actor.name=data.name;return actor;};
+        await wizard.createActorShim();
+        assert.equal(actor.name,entered.trim() || 'Nouveau PJ de GM');
+      } else {
+        wizard._draftSession='draft';
+        Object.assign(actor.flags,{wizardId:'draft',wizardPreviewOwner:game.user.id});
+        await wizard._finishCreation(actor.id);
+      }
+      assert.equal(wizard._completed,true);
+      const profile=updates.find(update=>update.img);
+      assert.equal(profile.img,'portrait.webp');
+      assert.equal(profile['prototypeToken.texture.src'],'token.webp');
+      assert.equal(profile['prototypeToken.name'],entered.trim() || undefined);
+      assert.equal(profile.name,!isGM && entered.trim() ? entered.trim() : undefined);
+    }
+  }
+});
+
 test('creation preview and final sheet both receive paid trees and motivation documents',async()=>{
   const {wizard,actor}=await wizardFixture();
   const item=(name,type)=>({name,type,uuid:'Item.'+name, toObject(){return {name,type,system:{talents:{},upgrades:{}}};}});
@@ -151,12 +227,26 @@ test('refunding a Force upgrade keeps other purchases and their XP costs',async(
   assert.equal(wizard.calcXp().available,75);
 });
 
+test('double confirmation creates only one character and failed drafts are removed before retry', async () => {
+  for (const fail of ['blocked', 'exception', 'ready']) {
+    const {wizard, actor, events} = await wizardFixture({syncWizardSpecies: async () => ({status: fail})});
+    Object.assign(wizard.data.selected, {species: {system: {startingXP: 100}}, career: {}, specialization: {}});
+    actor.delete = async () => events.push('discard');
+    if (fail === 'exception') actor.update = async () => { throw Error('Rejected'); };
+    await Promise.all([wizard.createActorShim(), wizard.createActorShim()]);
+    assert.equal(events.filter(event => event === 'create').length, 1);
+    assert.equal(events.includes('discard'), fail !== 'ready');
+    assert.equal(events.includes('sheet-render'), fail === 'ready');
+    if (fail !== 'ready') assert.equal(wizard._finalizing, false);
+  }
+});
+
 test('only the initiating wizard processes an active GM reply once',async()=>{
   const {wizard,game}=await wizardFixture();
   game.user.id='player';
   game.users.activeGM={id:'gm'};
   const created=[];
-  wizard.createActor=async id=>created.push(id);
+  wizard.createActor=async id=>{created.push(id);wizard._completed=true;};
   wizard._finalRequest='pending';
   wizard._wizardSession='session';
   const reply={eventType:'pcWizard',event:'createFinalActorResponse',recipient:'player',

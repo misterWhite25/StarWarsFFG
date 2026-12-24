@@ -137,7 +137,7 @@ async function loadEquipmentSheet(enrich = async (_item, text) => text) {
     game: {i18n: {format: key => key}}, CONFIG: {FFG: {skills: {}}}});
   const sheetModule = new vm.SourceTextModule(await readFile(new URL('../../modules/items/item-sheet-ffg.js', import.meta.url), 'utf8'), {context});
   const dependencies = {
-    applyItemAttachment() {}, transferItemEffects() {}, buySpecializationTalent() {}, setSpecializationTalent() {},
+    kitDescription: (kit, text) => text ?? kit.system.description, applyItemAttachment() {}, transferItemEffects() {}, buySpecializationTalent() {}, setSpecializationTalent() {},
     specializationProgress: () => ({open: new Set(), local: new Set()}), specializationPurchase() {},
     specializationSources: () => ({specializations: [], standaloneTalents: []}),
     LegacyDialogV2: {}, deleteDataField() {}, enrichedSheetText: enrich,

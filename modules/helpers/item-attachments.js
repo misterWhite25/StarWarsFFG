@@ -1,3 +1,4 @@
+import {duplicateSuperiorKit} from './superior-kit.mjs';
 import ItemHelpers from './item-helpers.js';
 
 export async function applyItemAttachment(target, source, {applyOptionalMods = true, installation} = {}) {
@@ -9,6 +10,9 @@ export async function applyItemAttachment(target, source, {applyOptionalMods = t
     || (target.type === 'shipweapon' && system.type === 'weapon');
   if (!compatible) return;
 
+  if (type === 'itemattachment' && duplicateSuperiorKit(target, attachment)) {
+    return {reason: 'SWFFG.KitWorkshop.AlreadySuperior'};
+  }
   const remaining = target.system.hardpoints?.current;
   if (type === 'itemattachment' && !(remaining - system.hardpoints.value >= 0)) {
     return {reason: 'SWFFG.UI.Item.NotEnoughHardpoints', remaining};

@@ -45,7 +45,7 @@ export default class SheetOptions {
     );
     const title = game.i18n.localize(this.constructor.sheetLabel) + ' ' + game.i18n.localize('SWFFG.Options') + ': ' + this.data.object.name;
     await DialogV2.wait({
-      window: {title}, classes: ['starwarsffg'], content,
+      window: {title}, classes: ['starwarsffg', 'ffg-sheet-options'], position: {width: 580}, content,
       buttons: [{
         action: 'accept', icon: 'fas fa-check', label: game.i18n.localize('SWFFG.ButtonAccept'), default: true,
         callback: async (_event, _button, dialog) => {

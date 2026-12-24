@@ -1,0 +1,127 @@
+.application.starwarsffg.ffg-embedded-editor {
+  --editor-line: color-mix(in srgb, var(--ffg-line) 60%, transparent);
+  --editor-heading: var(--ffg-heading-surface, var(--ffg-accent-surface));
+  --editor-heading-text: var(--ffg-heading-ink, var(--ffg-ink));
+  font: 400 14px/1.45 Arial, sans-serif;
+
+  & > .window-content {
+    gap: 14px;
+    padding: 14px;
+    overflow: auto;
+  }
+
+  & nav.tabs {
+    display: flex;
+    flex: none;
+    align-items: stretch;
+    gap: 4px;
+    height: auto;
+    margin: 0;
+    padding: 3px;
+    border: 1px solid var(--editor-line);
+    border-radius: 7px;
+    background: var(--ffg-panel);
+  }
+
+  & nav.tabs button {
+    flex: 1;
+    min-width: 0;
+    height: auto;
+    min-height: 32px;
+    padding: 5px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--ffg-muted-ink);
+    box-shadow: none;
+    font: 400 13px/1.25 Arial, sans-serif;
+    white-space: normal;
+    text-shadow: none;
+  }
+
+  & nav.tabs button:hover {
+    background: var(--ffg-accent-surface);
+    color: var(--ffg-ink);
+  }
+
+  & nav.tabs button.active {
+    outline: none;
+    background: var(--editor-heading);
+    color: var(--editor-heading-text);
+    box-shadow: inset 0 -2px var(--ffg-heading-line, var(--ffg-link));
+  }
+
+  & .content { flex: none; }
+  & .tab[data-tab="basics"].active {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 90px;
+    gap: 12px;
+  }
+
+  & .tab.ffg-itemattachment.active { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); }
+  & :is(.ffg-name, .ffg-description, .ffg-type) { grid-column: 1 / -1; }
+  & .form-group {
+    display: grid;
+    align-content: end;
+    gap: 4px;
+    min-width: 0;
+    margin: 0;
+  }
+
+  & .form-group label {
+    color: var(--ffg-muted-ink);
+    font: 400 13px/1.35 Arial, sans-serif;
+  }
+
+  & :is(input:not([type="checkbox"]), select) {
+    min-width: 0;
+    width: 100%;
+    height: 32px;
+    margin: 0;
+    border: 1px solid var(--ffg-line);
+    border-radius: 5px;
+    background: var(--ffg-input);
+    color: var(--ffg-ink);
+    font: inherit;
+  }
+
+  & input[type="number"] { text-align: center; }
+  & input[type="checkbox"] { justify-self: center; margin: 6px 0; }
+  & :is(button, input, select):focus-visible {
+    outline: 2px solid var(--ffg-link);
+    outline-offset: 1px;
+  }
+
+  & prose-mirror.active { height: 260px; }
+  & prose-mirror.inactive .editor-content { min-height: 52px; max-height: 40vh; }
+
+  & .attributes :is(.attributes-header, .attribute) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 64px 26px;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 6px;
+    text-align: center;
+  }
+
+  & .attributes .attributes-header, & .modification_title h2 {
+    margin: 0 0 6px;
+    background: var(--editor-heading);
+    color: var(--editor-heading-text);
+    font: 400 13px/1.35 Arial, sans-serif;
+    border: 0;
+    border-radius: 5px;
+  }
+
+  & .modification_title h2 { display: flex; justify-content: space-between; padding: 8px; }
+  & .modification_header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 90px;
+    gap: 8px;
+    margin-bottom: 12px;
+    padding: 0;
+    border: 0;
+  }
+
+  & .modification_header :is(.attributes, .form-group:has(input[type="text"])) { grid-column: 1 / -1; }
+}

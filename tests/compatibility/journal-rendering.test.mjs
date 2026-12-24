@@ -7,7 +7,10 @@ async function journal(theme, enrichHTML) {
   const enrichers = [];
   const game = {settings: {get: () => theme}, i18n: {lang: 'fr'}};
   const context = vm.createContext({game, CONFIG: {TextEditor: {enrichers}}, document: {
-    createElement: tag => ({tag, classList: {add(...classes) { this.classes = classes; }}}),
+    createElement: tag => ({
+      tag, classList: {add(...classes) { this.classes = classes; }},
+      get outerHTML() { return '<span class="' + this.classList.classes.join(' ') + '">' + this.textContent + '</span>'; },
+    }),
   }, foundry: {applications: {ux: {TextEditor: {enrichHTML}}}}});
   return {api: (await loadSystemModule('helpers/journal.js', context)).namespace, game, enrichers};
 }
@@ -32,6 +35,18 @@ test('dice enrichment preserves both code formats, adjacent dice, theme glyphs a
     api.register_oggdude_tag_enricher();
     const lineBreak = enrichers.find(entry => entry.pattern.test('text[BR]after'));
     assert.equal('first[BR]second[BR]'.replace(lineBreak.pattern, '\n'), 'first\nsecond\n');
+  }
+});
+
+test('kit previews distinguish Advantage from Boost and preserve escaped prose', async () => {
+  for (const theme of ['starwars', 'genesys']) {
+    const {api} = await journal(theme);
+    api.register_dice_enricher();
+    const text = '&lt;note&gt; [AD][BO] [unknown]';
+    const result = '&lt;note&gt; <span class="dietype ' + theme + ' advantage">a</span>' +
+      '<span class="dietype starwars boost">b</span> [unknown]';
+    assert.equal(api.renderDiceTokens(text), result);
+    assert.equal(api.renderDiceTokens(text.replace('[AD]', ':advantage:')), result);
   }
 });
 

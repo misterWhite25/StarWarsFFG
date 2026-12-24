@@ -1,7 +1,7 @@
 /* The native window frame and standard controls share the system palette.
    More specific sheet styles still provide accents for their own mechanics. */
 :is(body.theme-dark .application:not(.theme-light), .application.theme-dark):where(
-  .starwarsffg, .ffg-dialog, .ffg-banner-gallery, #ffg-trombinoscope,
+  .starwarsffg, .dialog, .ffg-dialog, .ffg-banner-gallery, #ffg-trombinoscope,
   .sc-window, .sc-action-dialog, .sc-shield-dialog, .sc-shot-dialog
 ) {
   --color-text-primary: var(--ffg-ink);

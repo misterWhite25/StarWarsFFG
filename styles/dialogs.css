@@ -1,0 +1,189 @@
+.application.dialog.ffg-refresh-trees {
+  & ul { max-height: 35vh; overflow-y: auto; padding-left: 1.25rem; }
+  & p { text-align: justify; }
+  & .refresh-warning {
+    border-left: 3px solid #d29a44;
+    padding: .65rem .8rem;
+    background: var(--ffg-accent-surface);
+  }
+  & .form-footer button { flex: 1 1 auto; }
+  & .form-footer button[data-action="apply"] { background: #38586c; color: white; }
+}
+
+/* Foundry document creation, prompts and system DialogV2 subclasses share this frame.
+   Keep the content layout and any specialized controls in their own components. */
+.application.dialog {
+  --color-text-primary: var(--ffg-ink);
+  --color-text-secondary: var(--ffg-muted-ink);
+  --color-form-label: var(--ffg-ink);
+  --color-form-label-hover: var(--ffg-ink);
+  --color-form-hint: var(--ffg-muted-ink);
+  --color-form-hint-hover: var(--ffg-ink);
+  --color-text-hyperlink: var(--ffg-link);
+  --color-scrollbar: var(--ffg-line);
+  --button-focus-outline-color: var(--ffg-link);
+  --input-focus-outline-color: var(--ffg-link);
+  --checkbox-checked-color: var(--ffg-link);
+  --checkbox-checkmark-color: var(--ffg-input);
+  background: var(--ffg-window-background);
+  border: 1px solid var(--ffg-line);
+  border-radius: .5rem;
+  color: var(--ffg-ink);
+
+  & > .window-header {
+    background: #29323c;
+    color: #e5eaf0;
+    border-bottom: 1px solid var(--ffg-line);
+  }
+  & .window-title { font: 500 .875rem/1.35 Arial, sans-serif; }
+  & > .window-content {
+    padding: .9rem;
+    background: var(--ffg-window-background);
+    color: var(--ffg-ink);
+    font: 400 .875rem/1.45 Arial, sans-serif;
+  }
+  & .dialog-form { gap: .8rem; }
+  & .dialog-content > p { margin: 0; text-align: justify; }
+  & .form-group > label { font-weight: 500; }
+  & .window-content :where(input:not([type]), input:is([type=text],[type=number],[type=search],[type=email],[type=url],[type=password]), select, textarea) {
+    background-color: var(--ffg-input);
+    border: 1px solid var(--ffg-line);
+    border-radius: .3rem;
+    color: var(--ffg-ink);
+    font: inherit;
+    box-shadow: none;
+
+    &:is(:disabled, [readonly]) {
+      background-color: var(--ffg-muted-panel);
+      color: var(--ffg-muted-ink);
+    }
+    &::placeholder { color: var(--ffg-muted-ink); opacity: 1; }
+  }
+  & select option { background-color: var(--ffg-input); color: var(--ffg-ink); }
+  & .window-content :is(input, select, textarea, button):focus-visible {
+    outline: 2px solid var(--ffg-link);
+    outline-offset: 2px;
+    box-shadow: none;
+  }
+
+  & .dialog-form > .form-footer {
+    border-top: 1px solid var(--ffg-line);
+    padding-top: .75rem;
+    gap: .5rem;
+  }
+  & .form-footer button:focus:not(:focus-visible) { outline: none; }
+  & .form-footer button {
+    background: var(--ffg-panel);
+    border: 1px solid var(--ffg-line);
+    border-radius: .35rem;
+    color: var(--ffg-ink);
+    font: inherit;
+    box-shadow: none;
+    text-shadow: none;
+  }
+  & .dialog-form > .form-footer button[type=submit]:only-child:enabled {
+    background: #38586c;
+    border-color: #68889b;
+    color: #fff;
+  }
+  & .dialog-form > .form-footer button:enabled:hover {
+    background: #446d83;
+    border-color: #829eaf;
+    color: #fff;
+  }
+}
+
+.application.dialog.ffg-sheet-options {
+  max-width: calc(100vw - 2rem);
+  max-height: calc(100dvh - 2rem);
+
+  & .dialog-form { min-height: 0; }
+  & .dialog-content { min-height: 0; overflow-y: auto; }
+  & .sheet-options-dialog { display: block; padding: 0 .25rem; }
+  & .form-group {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 42%);
+    align-items: center;
+    gap: .22rem 1rem;
+    margin: 0;
+    padding: .6rem 0;
+  }
+  & .form-group:first-child { padding-top: .2rem; }
+  & .form-group:last-child { padding-bottom: .2rem; }
+  & .form-group + .form-group {
+    border-top: 1px solid color-mix(in srgb, var(--ffg-line) 35%, transparent);
+  }
+  & .form-group > label { line-height: 1.35; }
+  & .form-fields { min-width: 0; justify-content: flex-end; }
+  & .form-fields input[type=checkbox] { margin: 0; }
+  & .form-group > .notes {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--ffg-muted-ink);
+    font: italic 400 .75rem/1.4 Arial, sans-serif;
+    text-align: justify;
+  }
+}
+
+.application.dialog.ffg-refresh-world {
+  max-width: calc(100vw - 2rem);
+  max-height: calc(100dvh - 2rem);
+
+  & .dialog-form, & .dialog-content { min-height: 0; }
+  & .dialog-content { overflow-y: auto; gap: .75rem; }
+  & .refresh-summary {
+    display: grid;
+    grid-template-columns: 1fr 1.5fr 1.2fr;
+    background: var(--ffg-panel);
+    border-radius: .35rem;
+    padding: .6rem 0;
+  }
+  & .refresh-summary div { display: grid; text-align: center; align-content: center; }
+  & .refresh-summary div + div { border-left: 1px solid var(--ffg-line); }
+  & .refresh-summary strong { color: var(--ffg-link); font-size: 1.25rem; }
+  & .refresh-summary span, & .refresh-muted, & small {
+    color: var(--ffg-muted-ink);
+    font-size: .8rem;
+  }
+  & .refresh-scroll {
+    overflow: auto;
+    max-height: clamp(7rem, 100dvh - 23rem, 29rem);
+    border: 1px solid var(--ffg-line);
+    border-radius: .35rem;
+  }
+  & table { width: 100%; margin: 0; border: 0; table-layout: fixed; background: none; }
+  & :is(th, td) {
+    text-align: left;
+    vertical-align: middle;
+    padding: .45rem .6rem;
+    overflow-wrap: anywhere;
+    font: inherit;
+    color: inherit;
+    text-shadow: none;
+  }
+  & thead { position: sticky; top: 0; background: #38586c; color: white; font-size: .8125rem; }
+  & thead th:first-child { width: 30%; }
+  & thead th:nth-child(2) { width: 30%; }
+  & thead th:nth-child(3) { width: 16%; }
+  & .dialog-form > .form-footer button[data-action="apply"]:enabled {
+    background: #38586c;
+    color: #fff;
+  }
+  & .dialog-form > .form-footer button[data-action="apply"]:enabled:hover { background: #446d83; }
+  & tr > :nth-last-child(-n+2) { text-align: center; font-variant-numeric: tabular-nums; }
+  & tbody th { color: var(--ffg-link); font-weight: 600; }
+  & tbody tr { background: transparent; }
+  & tbody:nth-of-type(odd) { background: var(--ffg-panel); }
+  & tbody tr + tr td { border-top: 1px solid color-mix(in srgb, var(--ffg-line) 35%, transparent); }
+  & td strong {
+    display: inline-block;
+    min-width: 1.65rem;
+    padding: 0 .25rem;
+    border-radius: .25rem;
+    color: #382608;
+    background: #e7c182;
+  }
+  & small { display: block; }
+  & .dialog-content p { margin: 0; font-size: .8125rem; }
+  & .dialog-content p:last-child { color: var(--ffg-muted-ink); font-style: italic; }
+}

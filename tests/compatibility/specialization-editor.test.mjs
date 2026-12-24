@@ -191,6 +191,7 @@ test("only a GM in character edit mode can link and unlink an acquired talent wi
     ['../compatibility/data-operators.js', ['deleteDataField']],
     ['../helpers/actor-helpers.js', ['default', 'xpLogSpend', 'xpLogEarn']],
     ['./actor-helpers.js', ['xpLogSpend', 'xpLogEarn']],
+    ['../helpers/equipment-kits.mjs', ['kitDescription']],
     ['../helpers/item-attachments.js', ['applyItemAttachment', 'transferItemEffects']],
     ['./item-helpers.js', ['default']],
     ['./item-editor.js', ['forcePowerEditor', 'itemEditor']],

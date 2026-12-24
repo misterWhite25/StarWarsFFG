@@ -89,6 +89,14 @@ After preparing the browser runtime and launching the disposable world:
 npm run test:e2e -- --trace on
 ```
 
+To check all eight guided creation steps in French, enable Babele and Steelers Core Rule in the disposable world and run
+
+```bash
+npm run test:e2e:creation
+```
+
+The scenario checks species choices, career and specialization ranks, XP, motivations, and the saved character and token names. When the Steelers Equipment pack is available, it also buys a weapon and checks the credit balance and final inventory.
+
 Run the two-player stock and advancement scenarios on their own with:
 
 \`\`\`bash

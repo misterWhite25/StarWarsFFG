@@ -288,6 +288,214 @@
   text-align:center;
 }
 
+/* The portrait and identity share a frame in the full character view. */
+.application.starwarsffg.sheet.actor.v2.ffg-character-sheet .header-fields > .container:has(> .profile-block) {
+  border: 1px solid var(--ffg-char-line);
+  border-top: 2px solid var(--ffg-char-ring);
+  border-radius: 8px;
+  background: var(--ffg-char-surface);
+  & > .profile-block {
+    align-self: center;
+    margin: 0;
+    padding: .5rem;
+  }
+  & .profile-img { display: block; margin: auto; }
+  & > .minion-name { padding: .5rem 0 .5rem .75rem; background: transparent; clip-path: none; }
+  & > .profile-block > .block-background { background: transparent; }
+  &.ffg-adversary-identity .header-name {
+    background: transparent;
+    border: 0;
+    clip-path: none;
+  }
+  & > .container { min-width: 0; }
+}
+.application.starwarsffg.sheet.actor.v2.ffg-character-sheet.character .header-fields .header-name.ffg-identity-panel {
+  container: ffg-identity / inline-size;
+  height: auto;
+  max-height: none;
+  overflow: visible;
+  clip-path: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin: 0;
+  padding: .8rem 1rem;
+  border: 0;
+  background: transparent;
+  color: var(--ffg-ink);
+  font: 400 .875rem/1.35 Arial, sans-serif;
+
+  & .ffg-identity-heading {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .5rem 1rem;
+    padding-bottom: .7rem;
+    border-bottom: 1px solid var(--ffg-char-line);
+  }
+  & h2 {
+    flex: 1 1 12rem;
+    min-width: 0;
+    margin: 0;
+    border: 0;
+    line-height: 1;
+  }
+  & h2 input[name="name"] {
+    height: 2.45rem;
+    padding: 0;
+    margin: 0;
+    border: none;
+    border-radius: .25rem;
+    background: transparent;
+    color: var(--ffg-char-ink);
+    font: 700 clamp(1.25rem, 4.5cqi, 1.8rem)/1.2 system-ui, sans-serif;
+    text-overflow: ellipsis;
+    text-shadow: none;
+    box-shadow: none;
+  }
+  & h2 input[name="name"]:focus {
+    background: var(--ffg-stat-input);
+    outline: 1px solid var(--ffg-char-ring);
+    text-overflow: clip;
+  }
+  & .ffg-starting-ranks-button {
+    width: auto;
+    height: auto;
+    min-height: 2rem;
+    margin: 0;
+    padding: .4rem .7rem;
+    gap: .45rem;
+    border: 1px solid #68889b;
+    border-radius: .35rem;
+    background: #38586c;
+    color: #f4f9fc;
+    font: 500 .8125rem/1.3 Arial, sans-serif;
+    text-shadow: none;
+    box-shadow: none;
+  }
+  & .ffg-starting-ranks-button:is(:hover, :focus-visible) {
+    background: #446d83;
+    border-color: var(--ffg-char-ring-accent);
+  }
+  & .ffg-character-identity {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .7rem 1rem;
+    margin: 0;
+    padding: .85rem 0 0;
+    border: 0;
+    font: inherit;
+    text-shadow: none;
+  }
+  & .ffg-character-identity:not(:has(.ffg-identity-specializations)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  & dt {
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+    min-height: 1rem;
+    margin: 0 0 .4rem;
+    color: var(--ffg-link);
+    font: 600 .7rem/1.3 Arial, sans-serif;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    text-shadow: none;
+  }
+  & dt .ffg-purchase { font-size: .9rem; cursor: pointer; }
+  & .ffg-character-identity > div { min-width: 0; }
+  & dd[data-identity-list] {
+    display: flex;
+    align-items: center;
+    gap: .35rem;
+    flex: 1;
+    flex-wrap: nowrap;
+    overflow: clip;
+    margin: 0;
+    min-width: 0;
+  }
+  & dd[data-identity-list] > [hidden] { display: none; }
+  & .ffg-character-identity dd .item {
+    flex: none;
+    width: max-content;
+    max-width: none;
+    white-space: nowrap;
+    margin: 0;
+    padding: .3rem .5rem;
+    gap: .45rem;
+    border: 1px solid var(--ffg-char-line);
+    border-radius: .35rem;
+    background: var(--ffg-stat-input);
+    color: var(--ffg-stat-ink);
+    font: inherit;
+    cursor: pointer;
+  }
+  & .ffg-character-identity dd .item:hover { border-color: var(--ffg-char-ring); }
+  & dd .item .item-delete {
+    width: 1.15rem;
+    height: 1.15rem;
+    min-height: 0;
+    min-width: 0;
+    padding: 0;
+    margin: 0;
+    border: none;
+    color: var(--ffg-muted-ink);
+    background: transparent;
+    font: 1.125rem/1 Arial, sans-serif;
+    box-shadow: none;
+  }
+  & dd .item .item-delete:hover { color: var(--ffg-stat-burgundy); }
+  & dd .ffg-identity-more {
+    flex: none;
+    width: auto;
+    max-width: 100%;
+    min-width: 2rem;
+    height: auto;
+    margin: 0;
+    padding: .3rem .45rem;
+    border: 1px solid var(--ffg-char-ring);
+    border-radius: .35rem;
+    background: var(--ffg-accent-surface);
+    color: var(--ffg-link);
+    font: 600 .8125rem/1.35 Arial, sans-serif;
+    box-shadow: none;
+  }
+  & dd .ffg-identity-more:is(:hover, :focus-visible) {
+    background: #38586c;
+    color: #fff;
+  }
+  & .drag-note {
+    padding: .3rem .5rem;
+    border: 1px dashed var(--ffg-line);
+    border-radius: .35rem;
+    color: var(--ffg-muted-ink);
+    font: 400 .8125rem/1.4 Arial, sans-serif;
+  }
+
+  @container ffg-identity (max-width: 580px) {
+    & .ffg-character-identity dd .item { font-size: .8125rem; gap: .4rem; }
+  }
+
+  @container ffg-identity (max-width: 515px) {
+    & .ffg-character-identity { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    & .ffg-identity-specializations { grid-column: 1 / -1; }
+  }
+  @container ffg-identity (420px < width <= 515px) {
+    & .ffg-identity-specializations { display: flex; align-items: center; gap: .75rem; }
+    & .ffg-identity-specializations dt { margin: 0; }
+  }
+  @container ffg-identity (max-width: 420px) {
+    & .ffg-starting-ranks-button { width: 100%; }
+    & .ffg-character-identity,
+    & .ffg-character-identity:not(:has(.ffg-identity-specializations)) { grid-template-columns: 1fr; }
+    & .ffg-character-identity > div { display: grid; grid-template-columns: 7rem minmax(0, 1fr); align-items: center; }
+    & dt { margin: 0; font-size: .65rem; }
+  }
+  @container ffg-identity (max-width: 275px) {
+    & .ffg-character-identity > div { grid-template-columns: 1fr; gap: .2rem; }
+  }
+}
+
 /* Rounded characteristic cards retain the familiar circular scores. */
 .application.starwarsffg.sheet.actor.v2:is(.ffg-character-sheet,.ffg-vehicle-sheet) {
   --ffg-char-surface:linear-gradient(155deg,#f0f5f4,#f5f3ed);
@@ -326,6 +534,55 @@
   box-shadow:0 1px 2px #1e39420a;
   overflow:hidden;
 }
+.application.starwarsffg.sheet.actor.v2.ffg-character-sheet .tab.characteristics .characteristic-item {
+  position: relative;
+
+  & .ffg-starting-score {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--ffg-char-line);
+    border-radius: 5px;
+    background: var(--ffg-stat-input);
+    color: var(--ffg-link);
+    font: 600 12px/1 Arial, sans-serif;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    box-shadow: none;
+    cursor: help;
+  }
+  & select.ffg-starting-score {
+    appearance: none;
+    display: block;
+    text-align-last: center;
+    background: var(--ffg-input);
+    color: var(--ffg-char-ink);
+    border-color: var(--ffg-char-ring-accent);
+    cursor: pointer;
+  }
+  & .ffg-starting-score:is(:hover, :focus-visible) {
+    border-color: var(--ffg-link);
+    outline: 1px solid var(--ffg-link);
+  }
+}
+@container character-sheet (650px < width < 750px) or (width < 380px) {
+  .application.starwarsffg.sheet.actor.v2.ffg-character-sheet .tab.characteristics .characteristic-item .ffg-starting-score {
+    top: 3px;
+    right: 3px;
+    width: 17px;
+    height: 17px;
+  }
+}
+/* The compact combat bar only has room for the current characteristic. */
+.application.starwarsffg.sheet.actor.v2 .ffg-combat-characteristics .ffg-starting-score { display: none; }
 .application.starwarsffg.sheet.actor.v2.ffg-character-sheet .sheet-body :is(.tab.characteristics,.ffg-combat-characteristics) .characteristic-item .characteristic {
   display:grid;
   place-items:center;
@@ -440,6 +697,14 @@
   --ffg-table-heading-ink:#fff;
   --ffg-table-heading-muted:#f2e4e6;
   --ffg-table-heading-rule:#a76e76;
+}
+
+/* The native add button should follow the same line box as the inventory icons. */
+.application.starwarsffg.sheet.actor.v2.ffg-character-sheet .ffg-possessions .items-header [data-possession-add] {
+  display:block;
+  height:auto;
+  min-height:0;
+  font:inherit;
 }
 
 /* Inventory counters use the same quiet cards as the character header. */
@@ -612,3 +877,333 @@
 .application.starwarsffg.sheet.actor.v2.ffg-character-sheet.minion:not(:has(.ffg-combat-layout)) .minion-stats>.ffg-maneuver-card{width:100%;min-width:0;height:100%;min-height:88px;align-self:stretch}
 @container character-sheet (max-width:680px){.application.starwarsffg.sheet.actor.v2.ffg-character-sheet.minion:not(:has(.ffg-combat-layout)) .minion-name{--ffg-minion-maneuver-columns:2}}
 @container character-sheet (max-width:450px){.application.starwarsffg.sheet.actor.v2.ffg-character-sheet.minion:not(:has(.ffg-combat-layout)) .minion-name{--ffg-minion-stat-columns:2}}
+
+.application.starwarsffg.dialog:is(.ffg-recalculate, .ffg-starting-ranks-dialog, .ffg-calculation-dialog, .ffg-identity-dialog) {
+  & .dialog-content { gap: .8rem; }
+  & p { margin: 0; text-align: justify; }
+  & .dialog-form .form-footer button[data-action="apply"]:enabled {
+    background: #34485b;
+    color: #fff8ec;
+    border-color: #697d8e;
+  }
+  & .dialog-form .form-footer button:enabled:hover {
+    background: #425c72;
+    color: #fff8ec;
+  }
+  & .window-content :is(select, button):focus:not(:focus-visible) { outline: none; }
+}
+
+.application.starwarsffg.dialog.ffg-identity-dialog {
+  max-width: calc(100vw - 2rem);
+  max-height: calc(100dvh - 2rem);
+
+  & .window-title { font-family: Arial, sans-serif; }
+  & .dialog-form { min-height: 0; }
+  & .dialog-content { min-height: 0; overflow-y: auto; }
+  & .ffg-identity-list {
+    display: grid;
+    gap: .35rem;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  & .ffg-identity-list li {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin: 0;
+    border-radius: .35rem;
+    background: var(--ffg-panel);
+    border: 1px solid color-mix(in srgb, var(--ffg-line) 55%, transparent);
+  }
+  & .ffg-identity-list li:hover { border-color: var(--ffg-link); }
+  & .ffg-identity-list button {
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    color: var(--ffg-ink);
+    margin: 0;
+  }
+  & .ffg-identity-list .identity-open {
+    justify-content: flex-start;
+    flex: 1;
+    min-width: 0;
+    height: auto;
+    padding: .65rem .75rem;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font: inherit;
+  }
+  & .ffg-identity-list .identity-remove {
+    width: 2rem;
+    margin-right: .25rem;
+    font: 1.125rem/1 Arial, sans-serif;
+  }
+  & .ffg-identity-list button:hover { color: var(--ffg-link); }
+}
+
+.application.starwarsffg.dialog.ffg-calculation-dialog {
+  max-width: calc(100vw - 2rem);
+  max-height: calc(100dvh - 2rem);
+
+  & .window-title, & > .window-content { font-family: Arial, sans-serif; }
+  & .dialog-form { min-height: 0; }
+  & .dialog-content {
+    min-height: 0;
+    overflow-y: auto;
+    container-type: inline-size;
+  }
+  & table {
+    width: 100%;
+    margin: 0;
+    border: 1px solid var(--ffg-line);
+    border-radius: .4rem;
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+    overflow: hidden;
+    background: var(--ffg-panel);
+    color: var(--ffg-ink);
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+  }
+  & :is(th, td) {
+    padding: .36rem .6rem;
+    font: inherit;
+    text-align: left;
+    vertical-align: middle;
+    overflow-wrap: anywhere;
+    border: 0;
+  }
+  & thead {
+    color: var(--ffg-ink);
+    background: var(--ffg-accent-surface);
+    text-shadow: none;
+    border: 0;
+  }
+  & thead th { font-weight: 600; padding-block: .48rem; }
+  & thead th:first-child { width: 33%; }
+  & th:is(:nth-child(2), :last-child), & .calc-base, & .calc-total { width: 11%; text-align: center; }
+  & tbody tr { background: transparent; }
+  & tbody :is(th, td) { border-top: 1px solid color-mix(in srgb, var(--ffg-line) 28%, transparent); }
+  & tbody tr:hover { background: color-mix(in srgb, var(--ffg-link) 8%, transparent); }
+  & .calc-base, & .calc-none { color: var(--ffg-muted-ink); }
+  & .calc-base[title] { cursor: help; }
+  & .calc-total {
+    background: color-mix(in srgb, var(--ffg-link) 10%, transparent);
+    color: var(--ffg-link);
+    font-weight: 700;
+  }
+  & .calc-effect {
+    display: inline-flex;
+    max-width: 100%;
+    align-items: baseline;
+    gap: .45rem;
+    vertical-align: middle;
+  }
+  & .calc-amount {
+    min-width: 2rem;
+    flex-shrink: 0;
+    max-width: 60%;
+    padding: .05rem .3rem;
+    border-radius: .25rem;
+    background: var(--ffg-accent-surface);
+    text-align: center;
+    font-size: .8125rem;
+    font-weight: 600;
+  }
+  & .positive, & .negative {
+    background: color-mix(in srgb, currentColor 13%, transparent);
+    color: var(--ffg-stat-teal, #246355);
+  }
+  & .negative { color: var(--ffg-stat-burgundy, #913e50); }
+  & summary { color: var(--ffg-link); cursor: pointer; font: inherit; }
+  & summary:hover { text-decoration: underline; }
+  & .calc-modifiers summary {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    list-style: none;
+  }
+  & .calc-modifiers summary::after {
+    content: "";
+    flex: none;
+    width: .42rem;
+    height: .42rem;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: translateY(-2px) rotate(45deg);
+  }
+  & .calc-modifiers details[open] summary::after { transform: translateY(2px) rotate(225deg); }
+  & .calc-breakdown {
+    display: grid;
+    gap: .3rem;
+    margin: .4rem 0 .1rem .35rem;
+    padding-left: .55rem;
+    border-left: 2px solid var(--ffg-line);
+  }
+  & .calc-incomplete {
+    display: block;
+    font-size: .8125rem;
+    color: var(--ffg-muted-ink);
+    cursor: help;
+    text-decoration: underline dotted;
+  }
+  & .calc-warning { border-left: 3px solid var(--ffg-link); padding-left: .65rem; }
+  & .calc-help p { margin-top: .35rem; color: var(--ffg-muted-ink); }
+  @container (max-width: 500px) {
+    & :is(th, td) { padding-inline: .3rem; }
+    & th:is(:nth-child(2), :last-child), & .calc-base, & .calc-total { width: 3.2rem; }
+  }
+}
+
+:is(body.theme-dark .application:not(.theme-light), .application.theme-dark).ffg-calculation-dialog {
+  --ffg-stat-teal: #90d9c2;
+  --ffg-stat-burgundy: #ffadb6;
+}
+
+.application.starwarsffg.dialog.ffg-recalculate {
+  max-height: calc(100dvh - 2rem);
+  max-width: calc(100vw - 2rem);
+
+  & .dialog-form { min-height: 0; }
+  & .dialog-content { min-height: 0; overflow-y: auto; }
+  & .creation-scores {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 0;
+    padding: .6rem 0;
+    background: var(--ffg-accent-surface);
+    border-radius: .4rem;
+  }
+  & .creation-scores > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .4rem;
+    padding-inline: .85rem;
+  }
+  & .creation-scores > div + div { border-left: 1px solid var(--ffg-line); }
+  & .creation-scores dt { color: var(--ffg-ink); font: inherit; text-shadow: none; }
+  & .score-source { display: block; color: var(--ffg-muted-ink); font-size: .75rem; }
+  & .creation-scores dd {
+    min-width: 1.5rem;
+    margin: 0;
+    text-align: center;
+    color: var(--ffg-link);
+    font-size: 1.35rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  & .stat-preview:empty { display: none; }
+  & .stat-preview { display: grid; gap: .6rem; }
+  & table { margin: 0; background: var(--ffg-panel); border: 1px solid var(--ffg-line); }
+  & :is(th, td) { padding: .35rem; text-align: center; font: inherit; }
+  & th:first-child { text-align: left; padding-left: .6rem; }
+  & thead, & tr.change {
+    background: var(--ffg-accent-surface);
+    color: var(--ffg-ink);
+    text-shadow: none;
+  }
+  & tr.change td:nth-child(3) { color: var(--ffg-link); font-weight: 700; }
+  & input[type="checkbox"] { margin: 0; vertical-align: middle; }
+  & .stat-note { font-size: .8125rem; color: var(--ffg-muted-ink); }
+  & .stat-warning { padding-left: .6rem; border-left: 3px solid var(--ffg-link); }
+}
+
+.application.starwarsffg.dialog.ffg-starting-ranks-dialog {
+  max-width: calc(100vw - 2rem);
+  max-height: calc(100dvh - 2rem);
+
+  & .dialog-form { min-height: 0; }
+  & .dialog-form .form-footer button:disabled {
+    color: var(--ffg-muted-ink);
+    background: transparent;
+    border-color: color-mix(in srgb, var(--ffg-line) 55%, transparent);
+  }
+
+  & .ffg-starting-ranks { display: flex; flex-direction: column; gap: .8rem; }
+  & .dialog-content { overflow-y: auto; min-height: 0; }
+  & .ffg-starting-ranks p { color: var(--ffg-muted-ink); }
+  & .rank-rules, & .rank-group header, & .rank-title, & .rank-count {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+  }
+  & .rank-rules, & .rank-group header { justify-content: space-between; flex-wrap: wrap; }
+  & .rank-rules { font: inherit; color: var(--ffg-ink); }
+  & .ffg-starting-ranks .rank-warning {
+    padding: .5rem .75rem;
+    border-left: 3px solid #d29a44;
+    color: var(--ffg-ink);
+    background: var(--ffg-accent-surface);
+  }
+  & .rank-rules select {
+    width: min(100%, 19rem);
+    height: 2rem;
+    padding-inline: .5rem;
+    border: 1px solid var(--ffg-line);
+    border-radius: .35rem;
+    background: var(--ffg-input);
+    color: var(--ffg-ink);
+    font: inherit;
+    box-shadow: none;
+  }
+  & .rank-group {
+    background: var(--ffg-panel);
+    border: 1px solid var(--ffg-line);
+    border-radius: .45rem;
+    overflow: hidden;
+  }
+  & .rank-group header {
+    padding: .55rem .8rem;
+    background: var(--ffg-accent-surface);
+    border-bottom: 1px solid color-mix(in srgb, var(--ffg-line) 55%, transparent);
+  }
+  & .rank-title { flex-wrap: wrap; row-gap: .2rem; }
+  & .rank-title > span { color: var(--ffg-link); font-size: .8125rem; }
+  & .rank-title i { margin-right: .4rem; }
+  & .rank-title strong { font-size: .9375rem; font-weight: 600; }
+  & .rank-count {
+    gap: .35rem;
+    padding: .2rem .55rem;
+    border-radius: .3rem;
+    background: var(--ffg-input);
+    color: var(--ffg-link);
+    font: 600 .8125rem/1.4 Arial, sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  & .rank-count:not(.complete) i { display: none; }
+  & .rank-count.complete { background: #31564f; color: #ecfff6; }
+  & .ffg-starting-rank-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: .25rem .65rem;
+    padding: .45rem;
+  }
+  & .ffg-starting-rank-options p { grid-column: 1 / -1; padding: .4rem; }
+  & .ffg-starting-rank-options label {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    min-height: 2.15rem;
+    padding: .25rem .5rem;
+    border: 1px solid transparent;
+    border-radius: .3rem;
+    color: var(--ffg-ink);
+    font: inherit;
+    cursor: pointer;
+  }
+  & .ffg-starting-rank-options input { flex: none; margin: 0; }
+  & .ffg-starting-rank-options label:has(:checked) {
+    background: var(--ffg-accent-surface);
+    border-color: var(--ffg-line);
+  }
+  & .ffg-starting-rank-options label:has(:disabled) { cursor: default; }
+  & .ffg-starting-rank-options label:has(:disabled:not(:checked)) { color: var(--ffg-muted-ink); }
+  & .ffg-starting-rank-options label:has(:enabled):is(:hover, :focus-within) {
+    background: var(--ffg-accent-surface);
+    border-color: var(--ffg-link);
+  }
+}

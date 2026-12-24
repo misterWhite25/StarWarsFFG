@@ -67,7 +67,9 @@ export function purchaseRank(actor, quote) {
     const id = foundry.utils.randomID();
     const change = (key, value) => ({key, ...EffectHelpers.changeType(), value});
     const changes = [change(path, 1), change('system.experience.available', -cost)];
-    if (!skill && key === 'Brawn') changes.push(change('system.stats.soak.value', 1));
+    if (!skill && key === 'Brawn') {
+      changes.push(change('system.stats.soak.value', 1), change('system.stats.encumbrance.max', 1));
+    }
     const [effect] = await actor.createEmbeddedDocuments('ActiveEffect', [{name: purchaseName(id), changes}]);
     if (!effect) return;
     try {

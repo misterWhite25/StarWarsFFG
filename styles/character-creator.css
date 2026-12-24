@@ -127,6 +127,7 @@
 }
 
 .wizard-selection li {
+  margin: 0;
   padding: .2rem .55rem;
   border: 1px solid #ffffff42;
   border-radius: .3rem;
@@ -830,6 +831,129 @@
   border-color: var(--ffg-link);
 }
 
+.starwarsffg.wizard.charCreator .wizard-species-choices {
+  margin: 0 0 .85rem;
+  gap: .25rem 1rem;
+  padding: .8rem 1rem;
+  background: var(--ffg-muted-panel);
+  border: 1px solid var(--ffg-line);
+  border-inline-start: 4px solid #609989;
+}
+
+.starwarsffg.wizard.charCreator .wizard-species-choices[data-attention] {
+  border-inline-start-color: #d29a41;
+  background: color-mix(in srgb, #d29a41 10%, var(--ffg-panel));
+}
+
+.starwarsffg.wizard.charCreator .wizard-species-choices > h3 {
+  font-size: .95rem;
+  font-weight: 600;
+}
+
+.starwarsffg.wizard.charCreator .wizard-species-choices > h3::before {
+  content: "\f00c" / "";
+  flex-basis: 1.25rem;
+  height: 1.25rem;
+  background: transparent;
+  color: var(--ffg-link);
+}
+
+.starwarsffg.wizard.charCreator .wizard-species-choices[data-attention] > h3::before {
+  content: "\f12a" / "";
+  background: #e4be81;
+  color: #233344;
+  border-radius: 50%;
+  font-size: .75rem;
+}
+
+.starwarsffg.wizard.charCreator .wizard-species-choices > p {
+  grid-column: 1;
+  margin: 0;
+  padding-inline-start: 1.8rem;
+  font-style: normal;
+  line-height: 1.45;
+  color: var(--ffg-ink);
+}
+
+.starwarsffg.wizard.charCreator .wizard-species-choices > button {
+  grid-row: 1 / 3;
+  padding-inline: .85rem;
+  border-color: var(--ffg-line);
+  background: var(--ffg-input);
+}
+
+.starwarsffg.wizard.charCreator .wizard-species-choices[data-attention] > button {
+  background: #e4be81;
+  border-color: #bf934e;
+  color: #1c2a36;
+}
+
+.starwarsffg.wizard.charCreator .wizard-species-choices > button:is(:hover, :focus-visible) {
+  outline: 2px solid var(--ffg-link);
+  outline-offset: 2px;
+}
+
+.application.starwarsffg.dialog.ffg-species-choices-dialog {
+  & > .window-content {
+    padding: .9rem;
+    font: 400 .875rem/1.4 Arial, sans-serif;
+  }
+
+  & .dialog-form, & .dialog-content {
+    gap: .85rem;
+  }
+
+  & .dialog-content > label {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .3rem;
+    color: var(--ffg-ink);
+    font: inherit;
+    text-shadow: none;
+  }
+
+  & .dialog-content select {
+    width: 100%;
+    min-width: 0;
+    height: 2rem;
+    padding-inline: .55rem;
+    border: 1px solid var(--ffg-line);
+    border-radius: .35rem;
+    background-color: var(--ffg-input);
+    color: var(--ffg-ink);
+    font: inherit;
+    box-shadow: none;
+  }
+
+  & .dialog-content select:required:invalid { color: var(--ffg-muted-ink); }
+  & .dialog-content option { color: var(--ffg-ink); background: var(--ffg-input); }
+
+  & .form-footer {
+    overflow: visible;
+    padding-top: .75rem;
+    border-top: 1px solid var(--ffg-line);
+  }
+
+  & .dialog-form .form-footer button[data-action="ok"] {
+    min-height: 2.25rem;
+    border: 1px solid #697d8e;
+    border-radius: .35rem;
+    background: #34485b;
+    color: #fff8ec;
+    font: inherit;
+    text-shadow: none;
+    box-shadow: none;
+  }
+
+  & .dialog-form .form-footer button[data-action="ok"]:enabled:hover { background: #425c72; }
+  & .window-content :is(select, button):focus:not(:focus-visible) { outline: none; }
+
+  & .window-content .dialog-form :is(select, button):focus-visible {
+    outline: 2px solid var(--ffg-link);
+    outline-offset: -2px;
+  }
+}
+
 .starwarsffg.wizard.charCreator .wizard-xp-intro {
   margin: 0 0 .8rem;
   color: var(--ffg-muted-ink);
@@ -1038,6 +1162,15 @@
 .starwarsffg .wizard-preview-specialization {
   justify-content: center;
   gap: .5rem;
+}
+
+.starwarsffg.wizard.charCreator .wizard-species-conflict {
+  margin: 0;
+  padding: .35rem .75rem;
+  align-self: center;
+  border-inline-start: 3px solid #d29a41;
+  color: var(--ffg-ink);
+  line-height: 1.4;
 }
 
 .wizard-step-navigation {
@@ -1279,10 +1412,37 @@
 
 [data-artwork-preview] > [hidden] { display: none; }
 
-.wizard-review-profile h3 {
-  margin: 0 0 .55rem;
+.starwarsffg.wizard.charCreator .wizard-review-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem .75rem;
+  margin-bottom: .65rem;
+  border: 0;
+  color: var(--ffg-muted-ink);
+  font-size: .875rem;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+  text-shadow: none;
+}
+
+.starwarsffg.wizard.charCreator .wizard-review-name input {
+  flex: 1 1 15rem;
+  min-width: 0;
+  height: 2rem;
+  padding-inline: .55rem;
+  border: 1px solid var(--ffg-line);
+  border-radius: .35rem;
+  background: var(--ffg-input);
   color: var(--ffg-ink);
-  font: 700 1.1rem/1.25 var(--font-body);
+  font: 400 .9375rem/1.4 Arial, sans-serif;
+  text-align: left;
+}
+
+.starwarsffg.wizard.charCreator .wizard-review-name input::placeholder {
+  color: var(--ffg-muted-ink);
+  opacity: 1;
 }
 
 .wizard-review-identity {

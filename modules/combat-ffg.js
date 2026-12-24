@@ -655,8 +655,8 @@ export class CombatTrackerFFG extends foundry.applications.sidebar.tabs.CombatTr
     const slot = Number(target.dataset.claimSlot);
     const slotId = target.closest("[data-alt-id]")?.dataset.altId;
     if (!slotId || this.viewed.turn !== slot || this.viewed.turns[slot]?.id !== slotId || this.viewed.getSlotClaims(this.viewed.round, slotId)) return;
-    const tokenCount = canvas.tokens.controlled.length;
-    const ownedTokenCount = canvas.tokens.ownedTokens.length;
+    const tokenCount = canvas.tokens?.controlled?.length ?? 0;
+    const ownedTokenCount = canvas.tokens?.ownedTokens?.length ?? 0;
     // you must have a single token selected to claim a slot
     if (tokenCount !== 1 && (tokenCount !== 0 || ownedTokenCount !== 1)) {
       ui.notifications.warn(game.i18n.localize("SWFFG.Notifications.Combat.Claim.OneToken"));

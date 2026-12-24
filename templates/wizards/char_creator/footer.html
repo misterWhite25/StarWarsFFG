@@ -3,6 +3,12 @@
     <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
     {{localize 'SWFFG.UI.Actor.WizardBack'}}
   </button>
+  {{#if speciesConflict}}
+    <p class="wizard-species-conflict" role="alert">
+      <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+      {{speciesConflict}} {{localize 'SWFFG.CharacterCreator.Entry.SpeciesReturn'}}
+    </p>
+  {{/if}}
   <button type="button" data-action="moveCreationStep" data-direction="forward">
     <span>{{localize 'SWFFG.UI.Actor.WizardForward'}} <small data-wizard-next-label></small></span>
     <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>

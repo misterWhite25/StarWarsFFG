@@ -12,62 +12,69 @@
           </div>
         </div>
         <div class="container">
-          <div class="header-name header-description-block">
-            <div>
-              <h2><input name="name" type="text" value="{{actor.name}}" placeholder="{{localize 'SWFFG.Name'}}" data-dtype="String" /></h2>
+          <div class="header-name header-description-block ffg-identity-panel">
+            <div class="ffg-identity-heading">
+              <h2><input name="name" type="text" value="{{actor.name}}" placeholder="{{localize 'SWFFG.Name'}}" aria-label="{{localize 'SWFFG.Name'}}" data-dtype="String" /></h2>
+              {{#unless limited}}
+                {{#if canChooseStartingRanks}}
+                  <button class="ffg-starting-ranks-button" type="button" data-choose-starting-ranks>
+                    <i class="fa-solid fa-list-check" aria-hidden="true"></i>{{localize "SWFFG.Advancement.StartingRanks.Title"}}
+                  </button>
+                {{/if}}
+              {{/unless}}
             </div>
-            <table class="character-details-table ffg-character-identity">
-              <colgroup>
-                <col class="ffg-identity-label-species">
-                <col>
-                <col class="ffg-identity-label-career">
-                <col>
-              </colgroup>
-              <tbody>
-              <tr>
-                <td>
-                  {{localize "SWFFG.Species"}}:
-                </td>
-                <td>
+            <dl class="character-details-table ffg-character-identity">
+              <div>
+                <dt>{{localize "SWFFG.Species"}}</dt>
+                <dd data-identity-list="SWFFG.Species">
                   {{#each_when actor.items "type" "species"}}
-                    <div class="species-pill item" data-item-id="{{item._id}}">{{item.name}} <i class="fas fa-times item-delete"></i></div>
+                    <div class="species-pill item" data-item-id="{{item._id}}">
+                      {{item.name}}
+                      {{#if @root.canEditIdentity}}
+                        <button type="button" class="item-delete" aria-label="{{localize 'SWFFG.UI.Actor.RemoveIdentity' name=item.name}}" title="{{localize 'SWFFG.UI.Actor.RemoveIdentity' name=item.name}}">&times;</button>
+                      {{/if}}
+                    </div>
                   {{else}}
                     <div class="drag-note">{{localize "SWFFG.DragNotes"}}</div>
                   {{/each_when}}
-                </td>
-                <td>
-                  {{localize "SWFFG.Career"}}:
-                </td>
-                <td>
+                </dd>
+              </div>
+              <div>
+                <dt>{{localize "SWFFG.Career"}}</dt>
+                <dd data-identity-list="SWFFG.Career">
                   {{#each_when actor.items "type" "career"}}
-                  <div class="career-pill item" data-item-id="{{item._id}}">{{item.name}} <i class="fas fa-times item-delete"></i></div>
+                    <div class="career-pill item" data-item-id="{{item._id}}">
+                      {{item.name}}
+                      {{#if @root.canEditIdentity}}
+                        <button type="button" class="item-delete" aria-label="{{localize 'SWFFG.UI.Actor.RemoveIdentity' name=item.name}}" title="{{localize 'SWFFG.UI.Actor.RemoveIdentity' name=item.name}}">&times;</button>
+                      {{/if}}
+                    </div>
                   {{else}}
-                  <div class="drag-note">{{localize "SWFFG.DragNotes"}}</div>
+                    <div class="drag-note">{{localize "SWFFG.DragNotes"}}</div>
                   {{/each_when}}
-                </td>
-              </tr>
-              <tr style="{{#if limited}}display:none;{{/if}}">
-                <td>
-                  <i class="fa-regular fa-circle-up ffg-purchase" data-buy-action="specialization" title="{{localize "SWFFG.Actors.Sheets.Purchase.Tooltip.Specialization" }}"></i>
-                  {{localize "SWFFG.Specializations"}}:
-                </td>
-                <td colspan="3">
-                  <div class="ffg-specialization-labels">
-                  {{#each_when actor.items "type" "specialization"}}
-                  <div class="specialization-pill item" data-item-id="{{item._id}}">
-                    {{item.name}} <i class="fas fa-times item-delete"></i>
-                  </div>
-                  {{else}}
-                  <div class="drag-note">{{localize "SWFFG.DragNotes"}}</div>
-                  {{/each_when}}
-                  </div>
-                  {{#if canChooseStartingRanks}}
-                    <button class="ffg-starting-ranks-button" type="button" data-choose-starting-ranks>{{localize "SWFFG.Advancement.StartingRanks.Title"}}</button>
-                  {{/if}}
-                </td>
-              </tr>
-              </tbody>
-            </table>
+                </dd>
+              </div>
+              {{#unless limited}}
+                <div class="ffg-identity-specializations">
+                  <dt>
+                    {{localize "SWFFG.Specializations"}}
+                    <i class="fa-regular fa-circle-up ffg-purchase" data-buy-action="specialization" title="{{localize "SWFFG.Actors.Sheets.Purchase.Tooltip.Specialization"}}"></i>
+                  </dt>
+                  <dd class="ffg-specialization-labels" data-identity-list="SWFFG.Specializations">
+                    {{#each_when actor.items "type" "specialization"}}
+                      <div class="specialization-pill item" data-item-id="{{item._id}}">
+                        {{item.name}}
+                        {{#if @root.canEditIdentity}}
+                          <button type="button" class="item-delete" aria-label="{{localize 'SWFFG.UI.Actor.RemoveIdentity' name=item.name}}" title="{{localize 'SWFFG.UI.Actor.RemoveIdentity' name=item.name}}">&times;</button>
+                        {{/if}}
+                      </div>
+                    {{else}}
+                      <div class="drag-note">{{localize "SWFFG.DragNotes"}}</div>
+                    {{/each_when}}
+                  </dd>
+                </div>
+              {{/unless}}
+            </dl>
           </div>
         </div>
       </div>
@@ -112,6 +119,18 @@
       <div class="grid grid-6col">
         {{#each data.characteristics as |characteristic id|}}
         <div class="characteristic-item flex-group-center" data-ability="{{id}}">
+          {{#with (lookup @root.startingScores id)}}
+            {{#if editable}}
+              <select class="ffg-starting-score" data-starting-score="{{key}}" data-species-id="{{speciesId}}"
+                      aria-label="{{label}}" data-tooltip="{{tooltip}}" data-tooltip-direction="UP">
+                {{#unless value}}<option value="" selected disabled>?</option>{{/unless}}
+                {{#each choices}}<option value="{{this}}" {{#if (eq this ../value)}}selected{{/if}}>{{this}}</option>{{/each}}
+              </select>
+            {{else}}
+              <span class="ffg-starting-score" tabindex="0" data-tooltip="{{tooltip}}" data-tooltip-direction="UP"
+                    aria-label="{{label}} {{#if value}}{{value}}{{else}}?{{/if}}">{{#if value}}{{value}}{{else}}?{{/if}}</span>
+            {{/if}}
+          {{/with}}
           <div class="characteristic">
             <div class="characteristic-value">
               <input type="number" name="data.characteristics.{{id}}.value" value="{{characteristic.value}}" data-dtype="Number" max="{{ ../maxAttribute }}" {{#if ../disabled }}disabled{{/if }}/>
