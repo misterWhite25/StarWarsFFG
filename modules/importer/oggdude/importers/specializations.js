@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../../../system-id.mjs";
 import ImportHelpers from "../../import-helpers.js";
 
 export default class Specializations {
@@ -115,7 +116,7 @@ export default class Specializations {
 
             data.system.metadata.tags.push(...ImportHelpers.importTags(item.Categories?.Category, item.Type));
 
-            let imgPath = await ImportHelpers.getImageFilename(zip, "Specialization", "", data.flags.starwarsffg.ffgimportid);
+            let imgPath = await ImportHelpers.getImageFilename(zip, "Specialization", "", data.flags[SYSTEM_ID].ffgimportid);
             if (imgPath) {
               data.img = await ImportHelpers.importImage(imgPath.name, zip, pack);
             }

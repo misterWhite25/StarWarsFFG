@@ -1,3 +1,4 @@
+import { SYSTEM_ID, SYSTEM_PATH } from "../system-id.mjs";
 import {playerCharacters, isPersonalActor} from './player-character-data.mjs';
 import {hasSummaryTalents, summaryTalents, talentDescription} from './talent-summary.js';
 import {isCarriedEquipment} from './inventory-location.js';
@@ -7,7 +8,7 @@ import {fieldsAffect, identityFields} from './actor-change-fields.mjs';
 import {npcSkillVisible} from './npc-command-data.mjs';
 
 const tabName = 'ffgCharacters';
-const system = 'starwarsffg';
+const system = SYSTEM_ID;
 const pinsSetting = 'sidebarCharacters';
 const enabledSetting = 'enableCharacterSidebar';
 const gmDestinationSetting = 'gmTokenSheetDestination';
@@ -193,7 +194,7 @@ function actorSummary(actor) {
   const {stats, characteristics} = actor.system;
   const meters = [];
   for (const key of ['wounds', 'strain']) {
-    if (key === 'strain' && (!['character','nemesis'].includes(actor.type) || actor.flags.starwarsffg?.config?.enableStrainThreshold === false)) continue;
+    if (key === 'strain' && (!['character','nemesis'].includes(actor.type) || actor.flags[SYSTEM_ID]?.config?.enableStrainThreshold === false)) continue;
     if (stats[key]) meters.push({label: label(key === 'wounds' ? 'SWFFG.Wounds' : 'SWFFG.Strain'), value: stats[key].value + ' / ' + stats[key].max});
   }
   if (stats.soak) meters.push({label: label('SWFFG.Soak'), value: stats.soak.value});
@@ -309,7 +310,7 @@ Hooks.once('init', () => {
   class CharacterSidebar extends HandlebarsApplicationMixin(Base) {
     static tabName = tabName;
     static DEFAULT_OPTIONS = {classes: ['ffg-character-sidebar'], window: {title: 'SWFFG.UI.CharacterSidebar.Title'}};
-    static PARTS = {sheet: {template: 'systems/starwarsffg/templates/sidebar/character.hbs', scrollable: ['.brief-scroll', '.brief-options']}};
+    static PARTS = {sheet: {template: `${SYSTEM_PATH}/templates/sidebar/character.hbs`, scrollable: ['.brief-scroll', '.brief-options']}};
 
     selected = null;
     playerTokenUuid = null;

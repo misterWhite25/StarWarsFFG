@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -16,7 +17,7 @@ test('roll context snapshots effective inputs without preparing sheets or copyin
 });
 
 test('space refresh includes vessels, crew and passengers, including synthetic token actors',()=>{
-  const vessel={id:'vessel',flags:{starwarsffg:{crew:[{actor_id:'pilot'}],vehicleDeck:{passengers:{one:{actorId:'passenger'},two:{tokenUuid:'Scene.scene.Token.token'}}}}}};
+  const vessel={id:'vessel',flags:{[SYSTEM_ID]:{crew:[{actor_id:'pilot'}],vehicleDeck:{passengers:{one:{actorId:'passenger'},two:{tokenUuid:'Scene.scene.Token.token'}}}}}};
   const synthetic={id:'base',uuid:'Scene.scene.Token.token.Actor.base'},state={ships:[{actorId:'vessel'}]},get=id=>id==='vessel'?vessel:null,resolve=()=>({actor:synthetic});
   for(const actor of [vessel,{id:'pilot'},{id:'passenger'},synthetic])assert.equal(actorAffectsSpaceCombat(state,actor,get,resolve),true);
   assert.equal(actorAffectsSpaceCombat(state,{id:'other',uuid:'Actor.other'},get,resolve),false);

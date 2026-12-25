@@ -1,3 +1,4 @@
+import { SYSTEM_ID, SYSTEM_PATH } from "../system-id.mjs";
 import {dialogDiceSymbols} from "../helpers/journal.js";
 import {resolveCrewActor,resolveCrewDocument,integratedCrewVehicle,integratedCrewGroupSignature} from '../helpers/integrated-crew.mjs';
 import {requireLivingVehicleGroup} from '../helpers/vehicle-minion-group.mjs';
@@ -56,7 +57,7 @@ export default class RollBuilderFFG extends FormApplicationV2 {
     return foundry.utils.mergeObject(super.defaultOptions, {
       id: "roll-builder",
       classes: ["starwarsffg", "roll-builder-dialog"],
-      template: "systems/starwarsffg/templates/dice/roll-options-ffg.html",
+      template: `${SYSTEM_PATH}/templates/dice/roll-options-ffg.html`,
       width: 350
     });
   }
@@ -98,13 +99,13 @@ export default class RollBuilderFFG extends FormApplicationV2 {
       });
     }
 
-    const enableForceDie = game.settings.get("starwarsffg", "enableForceDie");
+    const enableForceDie = game.settings.get(SYSTEM_ID, "enableForceDie");
     const labels = {
-      light: game.settings.get("starwarsffg", "destiny-pool-light"),
-      dark: game.settings.get("starwarsffg", "destiny-pool-dark"),
+      light: game.settings.get(SYSTEM_ID, "destiny-pool-light"),
+      dark: game.settings.get(SYSTEM_ID, "destiny-pool-dark"),
     };
 
-    const display=simulationVisible(game.settings.get("starwarsffg","displaySimulation"),game.user.isGM);
+    const display=simulationVisible(game.settings.get(SYSTEM_ID,"displaySimulation"),game.user.isGM);
 
     return {
       isGM: game.user.isGM,
@@ -166,7 +167,7 @@ export default class RollBuilderFFG extends FormApplicationV2 {
       if (this.weaponContext && this.roll.item?.id) {
         const selected = matchingWeapons(this.weaponContext.actor, this.weaponContext.skillKey).find(item => item.id === this.roll.item.id);
         if (!selected) throw new Error(game.i18n.localize("SWFFG.UI.Dice.ThisWeaponWasRemovedOrItsSkill"));
-        if (selected.getFlag('starwarsffg','config.enableAmmo') && Number(selected.system.ammo?.value) <= 0) throw new Error(game.i18n.localize("SWFFG.UI.Dice.ThisWeaponHasNoAmmunition"));
+        if (selected.getFlag(SYSTEM_ID,'config.enableAmmo') && Number(selected.system.ammo?.value) <= 0) throw new Error(game.i18n.localize("SWFFG.UI.Dice.ThisWeaponHasNoAmmunition"));
         this.roll.item = selected;
       }
       const shot = this.roll.item?.type === 'weapon' ? resolveShot(this.roll.item,{mode:this.roll.shotMode,targetRange:this.roll.shotRange}) : undefined;
@@ -178,10 +179,10 @@ export default class RollBuilderFFG extends FormApplicationV2 {
       }
 
       // validate that required data is present
-      if (this.roll.item?.type !== 'shipweapon' && this.roll.item?.uuid && !this.roll.item.flags?.starwarsffg?.uuid) {
+      if (this.roll.item?.type !== 'shipweapon' && this.roll.item?.uuid && !this.roll.item.flags?.[SYSTEM_ID]?.uuid) {
         // uuid flag is missing, look up the item and set it, so it's fixed going forward
         const tmp_item = resolveCrewDocument(this.roll.item.uuid)??await fromUuid(this.roll.item.uuid);
-        await tmp_item.setFlag("starwarsffg", "uuid", this.roll.item.uuid);
+        await tmp_item.setFlag(SYSTEM_ID, "uuid", this.roll.item.uuid);
       }
 
 
@@ -204,7 +205,7 @@ export default class RollBuilderFFG extends FormApplicationV2 {
           author: game.user.id,
           content: messageText,
           flags: {
-            starwarsffg: {
+            [SYSTEM_ID]: {
               roll: {...this.roll,
                 item: this.roll.item?.uuid ? {...(this.roll.item.toObject ? this.roll.item.toObject() : this.roll.item), uuid: this.roll.item.uuid} : this.roll.item,
                 data: {...this.roll.data,
@@ -229,11 +230,11 @@ export default class RollBuilderFFG extends FormApplicationV2 {
         // Preserve prepared weapon qualities in the saved roll, including after reload.
         let rollItem = this.roll.item;
         if (rollItem?.type === 'shipweapon') {
-          const crew = this.roll.crew ?? rollItem.crew ?? rollItem.flags?.starwarsffg?.crew;
+          const crew = this.roll.crew ?? rollItem.crew ?? rollItem.flags?.[SYSTEM_ID]?.crew;
           const system = rollItem.getItemDetails ? await rollItem.getItemDetails() : foundry.utils.deepClone(rollItem.system);
           rollItem = {
             ...(rollItem.toObject ? rollItem.toObject() : rollItem), system, crew,
-            flags: {...rollItem.flags, starwarsffg: {...rollItem.flags?.starwarsffg, uuid: rollItem.uuid ?? rollItem.flags?.starwarsffg?.uuid, crew, rollWeaponSnapshot: true}}
+            flags: {...rollItem.flags, [SYSTEM_ID]: {...rollItem.flags?.[SYSTEM_ID], uuid: rollItem.uuid ?? rollItem.flags?.[SYSTEM_ID]?.uuid, crew, rollWeaponSnapshot: true}}
           };
         }
         rollItem = brawlAttackProfile(talentActor,talentSkill,rollItem);
@@ -247,7 +248,7 @@ export default class RollBuilderFFG extends FormApplicationV2 {
         await roll.toMessage({
           author: game.user.id,
           speaker: ChatMessage.getSpeaker({actor: integratedCrewVehicle(talentActor) ?? talentActor,alias:talentActor?.name}),
-          flags: {starwarsffg: {rollRequest:this._rollRequest,targetTokenUuids:this.roll.targetTokenUuids,targetAdversary:this.roll.targetAdversary,triggeredTalent:this.roll.data?.triggeredTalent, talentProtection:finalPool._talentProtection,pilotageEffects:pilotageTransaction.entries.map(e=>({id:e.id,subjectUuid:e.subjectUuid,boost:e.boost,setback:e.setback,reason:e.reason})), shot, combatMode:this.roll.combatMode, combatSkill:this.roll.skillName, autoFire:Boolean(this.roll.autoFire && hasAutoFire(this.roll.item)), rollTalents:talentTransaction.selections, usedAid: (this._aidEntries ?? []).map(a => a.id)}},
+          flags: {[SYSTEM_ID]: {rollRequest:this._rollRequest,targetTokenUuids:this.roll.targetTokenUuids,targetAdversary:this.roll.targetAdversary,triggeredTalent:this.roll.data?.triggeredTalent, talentProtection:finalPool._talentProtection,pilotageEffects:pilotageTransaction.entries.map(e=>({id:e.id,subjectUuid:e.subjectUuid,boost:e.boost,setback:e.setback,reason:e.reason})), shot, combatMode:this.roll.combatMode, combatSkill:this.roll.skillName, autoFire:Boolean(this.roll.autoFire && hasAutoFire(this.roll.item)), rollTalents:talentTransaction.selections, usedAid: (this._aidEntries ?? []).map(a => a.id)}},
           flavor: `${game.i18n.localize("SWFFG.Rolling")} ${game.i18n.localize(this.roll.skillName)}...`,
         });
         posted = true;
@@ -350,7 +351,7 @@ export default class RollBuilderFFG extends FormApplicationV2 {
       try {
         const item = select.value ? matchingWeapons(context.actor,context.skillKey).find(i=>i.id===select.value) : null;
         if (select.value && !item) throw new Error(game.i18n.localize("SWFFG.UI.Dice.WeaponUnavailable"));
-        if (item?.getFlag('starwarsffg','config.enableAmmo') && Number(item.system.ammo?.value) <= 0) throw new Error(game.i18n.localize("SWFFG.UI.Dice.ThisWeaponHasNoAmmunition"));
+        if (item?.getFlag(SYSTEM_ID,'config.enableAmmo') && Number(item.system.ammo?.value) <= 0) throw new Error(game.i18n.localize("SWFFG.UI.Dice.ThisWeaponHasNoAmmunition"));
         const next = await context.makePool(item ?? {});
         await rememberWeapon(context.actor, context.skillKey, item);
         setAutoFirePool(this.dicePool,this.roll.autoFire,false);
@@ -375,11 +376,11 @@ export default class RollBuilderFFG extends FormApplicationV2 {
 
   /** Spend ammunition and one-shot effects only for the actual roll, after validation. */
   async _reserveRollResources(transaction) {
-    const itemUuid = this.roll.item?.uuid ?? this.roll.item?.flags?.starwarsffg?.uuid ?? this.roll.item?.flags?.starwarsffg?.ffgUuid;
+    const itemUuid = this.roll.item?.uuid ?? this.roll.item?.flags?.[SYSTEM_ID]?.uuid ?? this.roll.item?.flags?.[SYSTEM_ID]?.ffgUuid;
     const item = this.roll.item?.type === 'weapon' && itemUuid ? resolveCrewDocument(itemUuid)??await fromUuid(itemUuid) : null;
     if (this.roll.item?.type === 'weapon' && itemUuid && !item) throw new Error(game.i18n.localize("SWFFG.UI.Dice.ThisWeaponWasRemovedReopenTheRoll"));
-    if (item?.flags?.starwarsffg?.inventoryLocation === 'possession') throw new Error(game.i18n.localize("SWFFG.UI.Dice.ThisWeaponIsAPossessionCarryIt"));
-    const ammoEnabled = item?.getFlag('starwarsffg', 'config.enableAmmo');
+    if (item?.flags?.[SYSTEM_ID]?.inventoryLocation === 'possession') throw new Error(game.i18n.localize("SWFFG.UI.Dice.ThisWeaponIsAPossessionCarryIt"));
+    const ammoEnabled = item?.getFlag(SYSTEM_ID, 'config.enableAmmo');
     const before = Number(item?.system.ammo?.value);
     if (ammoEnabled && (!Number.isFinite(before) || before <= 0)) throw new Error(game.i18n.localize("SWFFG.UI.Dice.ThisWeaponHasNoAmmunition"));
     let actor = this.roll.data?.document;
@@ -423,7 +424,7 @@ export default class RollBuilderFFG extends FormApplicationV2 {
     const item=brawlAttackProfile(this.weaponContext?.actor??this.roll.data?.document,this.weaponContext?.skillKey??this.roll.skillName,this.roll.item),group=root.querySelector('.ffg-weapon-selection');if(!group)return;
     let card=group.querySelector('.ffg-selected-weapon-qualities');
     if(!card){card=document.createElement('div');card.className='ffg-selected-weapon-qualities';group.append(card);}
-    card.hidden=!item?.id&&!item?.flags?.starwarsffg?.brawlAttack;if(!item?.id&&!item?.flags?.starwarsffg?.brawlAttack){card.replaceChildren();return;}
+    card.hidden=!item?.id&&!item?.flags?.[SYSTEM_ID]?.brawlAttack;if(!item?.id&&!item?.flags?.[SYSTEM_ID]?.brawlAttack){card.replaceChildren();return;}
     card.style.cssText='display:block;margin-top:6px;padding:8px 10px;border:1px solid #748a9166;border-left:3px solid #607d8b;border-radius:4px;background:#607d8b12;font-size:12px;line-height:1.45;color:inherit;white-space:normal';
     card.replaceChildren();
     let selections=[];try{selections=selectedRollTalents(this.weaponContext?.actor??this.roll.data?.document,this.weaponContext?.skillKey??this.roll.skillName,this._talentSelections??[],{item});}catch { /* Invalid selections are reported again when posting. */ }
@@ -664,11 +665,11 @@ export default class RollBuilderFFG extends FormApplicationV2 {
    */
   _updateSimulationPreview(pool) {
     const target=this.element?.querySelector('#success_chance');
-    const show=simulationVisible(game.settings.get('starwarsffg','displaySimulation'),game.user.isGM);
+    const show=simulationVisible(game.settings.get(SYSTEM_ID,'displaySimulation'),game.user.isGM);
     this._probabilityPreview??=new ProbabilityPreview();
     if(!show||!target){this._probabilityPreview.cancel();return;}
     this._probabilityPreview.update(probabilityOptions(pool??this._previewPool()),{target,show,
-      isCurrent:()=>!this._reviewedClosed&&this.element?.contains(target)&&simulationVisible(game.settings.get('starwarsffg','displaySimulation'),game.user.isGM),
+      isCurrent:()=>!this._reviewedClosed&&this.element?.contains(target)&&simulationVisible(game.settings.get(SYSTEM_ID,'displaySimulation'),game.user.isGM),
       format:value=>(value*100).toLocaleString(game.i18n.lang,{maximumFractionDigits:0})+'%'});
   }
 }

@@ -1,5 +1,5 @@
+import { SYSTEM_ID as scope } from "../system-id.mjs";
 import {localizeSystem} from "./system-localization.mjs";
-const scope='starwarsffg';
 export function npcTurnReason(entry){
   if(!game.user.isGM)return localizeSystem("SWFFG.UI.Operations.GMCommandOnly");
   if(!entry?.actor)return localizeSystem("SWFFG.UI.Operations.CharacterMissing");

@@ -1,6 +1,7 @@
+import { SYSTEM_ID as scope, SYSTEM_PATH } from "../system-id.mjs";
 import {matchingModifiers,modifierTotals,modifierCounts,modifierSkills} from './pilotage-core.js';
 
-const scope='starwarsffg',flag='pilotageModifiers';
+const flag='pilotageModifiers';
 const enc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const trusted=markup=>Object.assign(document.createElement('div'),{innerHTML:markup});
 const locks=new Map();
@@ -137,7 +138,7 @@ function renderSelected(root,selectedUuid,onRefresh){
     for(const [count,color,label] of [[entry.boost,'blue',game.i18n.localize("SWFFG.UI.Pilotage.Boost")],[entry.setback,'black',game.i18n.localize("SWFFG.UI.Pilotage.Setback")]]){
       if(!count)continue;
       const badge=document.createElement('span');badge.className='pilotage-effect-die';
-      const image=document.createElement('img');image.src=`systems/starwarsffg/images/dice/starwars/${color}.png`;image.alt=label;image.width=20;image.height=20;
+      const image=document.createElement('img');image.src=`${SYSTEM_PATH}/images/dice/starwars/${color}.png`;image.alt=label;image.width=20;image.height=20;
       badge.append(image,document.createTextNode(`+${count}`));dice.append(badge);
     }
     const skill=document.createElement('span');skill.className='pilotage-effect-skill';
@@ -155,8 +156,8 @@ export function createPilotageModifierEditor(){
   <section class="pilotage-editor pilotage-card" aria-label="${game.i18n.localize("SWFFG.UI.Pilotage.PrepareModifier")}">
    <header class="pilotage-editor-heading"><h3>${game.i18n.localize("SWFFG.UI.Pilotage.BonusesAndPenalties")}</h3><strong class="pilotage-target-title"></strong></header>
    <div class="pilotage-modifier-inputs">
-    <label data-tooltip="${game.i18n.localize("SWFFG.UI.Pilotage.BoostDieHint")}"><span><img src="systems/starwarsffg/images/dice/starwars/blue.png" alt="" width="22" height="22">${game.i18n.localize("SWFFG.UI.Pilotage.Boost")}</span><input type="number" name="pilotage-boost" aria-label="${game.i18n.localize("SWFFG.UI.Pilotage.BoostDice")}" min="0" max="20" value="1"></label>
-    <label data-tooltip="${game.i18n.localize("SWFFG.UI.Pilotage.SetbackDieHint")}"><span><img src="systems/starwarsffg/images/dice/starwars/black.png" alt="" width="22" height="22">${game.i18n.localize("SWFFG.UI.Pilotage.Setback")}</span><input type="number" name="pilotage-setback" aria-label="${game.i18n.localize("SWFFG.UI.Pilotage.SetbackDice")}" min="0" max="20" value="0"></label>
+    <label data-tooltip="${game.i18n.localize("SWFFG.UI.Pilotage.BoostDieHint")}"><span><img src="${SYSTEM_PATH}/images/dice/starwars/blue.png" alt="" width="22" height="22">${game.i18n.localize("SWFFG.UI.Pilotage.Boost")}</span><input type="number" name="pilotage-boost" aria-label="${game.i18n.localize("SWFFG.UI.Pilotage.BoostDice")}" min="0" max="20" value="1"></label>
+    <label data-tooltip="${game.i18n.localize("SWFFG.UI.Pilotage.SetbackDieHint")}"><span><img src="${SYSTEM_PATH}/images/dice/starwars/black.png" alt="" width="22" height="22">${game.i18n.localize("SWFFG.UI.Pilotage.Setback")}</span><input type="number" name="pilotage-setback" aria-label="${game.i18n.localize("SWFFG.UI.Pilotage.SetbackDice")}" min="0" max="20" value="0"></label>
    </div>
    <div class="pilotage-assignment-row"><label class="pilotage-field">${game.i18n.localize("SWFFG.UI.Pilotage.Reason")} <input type="text" name="pilotage-reason" maxlength="160" placeholder="${game.i18n.localize("SWFFG.UI.Pilotage.ModifierReasonPlaceholder")}"></label>
    <label class="pilotage-field">${game.i18n.localize("SWFFG.UI.Pilotage.NextRoll")} <select name="pilotage-skill">

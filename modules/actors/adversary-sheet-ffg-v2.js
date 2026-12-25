@@ -1,3 +1,4 @@
+import { SYSTEM_PATH } from "../system-id.mjs";
 import { ActorSheetFFGV2 } from "./actor-sheet-ffg-v2.js";
 import { AdversarySheetFFG } from "./adversary-sheet-ffg.js";
 
@@ -12,7 +13,7 @@ export class AdversarySheetFFGV2 extends ActorSheetFFGV2 {
   };
 
   get template() {
-    return "systems/starwarsffg/templates/actors/ffg-adversary-sheet.html";
+    return `${SYSTEM_PATH}/templates/actors/ffg-adversary-sheet.html`;
   }
 
   async _prepareContext(options) {

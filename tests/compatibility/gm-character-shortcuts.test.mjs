@@ -1,3 +1,4 @@
+import { SYSTEM_PATH } from "../../modules/system-id.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -43,7 +44,7 @@ async function fixture(){
   const game={user:gm,ready:true,actors,i18n:{localize:key=>key},settings:{
     register:(_scope,key,value)=>settings.set(key,value),get:(_scope,key)=>settings.get(key)?.default
   }};
-  const context=vm.createContext({game,console,URL:class extends URL{constructor(url,base){super(url,base??'https://foundry.invalid/systems/starwarsffg/modules/helpers/player-character-dock.mjs');}},requestAnimationFrame:()=>++frames,
+  const context=vm.createContext({game,console,URL:class extends URL{constructor(url,base){super(url,base??`https://foundry.invalid/${SYSTEM_PATH}/modules/helpers/player-character-dock.mjs`);}},requestAnimationFrame:()=>++frames,
     fromUuidSync:key=>actors.find(doc=>doc.uuid===key),
     ui:{notifications:{warn:message=>assert.fail(message)}},
     document:{createElement:()=>({addEventListener(){}}),head:{append(){}}},

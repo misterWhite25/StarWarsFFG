@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {affordable, debitXp, serializeXp, skillCost} from './advancement.js';
 import {xpLogEarn, xpLogSpend} from './actor-helpers.js';
 import EffectHelpers from './effects.js';
@@ -14,7 +15,7 @@ export function itemPurchaseCost(actor, item) {
       return (count + 1) * 10 + (inCareer || item.system.universal ? 0 : 10);
     }
     case 'talent': {
-      if (game.settings.get('starwarsffg', 'dicetheme') !== 'genesys') return -1;
+      if (game.settings.get(SYSTEM_ID, 'dicetheme') !== 'genesys') return -1;
       const owned = actor.talentList.find(entry => entry.name === item.name);
       return (owned ? Math.min(owned.tier + 1, 5) : item.system.tier) * 5;
     }
@@ -41,7 +42,7 @@ export function skillRankQuote(actor, key) {
 
 export function characteristicRankQuote(actor, key) {
   const value = Number(actor.system.characteristics[key]?.value);
-  if (value >= game.settings.get('starwarsffg', 'maxAttribute')) {
+  if (value >= game.settings.get(SYSTEM_ID, 'maxAttribute')) {
     return {valid: false, reason: 'SWFFG.Actors.Sheets.Purchase.Characteristic.Max'};
   }
   return rankQuote(actor, 'characteristic', key, value, (value + 1) * 10);
@@ -87,7 +88,7 @@ export function refundRankPurchase(actor, id) {
   return serializeXp(actor, async () => {
     const effect = findRankPurchase(actor, id);
     if (!effect) return;
-    const entries = actor.getFlag('starwarsffg', 'xpLog') ?? [];
+    const entries = actor.getFlag(SYSTEM_ID, 'xpLog') ?? [];
     const purchase = entries.find(entry => entry.id === id);
     const removed = await actor.deleteEmbeddedDocuments('ActiveEffect', [effect.id]);
     if (!removed?.length) return;
@@ -98,7 +99,7 @@ export function refundRankPurchase(actor, id) {
       date: new Date().toISOString().slice(0, 10),
       description: purchase?.description ?? 'unknown',
     };
-    await actor.setFlag('starwarsffg', 'xpLog', [refund, ...entries.map(entry =>
+    await actor.setFlag(SYSTEM_ID, 'xpLog', [refund, ...entries.map(entry =>
       entry.id === id ? {...entry, id: undefined} : entry)]);
   });
 }

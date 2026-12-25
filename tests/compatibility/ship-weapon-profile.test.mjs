@@ -1,8 +1,9 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {isAntiFighterWeapon, shipWeaponAttackProfile} from '../../modules/helpers/ship-weapon-profile.mjs';
 
-const marked = {type:'shipweapon', flags:{starwarsffg:{antiFighter:true}}};
+const marked = {type:'shipweapon', flags:{[SYSTEM_ID]:{antiFighter:true}}};
 const profile = (silhouette, target, weapon=marked, spaceShip=true) =>
   shipWeaponAttackProfile({silhouette, spaceShip}, weapon, target);
 
@@ -28,7 +29,7 @@ test('the anti-fighter exception excludes small ships, ground vehicles and perso
 test('anti-fighter marking is explicit and survives plain document copies', () => {
   assert.equal(isAntiFighterWeapon(structuredClone(marked)),true);
   for(const weapon of [undefined, {}, {type:'shipweapon',name:'Laser cannon'},
-    {type:'shipweapon',flags:{starwarsffg:{antiFighter:'false'}}},
-    {type:'shipweapon',flags:{starwarsffg:{antiFighter:false}}}])
+    {type:'shipweapon',flags:{[SYSTEM_ID]:{antiFighter:'false'}}},
+    {type:'shipweapon',flags:{[SYSTEM_ID]:{antiFighter:false}}}])
     assert.equal(isAntiFighterWeapon(weapon),false);
 });

@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {localizeSystem} from "./system-localization.mjs";
 import {vehicleMinionGroup,setVehicleMinionGroup,vehicleMinionCriticalChange} from './vehicle-minion-group.mjs';
 
@@ -5,7 +6,7 @@ const el=(tag,css,text)=>{const node=document.createElement(tag);if(css)node.cla
 export function activateVehicleMinionGroup(sheet){
   const vehicle=sheet.actor,table=sheet.element?.querySelector('.vehicle-crew-table');
   if(vehicle?.type!=='vehicle'||!table)return;
-  const npc=vehicle.flags?.starwarsffg?.npcVehicle;
+  const npc=vehicle.flags?.[SYSTEM_ID]?.npcVehicle;
   if(npc?.version===1 && npc.type==='minion') drawMinionCards(sheet);
 }
 

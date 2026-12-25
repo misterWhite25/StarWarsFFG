@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {localizeSystem, localizedSystemError} from "./system-localization.mjs";
 import {npcVehicle,npcVehicleData,copyNpcVehicle,npcStationActor,synchronizeNpcVehicle,ensureNpcInitiativeSkills} from './npc-vehicle.mjs';
 const el=(tag,text)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;return node;};
@@ -28,8 +29,8 @@ export async function prepareVehicleCreation(vehicle,operation,user){
   }
   if(choice?.mode==='npc')vehicle.updateSource(npcVehicleData(vehicle,choice));
   else if(choice?.mode==='independent'){
-    const changes={'flags.starwarsffg.vehicleCreationMode':'independent'};
-    if(npcVehicle(vehicle))Object.assign(changes,{'flags.starwarsffg.-=npcVehicle':null,'flags.starwarsffg.crew':[],'flags.starwarsffg.vehicleDeck.passengers':null,'flags.starwarsffg.vehicleMinionGroup':{enabled:false,count:1},'prototypeToken.actorLink':true});
+    const changes={[`flags.${SYSTEM_ID}.vehicleCreationMode`]:'independent'};
+    if(npcVehicle(vehicle))Object.assign(changes,{[`flags.${SYSTEM_ID}.-=npcVehicle`]:null,[`flags.${SYSTEM_ID}.crew`]:[],[`flags.${SYSTEM_ID}.vehicleDeck.passengers`]:null,[`flags.${SYSTEM_ID}.vehicleMinionGroup`]:{enabled:false,count:1},'prototypeToken.actorLink':true});
     vehicle.updateSource(changes);
   }else if(npcVehicle(vehicle))vehicle.updateSource(copyNpcVehicle(vehicle));
   return true;
@@ -37,7 +38,7 @@ export async function prepareVehicleCreation(vehicle,operation,user){
 export async function editNpcSkills(vehicle,id){
   if(!game.user.isGM)return;
   await ensureNpcInitiativeSkills(vehicle);
-  const posts=vehicle.flags.starwarsffg.npcVehicle.stations,post=posts[id];if(!post)return;
+  const posts=vehicle.flags[SYSTEM_ID].npcVehicle.stations,post=posts[id];if(!post)return;
   const content=el('div'),body=el('section');body.style.cssText='display:grid;gap:5px;font:12px/1.4 Arial,sans-serif';content.append(body);
   const title=el('p',localizeSystem("SWFFG.UI.Operations.StationSkillsHint"));title.style.textAlign='justify';body.append(title);
   for(const [key,pool]of Object.entries(post.skills)){
@@ -47,7 +48,7 @@ export async function editNpcSkills(vehicle,id){
   }
   return foundry.applications.api.DialogV2.wait({classes:['starwarsffg','themed','ffg-npc-skills'],window:{title:npcStationActor(id,vehicle).name+" - "+localizeSystem("SWFFG.UI.Operations.Skills")},position:{width:450},content,rejectClose:false,buttons:[{action:'save',label:localizeSystem("SWFFG.UI.Operations.Save"),callback:async(_event,button)=>{
     const skills=structuredClone(post.skills);for(const input of button.form.querySelectorAll('input')){const [key,field]=[input.name.slice(0,input.name.lastIndexOf('.')),input.name.slice(input.name.lastIndexOf('.')+1)];const value=Number(input.value);if(!Number.isInteger(value)||value<0||value>Number(input.max))throw localizedSystemError("SWFFG.UI.Operations.InvalidSkillValue");skills[key][field]=value;}
-    await vehicle.update({['flags.starwarsffg.npcVehicle.stations.'+id+'.skills']:skills});return true;
+    await vehicle.update({[`flags.${SYSTEM_ID}.npcVehicle.stations.`+id+'.skills']:skills});return true;
   }},{action:'cancel',label:localizeSystem("SWFFG.Cancel"),callback:()=>false}]});
 }
 export function activateNpcVehicle(sheet){
@@ -60,7 +61,7 @@ export function activateNpcVehicle(sheet){
     const pilot=['pilot','copilot','astromech'].includes(actor._integratedCrew.kind),key=control.classList.contains('crew-gunnery-roll')||!pilot?'Gunnery':vehicle.system.spaceShip?'Piloting: Space':'Piloting: Planetary';
     import('./dice-helpers.js').then(({default:DiceHelpers})=>DiceHelpers.rollSkillByKey(actor,key)).catch(error=>ui.notifications.warn(error.message));
   },true);
-  const table=sheet.element.querySelector('.vehicle-crew-table');if(table){const badge=el('div',localizeSystem("SWFFG.UI.Operations.NpcVehicle")+" · "+({minion:localizeSystem("SWFFG.UI.Operations.Minions"),rival:'Rival',nemesis:localizeSystem("SWFFG.UI.Operations.Nemesis")}[vehicle.flags.starwarsffg.npcVehicle.type]));badge.className='ffg-auto-crew-toolbar';badge.style.cssText='font-size:12px;justify-content:flex-start';table.before(badge);}
+  const table=sheet.element.querySelector('.vehicle-crew-table');if(table){const badge=el('div',localizeSystem("SWFFG.UI.Operations.NpcVehicle")+" · "+({minion:localizeSystem("SWFFG.UI.Operations.Minions"),rival:'Rival',nemesis:localizeSystem("SWFFG.UI.Operations.Nemesis")}[vehicle.flags[SYSTEM_ID].npcVehicle.type]));badge.className='ffg-auto-crew-toolbar';badge.style.cssText='font-size:12px;justify-content:flex-start';table.before(badge);}
   return true;
 }
 if(globalThis.Hooks)for(const hook of ['createItem','deleteItem','updateItem'])Hooks.on(hook,item=>{

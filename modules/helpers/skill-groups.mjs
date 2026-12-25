@@ -1,10 +1,11 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 export const skillLabel=(actor,key)=>game.i18n.localize(actor?.system.skills?.[key]?.label??CONFIG.FFG.skills?.[key]?.label??key);
 
 const order = new Map(['General', 'Combat', 'Social', 'Knowledge'].map((type, index) => [type, index]));
 let collator, collatorLanguage;
 
 export function groupedSkills(keys, actorFor) {
- const theme = game.settings.get('starwarsffg', 'skilltheme');
+ const theme = game.settings.get(SYSTEM_ID, 'skilltheme');
  const themeSkills = CONFIG.FFG.alternateskilllists?.find(list => list.id === theme)?.skills;
  if (collatorLanguage !== game.i18n.lang || !collator) {
   collatorLanguage = game.i18n.lang;

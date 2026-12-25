@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {explainStats} from '../../modules/helpers/stat-explanations.js';
@@ -45,7 +46,7 @@ test('Legacy and current effects use the same phase and priority order in both s
   ];
   const actor = {
     items: [{type: 'species', system: {attributes: {Wounds: {value: 10}, Strain: {value: 10}}}}],
-    flags: {starwarsffg: {automaticStats: {creationBrawn: 2, creationWillpower: 2}}},
+    flags: {[SYSTEM_ID]: {automaticStats: {creationBrawn: 2, creationWillpower: 2}}},
     system: {stats: {soak: {value: 14}}, characteristics: {Brawn: {value: 2}}},
     _source: {system: {stats: {soak: {value: 2}}}},
     allApplicableEffects: () => [{name: 'Test', active: true, system: {changes}}],
@@ -54,7 +55,7 @@ test('Legacy and current effects use the same phase and priority order in both s
   assert.deepEqual(automatic.errors, []);
   assert.equal(automatic.rows.find(row => row.id === 'soak').total, 14);
   for (const enabled of [false, true]) {
-    actor.flags.starwarsffg.automaticStats.enabled = enabled;
+    actor.flags[SYSTEM_ID].automaticStats.enabled = enabled;
     const soak = explainStats(actor, french).find(row => row.id === 'soak');
     assert.deepEqual(soak.sources.map(source => source.value), [2, 3, 1, 2]);
     assert.ok(!soak.notes.includes(french.localize('SWFFG.UI.Calculation.Data.UnexplainedTotal')));

@@ -1,3 +1,5 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
+import {linkSystemModule} from '../load-system-module.mjs';
 import {loadSystemModule} from '../load-system-module.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -7,7 +9,7 @@ import vm from 'node:vm';
 async function loadHelper(file, globals = {}) {
   const context = vm.createContext({CONFIG: {logger: {debug() {}}}, ...globals});
   const module = new vm.SourceTextModule(await readFile(new URL(`../../modules/helpers/${file}`, import.meta.url), 'utf8'), {context});
-  await module.link(() => new vm.SyntheticModule(['default', 'getActiveEffectChanges', 'activeEffectChangesUpdate', 'deleteDataField'], function () {
+  await linkSystemModule(module, () => new vm.SyntheticModule(['default', 'getActiveEffectChanges', 'activeEffectChangesUpdate', 'deleteDataField'], function () {
     this.setExport('default', {});
     this.setExport('getActiveEffectChanges', effect => effect.changes);
     this.setExport('activeEffectChangesUpdate', changes => ({changes}));
@@ -90,7 +92,7 @@ test('a broken nested item parent reports the localized error before attempting 
     ui: {notifications: {warn: message => warnings.push(message)}},
     fromUuid: () => assert.fail('Broken parent must not trigger a document lookup'),
   });
-  const item = {flags: {starwarsffg: {ffgUuid: 'Item.parent', ffgParent: {}}}};
+  const item = {flags: {[SYSTEM_ID]: {ffgUuid: 'Item.parent', ffgParent: {}}}};
   await assert.rejects(helper._getRealItem(item), {message: 'SWFFG.UI.Equipment.MissingParent'});
   assert.deepEqual(warnings, ['SWFFG.UI.Equipment.MissingParent']);
 });
@@ -145,7 +147,7 @@ async function loadEquipmentSheet(enrich = async (_item, text) => text) {
     forcePowerEditor: {}, itemEditor: {}, xpLogSpend() {}, advancementTree: () => ({open: new Set(), local: new Set()}),
     affordable() {}, debitXp() {}, serializeXp() {}, specializationLinkChoices() {}, treeCost: () => 10,
   };
-  await sheetModule.link(specifier => {
+  await linkSystemModule(sheetModule, specifier => {
     const helper = specifier.endsWith('/popout-editor.js')
       ? {renderDiceImages(text) { calls.push(text); return 'dice ' + text; }}
       : {removeMatchingKeys() {}};

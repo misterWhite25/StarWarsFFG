@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../../../system-id.mjs";
 import ImportHelpers from "../../import-helpers.js";
 
 export default class Backgrounds {
@@ -60,7 +61,7 @@ export default class Backgrounds {
             },
           };
 
-          let imgPath = await ImportHelpers.getImageFilename(zip, "Talent", "", data.flags.starwarsffg.ffgimportid);
+          let imgPath = await ImportHelpers.getImageFilename(zip, "Talent", "", data.flags[SYSTEM_ID].ffgimportid);
           if (imgPath) {
             data.img = await ImportHelpers.importImage(imgPath.name, zip, pack);
           } else {

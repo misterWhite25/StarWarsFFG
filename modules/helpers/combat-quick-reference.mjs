@@ -1,3 +1,4 @@
+import { SYSTEM_PATH } from "../system-id.mjs";
 import {combatReferences} from './combat-quick-reference-data.mjs';
 
 const windows=new Map();
@@ -10,7 +11,7 @@ function textWithDice(text){
  for(const part of text.split(/(\[(?:BO|SE|DI)\])/g)){
   const die={'[BO]':['blue',localize('SWFFG.UI.CombatReference.DieBoost')],'[SE]':['black',localize('SWFFG.UI.CombatReference.DieSetback')],'[DI]':['purple',localize('SWFFG.UI.CombatReference.DieDifficulty')]}[part];
   if(!die){fragment.append(document.createTextNode(part));continue;}
-  const image=element('img','ffg-combat-reference-die');image.src=`systems/starwarsffg/images/dice/starwars/${die[0]}.png`;image.alt=die[1];image.title=die[1];image.width=18;image.height=18;fragment.append(image);
+  const image=element('img','ffg-combat-reference-die');image.src=`${SYSTEM_PATH}/images/dice/starwars/${die[0]}.png`;image.alt=die[1];image.title=die[1];image.width=18;image.height=18;fragment.append(image);
  }return fragment;
 }
 function loadStyles(){

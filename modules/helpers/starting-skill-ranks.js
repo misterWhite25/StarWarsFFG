@@ -1,3 +1,4 @@
+import { SYSTEM_ID, SYSTEM_PATH } from "../system-id.mjs";
 import {CREATION_SKILL_MAX, startingRanks} from './advancement.js';
 
 const flag = 'startingSkillRanks';
@@ -35,7 +36,7 @@ export function startingSkillChoices(actor, rules) {
 }
 
 export function canChooseStartingRanks(actor) {
-  if (actor.type !== 'character' || !actor.isOwner || actor.getFlag('starwarsffg', flag)) return false;
+  if (actor.type !== 'character' || !actor.isOwner || actor.getFlag(SYSTEM_ID, flag)) return false;
   const {career, specialization} = sourcesFor(actor);
   return Boolean(career && specialization);
 }
@@ -67,7 +68,7 @@ function rankChanges(actor, choicesByGroup, selected) {
     if (rank(actor.system.skills[skill]) + count > CREATION_SKILL_MAX) return null;
     changes['system.skills.' + skill + '.rank'] = rank(actor._source.system.skills?.[skill]) + count;
   }
-  changes['flags.starwarsffg.' + flag] = granted;
+  changes[`flags.${SYSTEM_ID}.` + flag] = granted;
   return changes;
 }
 
@@ -79,7 +80,7 @@ export async function chooseStartingRanks(actor) {
     const rules = Object.values(CONFIG.FFG.characterCreator.rules);
     const choices = startingSkillChoices(actor, rules[0].value);
     const content = await foundry.applications.handlebars.renderTemplate(
-      'systems/starwarsffg/templates/actors/dialogs/ffg-starting-ranks.html', {rules,
+      `${SYSTEM_PATH}/templates/actors/dialogs/ffg-starting-ranks.html`, {rules,
         hasRanks: choices.some(group => group.skills.some(skill => rank(actor.system.skills[skill]) > 0)),
         groups: choices.map(group => ({...group,
           title: group.key === 'career' ? 'SWFFG.Career' : 'SWFFG.Specialization',

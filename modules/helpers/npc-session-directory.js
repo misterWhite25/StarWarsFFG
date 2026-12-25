@@ -1,11 +1,12 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {renderSceneStorage, sceneStorageMenus, onSceneStorageSearch, handleSceneStorageDrop} from "./scene-storage.mjs";
 import {sceneDirectoryTokens,renderSceneTokenRows,openSceneDirectoryToken} from "./scene-token-directory.mjs";
 
 /** Personal session controls for the nine world sidebar directories. */
-const SYSTEM = "starwarsffg";
+const SYSTEM = SYSTEM_ID;
 const TABS = ["scenes", "actors", "npcs", "vehicles", "items", "journal", "tables", "macros", "compendium"];
 const ACTOR_TABS = ["actors", "npcs", "vehicles"];
-const WRAPPED = Symbol("starwarsffg.sessionDirectory");
+const WRAPPED = Symbol(`${SYSTEM_ID}.sessionDirectory`);
 const states = new WeakMap();
 let pendingPin = Promise.resolve();
 let pendingIcon = Promise.resolve();

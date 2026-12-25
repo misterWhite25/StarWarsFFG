@@ -1,3 +1,4 @@
+import { SYSTEM_ID, SYSTEM_PATH } from "../system-id.mjs";
 import {resolveCrewActor} from './integrated-crew.mjs';
 import {crewRoleDefinitions,crewRoleDefinition} from './crew-role-definitions.mjs';
 import {malfunctionNavigation} from './vehicle-malfunction-engine.js';
@@ -85,7 +86,7 @@ export async function change_role(vehicle_actor, crew_member, old_crew_role, new
  * @returns {Promise<void>}
  */
 export async function updateRoles(vehicle_actor, crew_member_id, new_crew_roles) {
-  const gunnerRole = (vehicle_actor.getFlag('starwarsffg','crew')??[]).find(entry=>entry.actor_id===crew_member_id&&isGunner(entry.role))?.role ?? 'Gunner';
+  const gunnerRole = (vehicle_actor.getFlag(SYSTEM_ID,'crew')??[]).find(entry=>entry.actor_id===crew_member_id&&isGunner(entry.role))?.role ?? 'Gunner';
   const selection = parseCrewSelections(new_crew_roles, gunnerRole);
   if (!selection.valid) {ui.notifications.warn(game.i18n.localize('SWFFG.Crew.WeaponAssignment.OneWeapon'));return;}
   const roles = selection.roles;
@@ -144,7 +145,7 @@ export function buildPilotRoll(vehicle_id, pilot_id, difficulty) {
   const starting_pool = difficulty === undefined
     ? getPilotDifficulty(vehicle)
     : {difficulty};
-  const skillTheme = game.settings.get("starwarsffg", "skilltheme");
+  const skillTheme = game.settings.get(SYSTEM_ID, "skilltheme");
 
   // add modifiers from the vehicle handling
   const handling = vehicle?.system?.stats?.handling?.value;
@@ -225,14 +226,14 @@ export async function handlePilotCheck(vehicle, pilot_id, role = "Pilot") {
 export async function selectRoles(vehicle, crew_member_id) {
   const crew_member = resolveCrewActor(crew_member_id);
   const registeredRoles = crewRoleDefinitions(vehicle);
-  const vehicleRoles = vehicle.getFlag('starwarsffg', 'crew') || [];
+  const vehicleRoles = vehicle.getFlag(SYSTEM_ID, 'crew') || [];
 
   const crewMemberRoles = vehicleRoles.filter(role => role.actor_id === crew_member_id);
   const weapons = crewWeaponChoices(vehicleRoles, vehicle.items, crew_member_id).map(w => ({...w,label:game.i18n.localize('SWFFG.Crew.WeaponAssignment.Gunner')+' - '+w.name+' ('+(w.occupant ? game.i18n.format('SWFFG.Crew.WeaponAssignment.Occupied',{name:w.occupant}) : game.i18n.localize('SWFFG.Crew.WeaponAssignment.Free'))+')'}));
   const rolesInUse = crewMemberRoles.filter(r => !isGunner(r.role)).map(r => {const kind=crewRoleDefinition(vehicle,r.role)?.kind;return kind==='pilot'?'Pilot':kind==='copilot'?'Co-Pilot':r.role;}).concat(weapons.filter(w => w.selected).map(w => w.value));
 
   const content = await foundry.applications.handlebars.renderTemplate(
-    "systems/starwarsffg/templates/dialogs/ffg-crew-change.html",
+    `${SYSTEM_PATH}/templates/dialogs/ffg-crew-change.html`,
     {
       actor: crew_member,
       roles: registeredRoles.filter(role => !['pilot','copilot','gunner'].includes(role.kind) && (role.kind !== 'initiative' || vehicleRoles.some(entry=>entry.role===role.role_name))),
@@ -259,7 +260,7 @@ export async function selectRoles(vehicle, crew_member_id) {
 
 /** Optional weapon station restrictions. No selected station preserves legacy access. */
 export function hasWeaponCrewAccess(weapon) {
-  const access = weapon?.flags?.starwarsffg?.weaponCrew;
+  const access = weapon?.flags?.[SYSTEM_ID]?.weaponCrew;
   return ["pilot", "copilot", "gunner"].some(key => access?.[key] === true);
 }
 
@@ -267,7 +268,7 @@ export function canCrewUseWeapon(weapon, role) {
   if (!hasWeaponCrewAccess(weapon)) return true;
   const normalized = String(role ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z]/g, "");
   const key = {pilot:"pilot", pilote:"pilot", copilot:"copilot", copilote:"copilot", gunner:"gunner", artilleur:"gunner"}[normalized];
-  return Boolean(key && weapon.flags.starwarsffg.weaponCrew[key] === true);
+  return Boolean(key && weapon.flags[SYSTEM_ID].weaponCrew[key] === true);
 }
 
 export function weaponCrewCandidates(weapon, crew = [], skillRoles = [], navigation) {
@@ -277,7 +278,7 @@ export function weaponCrewCandidates(weapon, crew = [], skillRoles = [], navigat
   const seen = new Set();
   return crew.filter(member => {
     if (isGunner(member.role) && (restricted || member.weapon_id) &&
-      (!weapon.flags?.starwarsffg?.weaponCrew?.gunner || member.weapon_id !== (weapon.id ?? weapon._id))) return false;
+      (!weapon.flags?.[SYSTEM_ID]?.weaponCrew?.gunner || member.weapon_id !== (weapon.id ?? weapon._id))) return false;
     const allowed = restricted ? canCrewUseWeapon(weapon, member.role)
       : /^(gunner|artilleur)$/i.test(String(member.role).trim()) || skillRoles.some(role => role.role_name === member.role);
     if (!allowed || seen.has(member.actor_id)) return false;

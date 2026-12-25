@@ -1,7 +1,8 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 /** A fixed sixth page using Foundry's native Hotbar without consuming macro slots. */
 export function registerGMHotbar(api){
   const Base=CONFIG.ui.hotbar;
-  const available=()=>game.ready&&game.user.isGM&&game.settings.get('starwarsffg','enableGMHotbar');
+  const available=()=>game.ready&&game.user.isGM&&game.settings.get(SYSTEM_ID,'enableGMHotbar');
   const indexFor=node=>Number(/^ffg-mj-(\d+)$/.exec(node?.closest?.('.slot')?.dataset.slot??'')?.[1]);
   CONFIG.ui.hotbar=class SteelersHotbar extends Base {
     _ffgMJActive=false;

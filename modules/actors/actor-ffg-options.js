@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import SheetOptions from '../applications/sheet-options.js';
 
 export default class ActorOptions extends SheetOptions {
@@ -26,10 +27,10 @@ export default class ActorOptions extends SheetOptions {
   }
 
   async save(changes) {
-    const modeKey = 'flags.starwarsffg.config.enableEditMode';
+    const modeKey = `flags.${SYSTEM_ID}.config.enableEditMode`;
     const modeChanged = Object.hasOwn(changes, modeKey) && this.setEditMode(changes[modeKey]);
     delete changes[modeKey];
-    delete changes['flags.starwarsffg.config.editModeActor'];
+    delete changes[`flags.${SYSTEM_ID}.config.editModeActor`];
     const saved = await this.updateFlags(this.data.object, changes);
     // A document update refreshes its sheets. A local edit-mode change has no such event.
     if (!saved && modeChanged) await this.data.object.sheet.render(false);

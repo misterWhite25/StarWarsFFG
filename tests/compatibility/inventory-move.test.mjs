@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
 import {systemI18n} from '../system-i18n.mjs';
 const frI18n=await systemI18n('fr');
 globalThis.game={i18n:frI18n};
@@ -14,9 +15,9 @@ function setup(type='gear'){
 test('storing and retrieving equipment refreshes the V2 sheet and preserves id, quantity and custom data',async()=>{
  for(const type of ['gear','weapon','armour']){
   const {sheet,item,updates,renders}=setup(type);
-  assert(await moveInventoryEquipment(sheet,item.id,true));assert.equal(item.flags.starwarsffg.inventoryLocation,'possession');assert.equal(item.system.equippable.equipped,false);
+  assert(await moveInventoryEquipment(sheet,item.id,true));assert.equal(item.flags[SYSTEM_ID].inventoryLocation,'possession');assert.equal(item.system.equippable.equipped,false);
   assert.deepEqual(renders,[{force:false,renderContext:'updateitems'}]);
-  assert(await moveInventoryEquipment(sheet,item.id,false));assert.equal(item.flags.starwarsffg.inventoryLocation,'carried');
+  assert(await moveInventoryEquipment(sheet,item.id,false));assert.equal(item.flags[SYSTEM_ID].inventoryLocation,'carried');
   assert.equal(item.system.equippable.equipped,false);assert.equal(item.system.quantity.value,5);assert.equal(item.id,'scanner');assert(item.flags.custom.preserve);assert.equal(updates.length,2);assert.equal(renders.length,2);
  }
 });
@@ -41,7 +42,7 @@ test('the actual inventory button changes location on each click and requests a 
  try{
   activateInventoryPossessions(sheet);assert(button);
   const event={preventDefault(){},stopPropagation(){}};
-  await button.events.click(event);assert.equal(item.flags.starwarsffg.inventoryLocation,'possession');assert.equal(renders.length,1);assert.equal(button.disabled,false);
-  await button.events.click(event);assert.equal(item.flags.starwarsffg.inventoryLocation,'carried');assert.equal(renders.length,2);
+  await button.events.click(event);assert.equal(item.flags[SYSTEM_ID].inventoryLocation,'possession');assert.equal(renders.length,1);assert.equal(button.disabled,false);
+  await button.events.click(event);assert.equal(item.flags[SYSTEM_ID].inventoryLocation,'carried');assert.equal(renders.length,2);
  }finally{globalThis.document=previous;}
 });

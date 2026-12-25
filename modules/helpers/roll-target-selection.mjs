@@ -1,3 +1,4 @@
+import { SYSTEM_ID, SYSTEM_PATH } from "../system-id.mjs";
 import {isTargetedAttack,targetAdversaryEffect} from './target-adversary.mjs';
 import {chooseGroundTarget,cancelGroundTarget} from './ground-target-picker.mjs';
 import {groundTokenForActor,rangeFor,bands,groundAttackDifficulty} from './ground-movement-state.mjs';
@@ -8,7 +9,7 @@ const el=(tag,css,text)=>{const node=document.createElement(tag);if(css)node.cla
 function sourceActor(builder){
  const item=builder.roll.item;
  if(item?.type==='shipweapon'){
-  const owned=item.parent??(item.uuid||item.flags?.starwarsffg?.uuid?fromUuidSync(item.uuid??item.flags.starwarsffg.uuid)?.parent:null);
+  const owned=item.parent??(item.uuid||item.flags?.[SYSTEM_ID]?.uuid?fromUuidSync(item.uuid??item.flags[SYSTEM_ID].uuid)?.parent:null);
   if(owned?.type==='vehicle')return owned;
  }return actorFor(builder);
 }
@@ -58,7 +59,7 @@ class RollTargets{
   if(!this.error&&Number.isInteger(base)&&base>0&&base<=4){
    const dice=el('span','ffg-roll-range-dice');dice.style.cssText='display:inline-flex;gap:2px;margin-left:7px;vertical-align:middle;font-style:normal';
    dice.setAttribute('role','img');const label=game.i18n.format(base>1?'SWFFG.UI.Dice.BaseDifficultyMany':'SWFFG.UI.Dice.BaseDifficultyOne',{count:base});dice.setAttribute('aria-label',label);dice.title=label;
-   for(let i=0;i<base;i++){const image=el('img');image.src='systems/starwarsffg/images/dice/starwars/purple.png';image.alt='';image.setAttribute('aria-hidden','true');image.style.cssText='width:12px;height:16px;object-fit:contain;border:0;box-shadow:none;background:none';dice.append(image);}
+   for(let i=0;i<base;i++){const image=el('img');image.src=`${SYSTEM_PATH}/images/dice/starwars/purple.png`;image.alt='';image.setAttribute('aria-hidden','true');image.style.cssText='width:12px;height:16px;object-fit:contain;border:0;box-shadow:none;background:none';dice.append(image);}
    this.info.append(dice);
   }
   if(!this.builder._postingRoll)this.builder.roll.targetAdversary=targetAdversaryEffect(this.builder,targets);

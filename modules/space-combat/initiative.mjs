@@ -1,19 +1,20 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {actorDirectoryGroup} from "../helpers/actor-directory-group.mjs";
 import {npcVehicle} from "../helpers/npc-vehicle.mjs";
 import {advanceCombatRound,endShipCombat,expireEffects} from "./combat-rules.mjs";
 
 function trackedSpaceCombat(){
-  const state=globalThis.game?.settings?.get("starwarsffg","spaceCombatBoard");
+  const state=globalThis.game?.settings?.get(SYSTEM_ID,"spaceCombatBoard");
   if(state?.encounterId)return game.combats.get(state.encounterId)??null;
   const combat=state?.initiative?.combatId?game.combats.get(state.initiative.combatId):globalThis.game?.combat;
-  return combat&&(combat.getFlag?.("starwarsffg","spaceCombatEncounter")||combat.scene?.getFlag?.("starwarsffg","spaceCombatScene")||state?.initiative?.combatId===combat.id)?combat:null;
+  return combat&&(combat.getFlag?.(SYSTEM_ID,"spaceCombatEncounter")||combat.scene?.getFlag?.(SYSTEM_ID,"spaceCombatScene")||state?.initiative?.combatId===combat.id)?combat:null;
 }
 export function initiativeContext(combat=trackedSpaceCombat()) {
   if(!combat)return {tracked:false,started:false,stamp:null};
   const started=!!combat.started&&Number(combat.round)>0;
   const slot=combat.turns?.[combat.turn]??combat.combatant;
-  const generic=!!globalThis.game?.settings?.get("starwarsffg","useGenericSlots");
-  const claimantId=started&&slot&&generic?(combat.getSlotClaims?.(combat.round,slot.id)??combat.getFlag?.("starwarsffg","combatClaims")?.[combat.round]?.[slot.id]):null;
+  const generic=!!globalThis.game?.settings?.get(SYSTEM_ID,"useGenericSlots");
+  const claimantId=started&&slot&&generic?(combat.getSlotClaims?.(combat.round,slot.id)??combat.getFlag?.(SYSTEM_ID,"combatClaims")?.[combat.round]?.[slot.id]):null;
   const participant=generic?(claimantId?combat.combatants?.get(claimantId):null):slot;
   return {tracked:true,started,combat,slot,participant,actor:participant?.actor,
     stamp:{combatId:combat.id,round:Number(combat.round)||0,turn:combat.turn??null,slotId:slot?.id??null,claimantId:generic?claimantId??null:slot?.id??null}};
@@ -60,7 +61,7 @@ export function synchronizeInitiative(state,context=initiativeContext()) {
     for(const ship of state.ships)if(ship.combat) {
       ship.combat.effects??=[];
       const count=ship.combat.effects.length;
-      const effectActors=id=>id===ship.actorId?[...(globalThis.game?.actors?.get(ship.actorId)?.flags?.starwarsffg?.crew??[]).filter(member=>member.integrated).map(member=>member.actor_id),...Object.values(globalThis.game?.actors?.get(ship.actorId)?.flags?.starwarsffg?.vehicleDeck?.passengers??{}).filter(member=>member.integrated).map(member=>member.actorId)]:[id];
+      const effectActors=id=>id===ship.actorId?[...(globalThis.game?.actors?.get(ship.actorId)?.flags?.[SYSTEM_ID]?.crew??[]).filter(member=>member.integrated).map(member=>member.actor_id),...Object.values(globalThis.game?.actors?.get(ship.actorId)?.flags?.[SYSTEM_ID]?.vehicleDeck?.passengers??{}).filter(member=>member.integrated).map(member=>member.actorId)]:[id];
       if(changedSlot&&previous.actorId)for(const id of effectActors(previous.actorId))expireEffects(ship,round,"end",id);
       if((changedSlot||previous.actorId!==marker.actorId)&&marker.actorId)for(const id of effectActors(marker.actorId))expireEffects(ship,round,"start",id);
       if(count!==ship.combat.effects.length)ship.version=(ship.version??0)+1;

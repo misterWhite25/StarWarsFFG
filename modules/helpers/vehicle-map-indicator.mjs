@@ -1,10 +1,11 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 function markVehicleMaps(root) {
   if (!root?.querySelectorAll) return;
   for (const row of root.querySelectorAll('li.directory-item.document[data-entry-id]')) {
     const actor = game.actors.get(row.dataset.entryId);
     const name = row.querySelector(':scope > .entry-name');
     const existing = name?.querySelector('.ffg-vehicle-map-indicator');
-    if (actor?.type !== 'vehicle' || !actor.getFlag('starwarsffg', 'vehicleDeck')?.enabled || !String(actor.getFlag('starwarsffg', 'vehicleDeck')?.image ?? '').trim()) {
+    if (actor?.type !== 'vehicle' || !actor.getFlag(SYSTEM_ID, 'vehicleDeck')?.enabled || !String(actor.getFlag(SYSTEM_ID, 'vehicleDeck')?.image ?? '').trim()) {
       existing?.remove();
       continue;
     }

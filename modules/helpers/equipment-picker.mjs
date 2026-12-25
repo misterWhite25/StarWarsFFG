@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {DocumentAsyncCache} from './document-async-cache.mjs';
 import {medicalItemType} from './medical-item-type.mjs';
 import {possessionData} from './inventory-location.js';
@@ -58,14 +59,14 @@ export function addEquipmentFromPack(sheet,id,{type='all',stored=false,quantity=
   let data=source.toObject(false);delete data._id;delete data.folder;
   data.effects=source.effects.map(effect=>effect.toObject());data._stats={compendiumSource:source.uuid};
   const medicalType=medicalItemType(source);
-  if(medicalType){data.flags??={};data.flags.starwarsffg??={};data.flags.starwarsffg.config??={};data.flags.starwarsffg.config.medicalType=medicalType;}
+  if(medicalType){data.flags??={};data.flags[SYSTEM_ID]??={};data.flags[SYSTEM_ID].config??={};data.flags[SYSTEM_ID].config.medicalType=medicalType;}
   data.system??={};data.system.quantity??={};data.system.quantity.value=quantity;
   if(['weapon','armour'].includes(data.type)){
    data.system.equippable??={};data.system.equippable.equipped=false;
    for(const effect of data.effects)if(effect.name!=='(inherent)')effect.disabled=true;
   }
   if(stored)data=possessionData(data);
-  else if(storedTypes.has(data.type)){data.flags??={};data.flags.starwarsffg??={};data.flags.starwarsffg.inventoryLocation='carried';}
+  else if(storedTypes.has(data.type)){data.flags??={};data.flags[SYSTEM_ID]??={};data.flags[SYSTEM_ID].inventoryLocation='carried';}
   const [created]=await sheet.actor.createEmbeddedDocuments('Item',[data]);
   if(!created)throw Error(game.i18n.localize("SWFFG.UI.Equipment.EquipmentCreationRejected"));return created;
  });queues.set(key,task);task.finally(()=>{if(queues.get(key)===task)queues.delete(key);}).catch(()=>{});return task;

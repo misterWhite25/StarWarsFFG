@@ -1,4 +1,4 @@
-const scope='starwarsffg';
+import { SYSTEM_ID as scope } from "../system-id.mjs";
 export function rewriteIntegratedCrewReferences(value,before,after){
   if(typeof value==='string')return before&&value.includes(before)?value.split(before).join(after):value;
   if(Array.isArray(value))return value.map(entry=>rewriteIntegratedCrewReferences(entry,before,after));

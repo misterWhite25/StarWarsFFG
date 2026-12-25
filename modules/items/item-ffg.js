@@ -1,3 +1,4 @@
+import { SYSTEM_ID, SYSTEM_PATH } from "../system-id.mjs";
 import {applyStrippedDown} from '../helpers/equipment-kits.mjs';
 import {applySuperiorKit} from '../helpers/superior-kit.mjs';
 import {applyJuryItemData, talentChoiceDescription} from '../helpers/reviewed-talent-state.js';
@@ -17,11 +18,11 @@ export class ItemFFG extends ItemBaseFFG {
   /** @override **/
   async _preCreate(data, operation, user) {
     const defaultImages = {
-      armour: "systems/starwarsffg/images/defaults/items/armor.png",
-      itemattachment: "systems/starwarsffg/images/defaults/items/attachment.png",
-      gear: "systems/starwarsffg/images/defaults/items/gear.png",
-      itemmodifier: "systems/starwarsffg/images/defaults/items/itemmodifier.png",
-      weapon: "systems/starwarsffg/images/defaults/items/weapon.png",
+      armour: `${SYSTEM_PATH}/images/defaults/items/armor.png`,
+      itemattachment: `${SYSTEM_PATH}/images/defaults/items/attachment.png`,
+      gear: `${SYSTEM_PATH}/images/defaults/items/gear.png`,
+      itemmodifier: `${SYSTEM_PATH}/images/defaults/items/itemmodifier.png`,
+      weapon: `${SYSTEM_PATH}/images/defaults/items/weapon.png`,
     }
     if (game.user.id === user.id && (!data?.img || data?.img === "icons/svg/mystery-man.svg")) {
       if (Object.keys(defaultImages).includes(data.type)) {
@@ -277,10 +278,10 @@ export class ItemFFG extends ItemBaseFFG {
     const actor = this.actor ?? {};
     const data = item.system;
 
-    if (!item.flags.starwarsffg) {
+    if (!item.flags[SYSTEM_ID]) {
       item.updateSource({
         flags: {
-          starwarsffg: {
+          [SYSTEM_ID]: {
             isCompendium: !!this.compendium,
             ffgUuid: this.parent?.system ? this.uuid : null,
             ffgIsOwned: this.isEmbedded
@@ -289,18 +290,18 @@ export class ItemFFG extends ItemBaseFFG {
       });
     } else {
       if (this.compendium) {
-        item.flags.starwarsffg.isCompendium = true;
+        item.flags[SYSTEM_ID].isCompendium = true;
         // Temporary check on this.parent.data to avoid initialisation failing in Foundry VTT 0.8.6
-        if (this.uuid) item.flags.starwarsffg.ffgUuid = this.uuid;
+        if (this.uuid) item.flags[SYSTEM_ID].ffgUuid = this.uuid;
       } else {
-        item.flags.starwarsffg.isCompendium = false;
-        item.flags.starwarsffg.ffgIsOwned = false;
+        item.flags[SYSTEM_ID].isCompendium = false;
+        item.flags[SYSTEM_ID].ffgIsOwned = false;
         if (this.isEmbedded) {
-          item.flags.starwarsffg.ffgIsOwned = true;
+          item.flags[SYSTEM_ID].ffgIsOwned = true;
           // Temporary check on this.parent.data to avoid initialisation failing in Foundry VTT 0.8.6
-          if (this.parent) item.flags.starwarsffg.ffgUuid = this.uuid;
+          if (this.parent) item.flags[SYSTEM_ID].ffgUuid = this.uuid;
         } else if (item._id) {
-          item.flags.starwarsffg.ffgTempId = item._id;
+          item.flags[SYSTEM_ID].ffgTempId = item._id;
         }
       }
     }
@@ -700,7 +701,7 @@ export class ItemFFG extends ItemBaseFFG {
     if(this.type==='talent'&&this.parent?.documentName==='Actor')data.description=(data.description??'')+talentChoiceDescription(this.parent,this.id);
 
     if (this.type === "weapon") {
-      const ammoEnabled = this.getFlag("starwarsffg", "config.enableAmmo");
+      const ammoEnabled = this.getFlag(SYSTEM_ID, "config.enableAmmo");
       if (ammoEnabled) {
         props.push(`Ammo: ${data.ammo.value}/${data.ammo.max}`);
       }

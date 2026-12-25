@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../../../system-id.mjs";
 import ImportHelpers from "../../import-helpers.js";
 
 export default class Skills {
@@ -34,7 +35,7 @@ export default class Skills {
         let data = {
           name: `${item.TypeValue === "stKnowledge" ? "Knowledge: " : ""}${item.Name.replace(" - ", ": ")}`,
           flags: {
-            starwarsffg: {
+            [SYSTEM_ID]: {
               ffgimportid: item.Key,
             }
           },
@@ -47,7 +48,7 @@ export default class Skills {
             },
           }],
         };
-        const skillId = data.flags.starwarsffg.ffgimportid;
+        const skillId = data.flags[SYSTEM_ID].ffgimportid;
         CONFIG.temporary.skills[skillId] = ImportHelpers.oggSkillKeyToSystemKey(skillId) ?? data.name;
 
         if (createJournalCompendium) {

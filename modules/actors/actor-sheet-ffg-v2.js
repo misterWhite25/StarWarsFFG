@@ -1,3 +1,4 @@
+import { SYSTEM_ID, SYSTEM_PATH } from "../system-id.mjs";
 import {openKitWorkshop} from '../helpers/kit-workshop-catalogue.js';
 import {isVehicleKit, modificationOptions, stowVehicleKit, vehicleHardpoints, workshopState} from '../helpers/kit-workshop.js';
 import {localizeSystem} from "../helpers/system-localization.mjs";
@@ -64,7 +65,7 @@ export class ActorSheetFFGV2 extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   static PARTS = {
     sheet: {
-      template: "systems/starwarsffg/templates/actors/ffg-character-sheet.html",
+      template: `${SYSTEM_PATH}/templates/actors/ffg-character-sheet.html`,
       root: true,
       scrollable: [".sheet-body", ".tab"],
     },
@@ -103,7 +104,7 @@ export class ActorSheetFFGV2 extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   async _onDrop(event) {
-    if(this.actor.flags?.starwarsffg?.npcVehicle?.version===1){
+    if(this.actor.flags?.[SYSTEM_ID]?.npcVehicle?.version===1){
       let data;try{data=JSON.parse(event.dataTransfer.getData('text/plain'));}catch { /* Non-JSON drops continue through the standard drop handlers. */ }
       if(['Actor','Token'].includes(data?.type)){ui.notifications.warn(localizeSystem("SWFFG.UI.Operations.SimplifiedStations"));return;}
     }
@@ -236,7 +237,7 @@ export class ActorSheetFFGV2 extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   get template() {
-    return `systems/starwarsffg/templates/actors/ffg-${actorSheetType(this.actor.type)}-sheet.html`;
+    return `${SYSTEM_PATH}/templates/actors/ffg-${actorSheetType(this.actor.type)}-sheet.html`;
   }
 
   _configureRenderParts(options) {
@@ -246,7 +247,7 @@ export class ActorSheetFFGV2 extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   async _prepareContext(options={}) {
-    if(this.actor.type==='vehicle'&&this.actor.flags?.starwarsffg?.npcVehicle?.version===1&&!this.actor.pack){
+    if(this.actor.type==='vehicle'&&this.actor.flags?.[SYSTEM_ID]?.npcVehicle?.version===1&&!this.actor.pack){
       const {consolidateNpcPassengers}=await import('../helpers/npc-vehicle.mjs');
       await consolidateNpcPassengers(this.actor,{render:false});
     }
@@ -472,7 +473,7 @@ export class ActorSheetFFGV2 extends HandlebarsApplicationMixin(ActorSheetV2) {
           if (!update || !await this.actor.update(update)) await this.render(false);
         });
       }
-      if (this.actor.flags?.starwarsffg?.automaticStats?.enabled) {
+      if (this.actor.flags?.[SYSTEM_ID]?.automaticStats?.enabled) {
         for (const path of ["wounds.max", "strain.max", "soak.value", "defence.melee", "defence.ranged", "encumbrance.max"]) {
           const input = this.element.querySelector(`[name="data.stats.${path}"], [name="system.stats.${path}"]`);
           if (input) {input.disabled = true; input.title = game.i18n.localize("SWFFG.UI.Actor.AutomaticCalculationHint");}
@@ -565,7 +566,7 @@ export class ActorSheetFFGV2 extends HandlebarsApplicationMixin(ActorSheetV2) {
     // User-reviewed career and armour bonuses are derived, including in manual edit mode.
     for(const key of this.actor._reviewedTalentPaths??[]){delete updateData[key];delete updateData[key.replace(/^system\./,'data.')];}
 
-    const overrides = this._manualEditMode && !this.actor.flags?.starwarsffg?.automaticStats?.enabled ? {} : foundry.utils.flattenObject(this.actor.overrides);
+    const overrides = this._manualEditMode && !this.actor.flags?.[SYSTEM_ID]?.automaticStats?.enabled ? {} : foundry.utils.flattenObject(this.actor.overrides);
     for (const key of Object.keys(overrides)) {
       delete updateData[key];
       // These legacy templates still submit data.*, while V14 overrides use system.*.
@@ -596,7 +597,7 @@ export class ActorSheetFFGV2 extends HandlebarsApplicationMixin(ActorSheetV2) {
           delete updateData[revision];
         }
         // Fuel capacity is a regular actor flag, validated against the current reserve.
-        if (Object.hasOwn(updateData, 'flags.starwarsffg.fuelCapacity')) applyVehicleFuelEdit(this.actor, updateData, options);
+        if (Object.hasOwn(updateData, `flags.${SYSTEM_ID}.fuelCapacity`)) applyVehicleFuelEdit(this.actor, updateData, options);
       } catch (error) {
         ui.notifications.warn(error.message);
         this.render();

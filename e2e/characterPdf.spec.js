@@ -34,7 +34,7 @@ test('character PDF separates the profile from the inventory and preserves long 
       'system.general.eyes': 'Verts',
       'system.biography': '<p>Pilot and mechanic from an independent salvage crew.</p>',
     });
-    await actor.setFlag('starwarsffg', 'xpLog', [{
+    await actor.setFlag(game.system.id, 'xpLog', [{
       date: 'TIMESTAMP-MARKER 2040-05-16 16:51:22', description: 'Training investment', xp: {cost: 10, available: 15, total: 25},
     }]);
     await actor.createEmbeddedDocuments('Item', [

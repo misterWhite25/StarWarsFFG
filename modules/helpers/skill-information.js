@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {skills as standardSkills} from '../config/ffg-skills.js';
 
 const normalize=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -57,7 +58,7 @@ export function describeSkill(raw, actor) {
 }
 export function referenceMatchesLocale(journal, page, lang = game.i18n.lang) {
   const language = [page, journal].flatMap(document => [
-    document?.flags?.starwarsffg?.language,
+    document?.flags?.[SYSTEM_ID]?.language,
     document?.flags?.["swffg-compendium-bilingual"]?.language,
     document?.flags?.["swffg-reference-tables-fr"]?.language
   ]).find(value => typeof value === "string" && value.trim());

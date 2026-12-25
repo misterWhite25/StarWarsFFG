@@ -1,3 +1,4 @@
+import { SYSTEM_ID, SYSTEM_PATH } from "../system-id.mjs";
 import { FormApplicationV2 } from "../applications/form-application-v2.js";
 import ImportHelpers from "./import-helpers.js";
 import {reviewedPassiveSources} from "../helpers/reviewed-passives.js";
@@ -9,7 +10,7 @@ export default class SWAImporter extends FormApplicationV2 {
       id: "swa-importer",
       classes: ["starwarsffg", "data-import"],
       title: game.i18n.localize("SWFFG.UI.Import.AdversariesTitle"),
-      template: "systems/starwarsffg/templates/importer/swa-importer.html",
+      template: `${SYSTEM_PATH}/templates/importer/swa-importer.html`,
     });
   }
 
@@ -113,13 +114,13 @@ export default class SWAImporter extends FormApplicationV2 {
     // Foundry merges embedded documents by ID. Match repeated entries in their original order.
     const existing = new Map();
     const obsolete = new Set();
-    const hasManagedItems = actor.flags?.starwarsffg?.swaManagedItems;
+    const hasManagedItems = actor.flags?.[SYSTEM_ID]?.swaManagedItems;
     for (const item of actor.items) {
-      if (hasManagedItems && !item.flags.starwarsffg?.swaImported) continue;
+      if (hasManagedItems && !item.flags[SYSTEM_ID]?.swaImported) continue;
       const key = JSON.stringify([item.type, item.name]);
       if (!existing.has(key)) existing.set(key, []);
       existing.get(key).push(item);
-      if (item.flags.starwarsffg?.swaImported) obsolete.add(item.id);
+      if (item.flags[SYSTEM_ID]?.swaImported) obsolete.add(item.id);
     }
     for (const item of data.items) {
       const previous = existing.get(JSON.stringify([item.type, item.name]))?.shift();
@@ -347,7 +348,7 @@ export default class SWAImporter extends FormApplicationV2 {
       },
     };
 
-    const skilltheme = game.settings.get("starwarsffg", "skilltheme");
+    const skilltheme = game.settings.get(SYSTEM_ID, "skilltheme");
 
     if (skilltheme !== "starwars") {
       skills = JSON.parse(JSON.stringify(CONFIG.FFG.alternateskilllists.find((list) => list.id === skilltheme).skills));
@@ -366,7 +367,7 @@ export default class SWAImporter extends FormApplicationV2 {
       name: item.name,
       type: importType,
       flags: {
-        starwarsffg: {
+        [SYSTEM_ID]: {
           swaManagedItems: true,
           ffgimportid: `${fileName}-${item.type}-${item.name}`,
           config: {
@@ -803,7 +804,7 @@ export default class SWAImporter extends FormApplicationV2 {
     adversary.system.biography = biography;
     for (const embedded of adversary.items) {
       embedded.flags ??= {};
-      embedded.flags.starwarsffg = {...embedded.flags.starwarsffg, swaImported: true};
+      embedded.flags[SYSTEM_ID] = {...embedded.flags[SYSTEM_ID], swaImported: true};
       // The archive supplies final thresholds, including the bonuses Foundry applies at preparation.
       for (const {rule, rank} of reviewedPassiveSources(embedded)) {
         for (const path of rule.paths.filter(path => path.startsWith("system.stats."))) {

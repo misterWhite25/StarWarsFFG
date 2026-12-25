@@ -1,3 +1,4 @@
+import { SYSTEM_PATH } from "../system-id.mjs";
 import {openKitWorkshop} from '../helpers/kit-workshop-catalogue.js';
 import {sheetHeaderButtons, sheetHeaderEntries, isCompendiumDocument, prepareLegacySheetContext, revealSheetFrame} from '../applications/legacy-sheet-layout.js';
 import {installBookTreeConnections} from '../helpers/book-tree-presentation.js';
@@ -27,7 +28,7 @@ export class ItemSheetFFGV2 extends HandlebarsApplicationMixin(ItemSheetV2) {
 
   static PARTS = {
     sheet: {
-      template: "systems/starwarsffg/templates/items/ffg-gear-sheet.html",
+      template: `${SYSTEM_PATH}/templates/items/ffg-gear-sheet.html`,
       root: true,
       scrollable: [".sheet-body", ".tab"],
     },
@@ -49,7 +50,7 @@ export class ItemSheetFFGV2 extends HandlebarsApplicationMixin(ItemSheetV2) {
   get object() { return this.document; }
 
   get template() {
-    return `systems/starwarsffg/templates/items/ffg-${this.item.type}-sheet.html`;
+    return `${SYSTEM_PATH}/templates/items/ffg-${this.item.type}-sheet.html`;
   }
 
   get isEditable() {

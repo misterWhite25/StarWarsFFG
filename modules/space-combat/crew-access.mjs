@@ -1,8 +1,9 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {localizeSystem} from "../helpers/system-localization.mjs";
 import {isBarrage} from './barrage-rules.mjs';
 import {resolveCrewActor} from '../helpers/integrated-crew.mjs';
 export function crewRoster(vehicle) {
-  const crew=vehicle?.getFlag?.("starwarsffg","crew")??vehicle?.flags?.starwarsffg?.crew;
+  const crew=vehicle?.getFlag?.(SYSTEM_ID,"crew")??vehicle?.flags?.[SYSTEM_ID]?.crew;
   return Array.isArray(crew)?crew.map(member=>member.npcStation?{...member,vehicle_uuid:vehicle.uuid}:member):[];
 }
 export function crewActor(member) {
@@ -10,7 +11,7 @@ export function crewActor(member) {
 }
 export function aboardRoster(vehicle) {
   const crew=crewRoster(vehicle),members=[...crew],seen=new Set(crew.map(member=>member.actor_id));
-  const deck=vehicle?.getFlag?.("starwarsffg","vehicleDeck")??vehicle?.flags?.starwarsffg?.vehicleDeck;
+  const deck=vehicle?.getFlag?.(SYSTEM_ID,"vehicleDeck")??vehicle?.flags?.[SYSTEM_ID]?.vehicleDeck;
   for(const passenger of Object.values(deck?.passengers??{})) {
     const id=passenger?.tokenUuid??passenger?.actorId;
     if(!id||seen.has(id))continue;

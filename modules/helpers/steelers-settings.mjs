@@ -1,4 +1,5 @@
-const namespace = "starwarsffg.";
+import { SYSTEM_ID } from "../system-id.mjs";
+const namespace = `${SYSTEM_ID}.`;
 const localization = "SWFFG.UI.Interface.";
 const originalMenus = [
   "rulesetSettings", "combatSettings", "actorSettings", "xpSpendingSettings",

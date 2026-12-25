@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -56,7 +57,7 @@ function world() {
   const effects = [];
   function effect(id) {
     const source = {name: id, changes: [{key: "system.stats.soak.value", mode: 2, value: 1}],
-      flags: {starwarsffg: {inherent: true}}, disabled: id === "disabled", system: {duration: "once"}};
+      flags: {[SYSTEM_ID]: {inherent: true}}, disabled: id === "disabled", system: {duration: "once"}};
     const item = {uuid: id, _source: source, calls: 0, fail: false,
       toObject: () => structuredClone(source),
       async update(update) {
@@ -101,7 +102,7 @@ test("traverses all writable stores once and preserves effect metadata", async (
     for (const effect of fixture.effects) {
       assert.equal(effect.calls, 1);
       assert.equal(effect._source.system.duration, "once");
-      assert.equal(effect._source.flags.starwarsffg.inherent, true);
+      assert.equal(effect._source.flags[SYSTEM_ID].inherent, true);
       assert.equal(effect._source.disabled, effect.uuid === "disabled");
     }
     assert.equal(await ensureActiveEffectsV14(), null);

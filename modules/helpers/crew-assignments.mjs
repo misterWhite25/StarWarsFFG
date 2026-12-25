@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 const pending=new Map();
 const station=role=>({pilot:'pilot',pilote:'pilot',copilot:'copilot',copilote:'copilot'})[String(role??'').toLowerCase().replace(/[^a-z]/g,'')];
 /** Only the newly assigned pilot/copilot replaces the previous occupant. Other stations survive. */
@@ -15,11 +16,11 @@ export function assignCrewRoles(crew,member,roles,link=null){
 export async function editVehicleCrew(vehicle,edit){
   const key=vehicle.uuid??vehicle.id,previous=pending.get(key)??Promise.resolve();
   const next=previous.catch(()=>{}).then(async()=>{
-    const current=vehicle.getFlag('starwarsffg','crew')??[];
+    const current=vehicle.getFlag(SYSTEM_ID,'crew')??[];
     const updated=await edit(current);
     if (updated && JSON.stringify(updated) !== JSON.stringify(current)) {
-      if (updated.length) await vehicle.setFlag('starwarsffg', 'crew', updated);
-      else await vehicle.unsetFlag('starwarsffg', 'crew');
+      if (updated.length) await vehicle.setFlag(SYSTEM_ID, 'crew', updated);
+      else await vehicle.unsetFlag(SYSTEM_ID, 'crew');
     }
     return updated;
   });

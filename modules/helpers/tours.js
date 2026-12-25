@@ -1,3 +1,4 @@
+import { SYSTEM_ID, SYSTEM_PATH } from "../system-id.mjs";
 import {registerSystemGuideTours} from './system-guide.js';
 import {registerLegacyTourCategory} from './legacy-tour-category.js';
 import DiceHelpers from './dice-helpers.js';
@@ -105,7 +106,7 @@ class EditModeTour extends ExampleActorTour {
     await this.closeCompanion();
     const {id} = this.currentStep;
     const options = this.tempActor.sheet.sheetoptions;
-    await options.save({"flags.starwarsffg.config.enableEditMode": id === "stat-changes"});
+    await options.save({[`flags.${SYSTEM_ID}.config.enableEditMode`]: id === "stat-changes"});
     if (id === "enable-edit-mode") {
       this.companion = await new Promise((resolve, reject) => {
         const hook = Hooks.on("renderDialogV2", dialog => {
@@ -132,7 +133,7 @@ export async function register_system_tours() {
   registerSystemGuideTours();
   for (const [id, Tour] of [["character", CharacterTour], ["edit-mode", EditModeTour]]) {
     try {
-      game.tours.register("starwarsffg", id, await Tour.fromJSON(`/systems/starwarsffg/modules/tours/${id}.json`));
+      game.tours.register(SYSTEM_ID, id, await Tour.fromJSON(`/${SYSTEM_PATH}/modules/tours/${id}.json`));
     } catch (error) {
       console.error("Star Wars FFG | Tour registration failed", id, error);
     }

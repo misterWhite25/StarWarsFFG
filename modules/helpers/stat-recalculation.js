@@ -1,18 +1,19 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {element} from './dialog-elements.js';
 import AutomaticStats, {calculateStats, readStat} from "./automatic-stats.js";
 import {CREATION_CHARACTERISTIC_MAX} from "./advancement.js";
 
-const prefix = "flags.starwarsffg.automaticStats.";
+const prefix = `flags.${SYSTEM_ID}.automaticStats.`;
 const text = id => game.i18n.localize("SWFFG.UI.Recalculate." + id);
 const score = value => Number.isInteger(value) && value >= 1 && value <= CREATION_CHARACTERISTIC_MAX;
 function speciesOf(actor) {
-  return actor.items.filter(item => item.type === "species" && item.flags?.starwarsffg?.inventoryLocation !== "possession");
+  return actor.items.filter(item => item.type === "species" && item.flags?.[SYSTEM_ID]?.inventoryLocation !== "possession");
 }
 
 function creationIncreases(actor) {
   const ranks = {Brawn: 0, Willpower: 0};
   for (const effect of actor.allApplicableEffects()) {
-    const increase = effect.parent?.flags?.starwarsffg?.characteristicIncrease;
+    const increase = effect.parent?.flags?.[SYSTEM_ID]?.characteristicIncrease;
     if (!effect.active || effect.name !== "attrCharacteristicIncrease" || increase?.phase !== "creation") continue;
     if (Object.hasOwn(ranks, increase.characteristic)) ranks[increase.characteristic]++;
   }
@@ -22,7 +23,7 @@ function creationIncreases(actor) {
 // Manual sheet purchases have separate, refundable effects. XP log entries are newest
 // first. A completed wizard records its purchases in the source, not individual effects.
 function sheetPurchases(actor) {
-  const log = actor.flags.starwarsffg?.xpLog;
+  const log = actor.flags[SYSTEM_ID]?.xpLog;
   const entries = Array.isArray(log) ? log : [];
   const end = entries.findIndex(entry => entry.action === "purchased" && entry.description === "Character Creation Changes");
   const purchases = new Set(entries.slice(end + 1)
@@ -55,7 +56,7 @@ export function startingScoreFields(sheet) {
     if (source === "Estimated") hint.push(text("EstimatedHint"));
     if (!value) hint.push(text("UnknownHint"));
     if (!editable && sheet.isEditable && actor.isOwner && !actor.pack && species.length <= 1) hint.push(text("EditHint"));
-    if (editable && !actor.flags.starwarsffg?.automaticStats?.enabled) hint.push(text("ManualHint"));
+    if (editable && !actor.flags[SYSTEM_ID]?.automaticStats?.enabled) hint.push(text("ManualHint"));
     return [key, {key, value, choices, editable, speciesId: current?.id ?? "", label: text(key), tooltip: hint.join(" ")}];
   }));
 }
@@ -65,7 +66,7 @@ export function startingScoreUpdate(sheet, key, value, speciesId) {
   if (!canEditStartingScores(sheet) || !startingKeys.includes(key) || !score(value)) return null;
   const species = speciesOf(sheet.actor);
   if (species.length > 1 || (species[0]?.id ?? "") !== speciesId) return null;
-  const previous = sheet.actor.flags.starwarsffg?.automaticStats ?? {};
+  const previous = sheet.actor.flags[SYSTEM_ID]?.automaticStats ?? {};
   const update = {[prefix + "creation" + key]: value};
   if (speciesId) update[prefix + "speciesId"] = speciesId;
   if (previous.speciesId && previous.speciesId !== speciesId) {
@@ -78,7 +79,7 @@ export function startingScoreUpdate(sheet, key, value, speciesId) {
 }
 
 export function startingScores(actor, species) {
-  const previous = actor.flags.starwarsffg?.automaticStats ?? {};
+  const previous = actor.flags[SYSTEM_ID]?.automaticStats ?? {};
   const sameSpecies = !previous.speciesId || previous.speciesId === species?.id;
   let increases, purchases;
   const scores = {};
@@ -122,7 +123,7 @@ function manualBases(actor, species, config) {
 }
 
 export function previewRecalculation(actor, creationBrawn, creationWillpower) {
-  const previous = actor.flags.starwarsffg?.automaticStats ?? {};
+  const previous = actor.flags[SYSTEM_ID]?.automaticStats ?? {};
   const config = {...previous, creationBrawn, creationWillpower};
   const {rows, errors, warnings} = calculateStats(actor, config, game.i18n);
   const plan = {rows, errors, warnings, history: {}, automatic: Boolean(config.enabled), creationBrawn, creationWillpower};
@@ -215,7 +216,7 @@ export async function showStatRecalculation(sheet) {
   const actor = sheet.actor;
   const species = speciesOf(actor);
   if (species.length !== 1) return ui.notifications.warn(game.i18n.localize("SWFFG.UI.Calculation.Data.SpeciesRequired"));
-  const previous = actor.flags.starwarsffg?.automaticStats ?? {};
+  const previous = actor.flags[SYSTEM_ID]?.automaticStats ?? {};
   const scores = startingScores(actor, species[0]);
   const content = document.createElement("div");
   element(content, "p", text("Intro"));

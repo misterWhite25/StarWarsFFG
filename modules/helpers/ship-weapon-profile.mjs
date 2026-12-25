@@ -1,5 +1,6 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 export function isAntiFighterWeapon(weapon) {
-  return weapon?.type === 'shipweapon' && weapon.flags?.starwarsffg?.antiFighter === true;
+  return weapon?.type === 'shipweapon' && weapon.flags?.[SYSTEM_ID]?.antiFighter === true;
 }
 
 // Capital-ship anti-fighter weapons count the attacker as one silhouette smaller.

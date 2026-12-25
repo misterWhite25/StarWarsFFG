@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {isHomesteadType} from './actor-types.mjs';
 import { deleteDataField } from "../compatibility/data-operators.js";
 import {migrateDataToSystem} from "./migration.js";
@@ -168,7 +169,7 @@ export default class ActorHelpers {
  * @returns {Promise<void>}
  */
 export async function xpLogSpend(actor, action, cost, available, total, statusId=undefined, {baseAvailable, requireWrite = false} = {}) {
-  const xpLog = actor.getFlag("starwarsffg", "xpLog") || [];
+  const xpLog = actor.getFlag(SYSTEM_ID, "xpLog") || [];
   const date = new Date().toISOString().slice(0, 10);
   const newEntry = {
     action: 'purchased',
@@ -182,8 +183,8 @@ export async function xpLogSpend(actor, action, cost, available, total, statusId
     description: action,
   };
   const entries = [newEntry, ...xpLog];
-  const saved = baseAvailable === undefined ? await actor.setFlag("starwarsffg", "xpLog", entries)
-    : await actor.update({'system.experience.available': baseAvailable, 'flags.starwarsffg.xpLog': entries});
+  const saved = baseAvailable === undefined ? await actor.setFlag(SYSTEM_ID, "xpLog", entries)
+    : await actor.update({'system.experience.available': baseAvailable, [`flags.${SYSTEM_ID}.xpLog`]: entries});
   if (requireWrite && !saved) throw Error('XP purchase update was refused on ' + actor.uuid);
   await notifyXpSpend(actor, action).catch(error => CONFIG.logger.warn('XP spend notification failed', error));
 }
@@ -195,7 +196,7 @@ export async function xpLogSpend(actor, action, cost, available, total, statusId
  * @returns {Promise<void>}
  */
 async function notifyXpSpend(actor, action) {
-  if (game.settings.get("starwarsffg", "notifyOnXpSpend")) {
+  if (game.settings.get(SYSTEM_ID, "notifyOnXpSpend")) {
     const chatData = {
       speaker: {
         actor: actor,
@@ -218,7 +219,7 @@ async function notifyXpSpend(actor, action) {
  * @returns {Promise<void>}
  */
 export async function xpLogEarn(actor, grant, available, total, note, granter="GM", statusId=undefined, {baseExperience} = {}) {
-  const xpLog = actor.getFlag("starwarsffg", "xpLog") || [];
+  const xpLog = actor.getFlag(SYSTEM_ID, "xpLog") || [];
   const date = new Date().toISOString().slice(0, 10);
   let action;
   if (granter === "GM") {
@@ -238,11 +239,11 @@ export async function xpLogEarn(actor, grant, available, total, note, granter="G
     description: note,
   };
   const entries = [newEntry, ...xpLog];
-  if (!baseExperience) return actor.setFlag("starwarsffg", "xpLog", entries);
+  if (!baseExperience) return actor.setFlag(SYSTEM_ID, "xpLog", entries);
   return actor.update({
     'system.experience.available': baseExperience.available,
     'system.experience.total': baseExperience.total,
-    'flags.starwarsffg.xpLog': entries,
+    [`flags.${SYSTEM_ID}.xpLog`]: entries,
   });
 }
 
@@ -255,7 +256,7 @@ export async function xpLogEarn(actor, grant, available, total, note, granter="G
  * @returns {Promise<void>}
  */
 export async function xpLogUndo(actor, undone, available, total) {
-  const xpLog = actor.getFlag("starwarsffg", "xpLog") || [];
+  const xpLog = actor.getFlag(SYSTEM_ID, "xpLog") || [];
   const date = new Date().toISOString().slice(0, 10);
   const newEntry = {
     action: "undid",
@@ -268,5 +269,5 @@ export async function xpLogUndo(actor, undone, available, total) {
     date: date,
     description: game.i18n.localize("SWFFG.UI.Interface.SpeciesXP"),
   };
-  await actor.setFlag("starwarsffg", "xpLog", [newEntry, ...xpLog]);
+  await actor.setFlag(SYSTEM_ID, "xpLog", [newEntry, ...xpLog]);
 }

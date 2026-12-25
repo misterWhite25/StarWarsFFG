@@ -1,6 +1,6 @@
+import { SYSTEM_ID as scope } from "../system-id.mjs";
 import {illustrationEdges} from './illustration-edges.mjs';
 
-const scope = 'starwarsffg';
 export const gallerySides = ['around', 'top', 'bottom', 'left', 'right'];
 export const galleryLayouts = ['strip', 'grid'];
 

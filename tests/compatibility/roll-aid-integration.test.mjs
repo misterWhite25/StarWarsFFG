@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
 import {linkWithSystemLocalization} from '../load-system-module.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -53,6 +54,6 @@ test('real roll builder adds aid once, consumes on posting and restores it on fa
  app._initializeInputs=()=>{};app._activateInputs=()=>{};let click;
  const html={0:{prepend(){},querySelector(){return null;}},find:selector=>({click:callback=>{if(selector==='.btn')click=callback;},on(){}})};
  app.roll.combatMode='vehicle';app.activateListeners(html);fail=true;await click({});assert.equal(messages.length,0);assert.equal(aid.pending.length,1);assert.equal(aid.used.length,0);
- fail=false;await click({});assert.equal(messages.length,1);assert.equal(aid.pending.length,0);assert.equal(aid.used.length,1);assert.equal(messages[0].flags.starwarsffg.usedAid[0],'m:e');assert.equal(messages[0].flags.starwarsffg.combatMode,'vehicle');
+ fail=false;await click({});assert.equal(messages.length,1);assert.equal(aid.pending.length,0);assert.equal(aid.used.length,1);assert.equal(messages[0].flags[SYSTEM_ID].usedAid[0],'m:e');assert.equal(messages[0].flags[SYSTEM_ID].combatMode,'vehicle');
  await click({});assert.equal(messages.length,1);assert.equal(errors.length,2);
 });

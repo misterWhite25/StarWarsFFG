@@ -1,3 +1,4 @@
+import { SYSTEM_PATH } from "../system-id.mjs";
 /**
  * TypeDataModels for Star Wars FFG Actors and Items.
  *
@@ -891,7 +892,7 @@ const LEGACY_DEFAULTS = {
         }
       },
       "spaceShip": false,
-      "silhouetteImage": "systems/starwarsffg/images/shipdefence.png"
+      "silhouetteImage": `${SYSTEM_PATH}/images/shipdefence.png`
     },
     "homestead": {
       "biography": "",

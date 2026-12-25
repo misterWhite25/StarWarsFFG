@@ -1,9 +1,10 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {applyStrippedDown, kitDescription} from '../../modules/helpers/equipment-kits.mjs';
 
 const uuid = 'Compendium.swffg-compendium-bilingual-steelers-equipment.en-items.Item.378d8455fdb09af1';
-const kit = {flags: {starwarsffg: {ffgimportid: 'BILINGUAL:attachment.stripdown'}}};
+const kit = {flags: {[SYSTEM_ID]: {ffgimportid: 'BILINGUAL:attachment.stripdown'}}};
 function weight(adjusted, itemattachment, type = 'weapon') {
   const item = {type, system: {itemattachment, encumbrance: {adjusted}}};
   applyStrippedDown(item);

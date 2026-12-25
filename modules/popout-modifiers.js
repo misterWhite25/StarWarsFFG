@@ -1,3 +1,4 @@
+import { SYSTEM_PATH } from "./system-id.mjs";
 import { FormApplicationV2 } from "./applications/form-application-v2.js";
 import { deleteDataField } from "./compatibility/data-operators.js";
 /**
@@ -12,7 +13,7 @@ export default class PopoutModifiers extends FormApplicationV2 {
     return foundry.utils.mergeObject(super.defaultOptions, {
       classes: ["starwarsffg", "sheet", "ffg-modifier-editor"],
       title: game.i18n.localize("SWFFG.UI.Root.ModifierEditor"),
-      template: "systems/starwarsffg/templates/items/dialogs/ffg-popout-modifiers.html",
+      template: `${SYSTEM_PATH}/templates/items/dialogs/ffg-popout-modifiers.html`,
       closeOnSubmit: false,
       submitOnChange: true,
       resizable: true,

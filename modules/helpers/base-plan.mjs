@@ -1,9 +1,10 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {galleryTiles, arrangeGalleryTiles, gallerySides, galleryLayouts, galleryMargins, galleryPadding, normalizeGalleryLayout} from './plan-gallery-tiles.mjs';
 import {supportsVehiclePlan} from './actor-types.mjs';
 import {drawIllustrationEdge, illustrationEdges} from './illustration-edges.mjs';
 import {movableHud} from './character-shortcut-position.mjs';
 const supportsScenePlan = actor => actor?.type === 'homestead' || supportsVehiclePlan(actor);
-const scope = 'starwarsffg';
+const scope = SYSTEM_ID;
 const t = key => game.i18n.localize('SWFFG.BasePlan.' + key);
 const flag = (doc, key) => doc?.getFlag(scope, key);
 const baseId = scene => flag(scene, 'planBase');
@@ -443,7 +444,7 @@ function renderOverlay() {
   layoutNames(canvas.stage.scale.x);
   panel.append(list);
   document.body.append(panel);
-  legendDrag = movableHud(panel,handle,{key:`starwarsffg.plan-legend-position.${game.world.id}.${game.user.id}`});
+  legendDrag = movableHud(panel,handle,{key:`${SYSTEM_ID}.plan-legend-position.${game.world.id}.${game.user.id}`});
 }
 
 globalThis.Hooks?.once('init',() => {

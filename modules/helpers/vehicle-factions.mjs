@@ -1,6 +1,7 @@
+import { SYSTEM_ID as scope } from "../system-id.mjs";
 import {localizedSystemError} from "./system-localization.mjs";
 import {FACTIONS,getVehicleAffiliations,isVehicleUuid,normalizeVehicleAffiliations} from './vehicle-factions-model.mjs';
-const scope='starwarsffg',tr=key=>game.i18n.localize('SWFFG.VehicleFactions.'+key);
+const tr=key=>game.i18n.localize('SWFFG.VehicleFactions.'+key);
 // Preserve existing world settings and vehicle metadata when removing fleet generation.
 const AFFILIATION_OVERRIDES_SETTING='fleetAffiliationOverrides';
 let writeQueue=Promise.resolve();

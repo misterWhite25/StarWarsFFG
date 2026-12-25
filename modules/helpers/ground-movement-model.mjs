@@ -1,9 +1,10 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {groundRangeValues} from './ground-range-values.mjs';
 // Range bands are rules; all metric thresholds are explicitly table conventions.
 export const modes={none:"SWFFG.UI.Ground.ModeNone",narrative:"SWFFG.UI.Ground.ModeNarrative",battlemap:"SWFFG.UI.Ground.ModeBattlemap"};
 export const bands=["SWFFG.UI.Ground.BandEngaged","SWFFG.UI.Ground.BandShort","SWFFG.UI.Ground.BandMedium","SWFFG.UI.Ground.BandLong","SWFFG.UI.Ground.BandExtreme"];
 export function calibration(scene){
- const raw=scene?.getFlag?.('starwarsffg','groundMovement')??{};
+ const raw=scene?.getFlag?.(SYSTEM_ID,'groundMovement')??{};
  const step=Number(scene?.grid?.distance)||1,positive=(value,fallback)=>Number.isFinite(Number(value))&&Number(value)>0?Number(value):fallback;
  const movement=positive(raw.movement,step*3);
  const defaults=groundRangeValues(),factor=['ft','foot','feet','pied','pieds',"'",'′'].includes(String(scene?.grid?.units??'m').trim().toLowerCase().replace(/\.$/,''))?0.3048:1;

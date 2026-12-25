@@ -23,7 +23,7 @@
     {{#each modifiers as |mod|}}
     <div class="initiative-mod" data-kind="{{mod.name}}" role="group" aria-label="{{localize mod.label}}">
       <span class="initiative-glyph" aria-hidden="true">
-        {{#if mod.glyph}}{{{mod.glyph}}}{{else}}<img alt="" src="systems/starwarsffg/images/dice/starwars/{{#if (eq mod.name 'boost')}}blue{{else}}black{{/if}}.png">{{/if}}
+        {{#if mod.glyph}}{{{mod.glyph}}}{{else}}<img alt="" src="{{ffgSystemPath}}/images/dice/starwars/{{#if (eq mod.name 'boost')}}blue{{else}}black{{/if}}.png">{{/if}}
       </span>
       <span>{{localize mod.label}}</span>
       <div class="initiative-counter">

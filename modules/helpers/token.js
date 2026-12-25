@@ -1,8 +1,9 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {npcAdversaryRank} from './npc-command-data.mjs';
 import {vehicleMinionGroup} from './vehicle-minion-group.mjs';
 
 export function registerTokenControls() {
-  game.settings.register("starwarsffg", "showMinionCount", {
+  game.settings.register(SYSTEM_ID, "showMinionCount", {
     name: game.i18n.localize("SWFFG.Settings.showMinionCount.Name"),
     hint: game.i18n.localize("SWFFG.Settings.showMinionCount.Hint"),
     scope: "world",
@@ -11,7 +12,7 @@ export function registerTokenControls() {
     type: Boolean,
     onChange: (_rule) => window.location.reload()
   });
-  game.settings.register("starwarsffg", "showAdversaryCount", {
+  game.settings.register(SYSTEM_ID, "showAdversaryCount", {
     name: game.i18n.localize("SWFFG.Settings.showAdversaryCount.Name"),
     hint: game.i18n.localize("SWFFG.Settings.showAdversaryCount.Hint"),
     scope: "world",
@@ -20,7 +21,7 @@ export function registerTokenControls() {
     type: Boolean,
     onChange: (_rule) => window.location.reload()
   });
-    game.settings.register("starwarsffg", "adversaryItemName", {
+    game.settings.register(SYSTEM_ID, "adversaryItemName", {
     name: game.i18n.localize("SWFFG.Settings.AdversaryItemName.Name"),
     hint: game.i18n.localize("SWFFG.Settings.AdversaryItemName.Hint"),
     scope: "world",
@@ -35,7 +36,7 @@ export function drawMinionCount(token) {
   const actor = token?.actor;
   const group = actor?.type === "vehicle" ? vehicleMinionGroup(actor) : null;
   const existing = token.children.find(child => child.name === "minionCount");
-  if (!game.settings.get("starwarsffg", "showMinionCount") || !(actor?.type === "minion" || group?.enabled)) {
+  if (!game.settings.get(SYSTEM_ID, "showMinionCount") || !(actor?.type === "minion" || group?.enabled)) {
     if (existing) {
       token.removeChild(existing);
       existing.destroy({children: true});
@@ -108,8 +109,8 @@ export function drawMinionCount(token) {
 }
 
 export function drawAdversaryCount(token) {
-  const rank=game.settings.get('starwarsffg','showAdversaryCount')
-    ?npcAdversaryRank(token?.actor??{},game.settings.get('starwarsffg','adversaryItemName')):0;
+  const rank=game.settings.get(SYSTEM_ID,'showAdversaryCount')
+    ?npcAdversaryRank(token?.actor??{},game.settings.get(SYSTEM_ID,'adversaryItemName')):0;
   let container=token.children.find(child=>child.name==='adversaryLevel');
   if(!rank){
     if(container){token.removeChild(container);container.destroy({children:true});}

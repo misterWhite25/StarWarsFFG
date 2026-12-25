@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {addSkillHotbarButton} from './skill-hotbar-button.mjs';
 import {showCombatReference} from './combat-quick-reference.mjs';
 
@@ -116,11 +117,11 @@ function weaponSection(sheet,source,parent){
     const cells=[...row.children];
     details.push(game.i18n.format("SWFFG.UI.CombatSheet.DamageShort",{damage:cells[2].textContent.trim()}),game.i18n.format("SWFFG.UI.CombatSheet.CriticalShort",{critical:cells[4].textContent.trim()}),cells[3].textContent.trim());
     if(vehicle&&cells[1].textContent.trim())details.push(game.i18n.format("SWFFG.UI.CombatSheet.ArcSummary",{arc:cells[1].textContent.trim()}));
-    if(vehicle&&item.flags.starwarsffg?.config?.enableAmmo)details.push(game.i18n.format("SWFFG.UI.CombatSheet.AmmoSummary",{ammo:cells[5].textContent.trim()}));
+    if(vehicle&&item.flags[SYSTEM_ID]?.config?.enableAmmo)details.push(game.i18n.format("SWFFG.UI.CombatSheet.AmmoSummary",{ammo:cells[5].textContent.trim()}));
     const qualities=item.system.adjusteditemmodifier??item.system.itemmodifier??[];
     for(const quality of qualities){if(quality?.name){const rank=Number(quality.system?.rank_current??quality.system?.rank??quality.rank);details.push(quality.name+(rank>1?' '+rank:''));}}
     if(item.system.special?.value)details.push(String(item.system.special.value));
-    if(item.type==='weapon'&&item.flags.starwarsffg?.config?.enableAmmo)details.push(game.i18n.format("SWFFG.UI.CombatSheet.AmmunitionCount",{current:item.system.ammo?.value??0,max:item.system.ammo?.max??0}));
+    if(item.type==='weapon'&&item.flags[SYSTEM_ID]?.config?.enableAmmo)details.push(game.i18n.format("SWFFG.UI.CombatSheet.AmmunitionCount",{current:item.system.ammo?.value??0,max:item.system.ammo?.max??0}));
     if(details.length)row.querySelector('.item-name')?.append(node('small','ffg-combat-weapon-note',details.join(' · ')));
   }
   const apply=()=>{for(const row of rows)row.hidden=!sheet._ffgCombatAllWeapons&&row.dataset.combatEquipped!=='true';};
@@ -224,7 +225,7 @@ function compactMedical(sheet,source){
   if(sheet.actor.type==='vehicle')return;
   const vitals=source.querySelector('.ffg-combat-vitals');if(!vitals)return;
   const original=source.querySelector('.attribute:has(.resetMedical)');
-  const label=original?.querySelector('.block-title')?.textContent.trim()||sheet.actor.flags.starwarsffg?.config?.medicalItemName||game.i18n.localize('SWFFG.DefaultMedicalItemName');
+  const label=original?.querySelector('.block-title')?.textContent.trim()||sheet.actor.flags[SYSTEM_ID]?.config?.medicalItemName||game.i18n.localize('SWFFG.DefaultMedicalItemName');
   let controls=original?.querySelector('.block-attribute');
   if(!controls){
     controls=node('div','block-attribute');

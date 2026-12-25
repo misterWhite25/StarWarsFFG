@@ -11,16 +11,16 @@
     {{/if}}
     {{#if hasFFG}} 
       {{#if spaceCard}}
-        {{> "systems/starwarsffg/templates/chat/roll-space-card.html"}}
+        {{> (ffgTemplate "chat/roll-space-card.html")}}
       {{else}}
       {{#if system.crew.crew_card}}
-        {{> "systems/starwarsffg/templates/chat/roll-vehicle-card.html"}}
+        {{> (ffgTemplate "chat/roll-vehicle-card.html")}}
       {{/if}} 
       {{#if system._id}}
         {{#if (eq system.type "forcepower")}}
-          {{> "systems/starwarsffg/templates/chat/roll-forcepower-card.html"}}
+          {{> (ffgTemplate "chat/roll-forcepower-card.html")}}
         {{else if (or (eq system.type "weapon") (eq system.type "shipweapon"))}}
-          {{> "systems/starwarsffg/templates/chat/roll-weapon-card.html"}}
+          {{> (ffgTemplate "chat/roll-weapon-card.html")}}
         {{/if}}
       {{/if}}
       {{/if}}

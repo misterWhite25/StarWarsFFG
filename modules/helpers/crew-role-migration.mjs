@@ -1,5 +1,6 @@
+import { SYSTEM_ID as scope } from "../system-id.mjs";
 import {CREW_ROLE_DEFINITIONS_FLAG,CREW_ROLE_DEFINITIONS_VERSION,cleanCrewRoleDefinition} from './crew-role-definitions.mjs';
-const scope='starwarsffg',tokenVersion='crewRoleDefinitionsMigrationVersion';
+const tokenVersion='crewRoleDefinitionsMigrationVersion';
 
 /** Removed settings stay unregistered. Their historical Setting documents are read only once per vehicle. */
 function historicalSetting(key){

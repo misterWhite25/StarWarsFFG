@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 /** Display records share read-only item data instead of serializing entire embedded trees. */
 export function actorSheetContext(sheet){
   const editable=sheet.isEditable;
@@ -23,7 +24,7 @@ export function actorSheetData(actor, {editMode = false} = {}){
       }
       data.system[key] = fields;
     }
-    if (actor.flags?.starwarsffg?.automaticStats?.enabled) data.system.stats = copy(actor.system.stats);
+    if (actor.flags?.[SYSTEM_ID]?.automaticStats?.enabled) data.system.stats = copy(actor.system.stats);
     else if (source.stats) data.system.stats = copy(source.stats);
   }
   data.items=Array.from(actor.items,item=>({_id:item.id??item._id,id:item.id??item._id,name:item.name,type:item.type,img:item.img,system:item.system,flags:item.flags}));

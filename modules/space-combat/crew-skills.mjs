@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {localizeSystem, localizedSystemError} from "../helpers/system-localization.mjs";
 import {consolidateNpcPassengers} from '../helpers/npc-vehicle.mjs';
 import {stationWeapons,renderCrewWeapon,fireCrewWeapon} from './crew-weapons.mjs';
@@ -51,7 +52,7 @@ async function rollSkill(ship,member,key,options) {
 
 export function renderCrewSkills(ship,report,options={}) {
   const vehicle=game.actors.get(ship.actorId);
-  if(vehicle?.flags?.starwarsffg?.npcVehicle?.version===1&&game.user.isGM)void consolidateNpcPassengers(vehicle).catch(report);
+  if(vehicle?.flags?.[SYSTEM_ID]?.npcVehicle?.version===1&&game.user.isGM)void consolidateNpcPassengers(vehicle).catch(report);
   const section=document.createElement("section");section.className="sc-card-section sc-crew-skills";
   const title=document.createElement("h4");title.textContent=localizeSystem("SWFFG.UI.SpaceCombat.CrewAndPassengers");section.append(title);
   const bound=vehicleCrew(vehicle),entries=[],seen=new Set(),covered=new Set();
@@ -99,8 +100,8 @@ export function renderCrewSkills(ship,report,options={}) {
       value.title=localizeSystem("SWFFG.UI.SpaceCombat.CurrentStrainThreshold");
       row.append(label,value);details.append(row);
     }
-    const support=assignments.some(entry=>/engineer|operator|mécanicien|mecanicien|technicien|ingénieur|ingenieur|astromech/i.test(entry.role))||['engineer','operator','astromech'].includes(actor.flags?.starwarsffg?.autoCrew?.kind);
-    const pilotKey=canonicalCrewSkill(vehiclePilotSkill(vehicle,game.settings.get("starwarsffg","skilltheme")));
+    const support=assignments.some(entry=>/engineer|operator|mécanicien|mecanicien|technicien|ingénieur|ingenieur|astromech/i.test(entry.role))||['engineer','operator','astromech'].includes(actor.flags?.[SYSTEM_ID]?.autoCrew?.kind);
+    const pilotKey=canonicalCrewSkill(vehiclePilotSkill(vehicle,game.settings.get(SYSTEM_ID,"skilltheme")));
     const skills=Object.entries(actor.system.skills??{}).filter(([key,skill])=>
       skill&&actor.system.characteristics?.[skill.characteristic]&&
       (member.passenger?["computers","leadership","mechanics"].includes(normalize(canonicalCrewSkill(key))):normalize(canonicalCrewSkill(key))==="gunnery"||(member.passenger||support)&&["mechanics","computers","leadership"].includes(normalize(canonicalCrewSkill(key)))||navigator&&(normalize(canonicalCrewSkill(key))==="astrogation"||canonicalCrewSkill(key)===pilotKey)));

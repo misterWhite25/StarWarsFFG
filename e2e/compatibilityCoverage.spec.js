@@ -19,7 +19,7 @@ test("legacy and native effect batches persist without losing phases, flags or F
     const actor = await CONFIG.Actor.documentClass.create({name: "Compatibility effect batches", type: "character"});
     await actor.createEmbeddedDocuments("ActiveEffect", [{name: "Legacy input", changes: [
       {key: "system.stats.defence.ranged", type: 2, value: 1, phase: "final", priority: 42},
-    ], system: {duration: "combat"}, flags: {starwarsffg: {compatibilityTest: true}}}]);
+    ], system: {duration: "combat"}, flags: {[game.system.id]: {compatibilityTest: true}}}]);
     const effect = actor.effects.find(e => e.name === "Legacy input");
     await actor.updateEmbeddedDocuments("ActiveEffect", [{_id: effect.id,
       changes: [{key: "system.stats.defence.ranged", mode: 2, value: 3, phase: "final", priority: 42}],
@@ -30,13 +30,13 @@ test("legacy and native effect batches persist without losing phases, flags or F
     await page.reload();
     await page.waitForFunction(() => globalThis.game?.ready === true);
     const state = await page.evaluate(async id => {
-      const {activeEffectNeedsMigration, migrateActiveEffectsV14} = await import("/systems/starwarsffg/modules/migration/active-effects-v14.js");
+      const {activeEffectNeedsMigration, migrateActiveEffectsV14} = await import(`/systems/${game.system.id}/modules/migration/active-effects-v14.js`);
       const actor = game.actors.get(id);
       const effect = actor.effects.find(e => e.name === "Legacy input");
       const source = effect.toObject();
       const report = await migrateActiveEffectsV14();
       return {change: source.system.changes[0], duration: source.system.duration,
-        flag: source.flags.starwarsffg.compatibilityTest, defense: actor.system.stats.defence.ranged,
+        flag: source.flags[game.system.id].compatibilityTest, defense: actor.system.stats.defence.ranged,
         needsMigration: activeEffectNeedsMigration(effect), failures: report.failed};
     }, id);
     expect(state.change).toMatchObject({type: "add", value: 3, phase: "final", priority: 42});
@@ -53,7 +53,7 @@ test("generated owned-weapon and skill macros open working roll builders", async
     const actor = await CONFIG.Actor.documentClass.create({name: "Compatibility macro actor", type: "character"});
     const [weapon] = await actor.createEmbeddedDocuments("Item", [{name: "Compatibility macro weapon", type: "weapon", system: {skill: {value: "Brawl"}}}]);
     const previous = game.user.hotbar[9] ?? null;
-    const {createFFGMacro} = await import("/systems/starwarsffg/modules/helpers/macros.js");
+    const {createFFGMacro} = await import(`/systems/${game.system.id}/modules/helpers/macros.js`);
     await createFFGMacro(null, {type: "Item", uuid: weapon.uuid}, 9);
     return {actorId: actor.id, weaponId: weapon.id, macroId: game.user.hotbar[9], previous};
   });
@@ -66,7 +66,7 @@ test("generated owned-weapon and skill macros open working roll builders", async
     await page.evaluate(async () => {await foundry.applications.instances.get("roll-builder")?.close();});
     await expect(page.locator("#roll-builder")).toHaveCount(0);
     skillMacroId = await page.evaluate(async data => {
-      const {createFFGMacro} = await import("/systems/starwarsffg/modules/helpers/macros.js");
+      const {createFFGMacro} = await import(`/systems/${game.system.id}/modules/helpers/macros.js`);
       await createFFGMacro(null, {actorId: data.actorId, data: {type: "skill", skill: "Cool", characteristic: "Presence"}}, 9);
       return game.user.hotbar[9];
     }, fixture);

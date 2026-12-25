@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {paymentFor} from './ground-movement-payment.mjs';
 import {dualDistance} from './metric-distances.mjs';
 import {modes,bands,calibration} from './ground-movement-model.mjs';
@@ -121,7 +122,7 @@ export function refreshGroundSheets(){
  });
 }
 for(const hook of ['ffgGroundRangeOverlayChanged','controlToken','targetToken','updateToken','updateCombat','deleteCombat','createToken','deleteToken','canvasReady','updateActor','renderActorSheetFFGV2'])Hooks.on(hook,refreshGroundSheets);
-Hooks.on('updateScene',(scene,changes)=>{if(scene.id===canvas.scene?.id&&(changes.flags?.starwarsffg?.groundMovement||changes.grid))refreshGroundSheets();});
+Hooks.on('updateScene',(scene,changes)=>{if(scene.id===canvas.scene?.id&&(changes.flags?.[SYSTEM_ID]?.groundMovement||changes.grid))refreshGroundSheets();});
 Hooks.on('closeActorSheetFFGV2',sheet=>{const view=views.get(sheet);if(view)clearGroundRangeOverlay(view);views.delete(sheet);cancelGroundTarget(sheet);});
 
 Hooks.on('ffgGroundRangesChanged',refreshGroundSheets);

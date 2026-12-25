@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
 import {systemI18n} from '../system-i18n.mjs';
 import {sheetUiBoundaries} from '../sheet-ui-boundaries.mjs';
 import {loadActorModule, loadSystemModule} from '../load-system-module.mjs';
@@ -65,7 +66,7 @@ test('the vehicle sheet reads past voyages when the travel package is disabled',
     flags:{[scope]:{voyageResources:{resources:{hours:24},history:{a:{id:'a',cost:{maintenance:50},
       breakdown:{title:'Damaged panel',description:'Panel offline',repair:{total:10}}}}}}},
     getFlag(key, flag) {
-      assert.equal(key, 'starwarsffg');
+      assert.equal(key, SYSTEM_ID);
       return this.flags[key]?.[flag];
     }};
   const context = vm.createContext({structuredClone, game:{i18n:await systemI18n('fr'),user:{isGM:true,can:()=>true}, 

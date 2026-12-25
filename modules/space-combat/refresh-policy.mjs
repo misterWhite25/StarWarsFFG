@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 /** Test membership without resolving integrated NPC actors or preparing crew sheets. */
 export function actorAffectsSpaceCombat(state,actor,getActor=id=>game.actors.get(id),resolve=globalThis.fromUuidSync) {
   if(!actor)return false;
@@ -10,7 +11,7 @@ export function actorAffectsSpaceCombat(state,actor,getActor=id=>game.actors.get
   };
   for(const ship of state?.ships??[]) {
     if(matches(ship.actorId))return true;
-    const flags=getActor(ship.actorId)?.flags?.starwarsffg;
+    const flags=getActor(ship.actorId)?.flags?.[SYSTEM_ID];
     if(flags?.crew?.some(member=>matches(member.actor_id)||matches(member.tokenUuid)))return true;
     if(Object.values(flags?.vehicleDeck?.passengers??{}).some(member=>matches(member.actorId)||matches(member.tokenUuid)))return true;
   }

@@ -1,3 +1,4 @@
+import { SYSTEM_ID, SYSTEM_PATH } from "../system-id.mjs";
 import {localizedSystemError} from "./system-localization.mjs";
 import {npcVehicle,npcStationActor,removeNpcStation} from './npc-vehicle.mjs';
 import {planAutoCrew,autoCrewProfile,AUTO_CREW_VERSION,passengerFromCrew} from './auto-crew-model.mjs';
@@ -6,12 +7,12 @@ import {getSystemDataDefaults} from '../data-models/system-data-models.js';
 import {applyVehicleMinionSkills,vehicleMinionGroup} from './vehicle-minion-group.mjs';
 import {rewriteIntegratedCrewReferences} from './integrated-crew-model.mjs';
 
-const scope='starwarsffg',flag='integratedCrew',cache=new Map(),pending=new Map();
+const scope=SYSTEM_ID,flag='integratedCrew',cache=new Map(),pending=new Map();
 const clone=value=>foundry.utils.deepClone(value);
 const path=id=>'flags.'+scope+'.'+flag+'.profiles.'+id;
 const tr=key=>game.i18n.localize('SWFFG.AutoCrew.'+key);
 const active=(vehicle,id)=>(vehicle?.flags?.[scope]?.crew??[]).some(member=>member.integrated&&member.actor_id===id)||Object.values(vehicle?.flags?.[scope]?.vehicleDeck?.passengers??{}).some(member=>member.integrated&&member.actorId===id);
-export function integratedCrewProfiles(vehicle){if(npcVehicle(vehicle))return Object.values(vehicle.flags.starwarsffg.npcVehicle.stations);return Object.values(vehicle?.flags?.[scope]?.[flag]?.profiles??{}).filter(profile=>active(vehicle,profile.id));}
+export function integratedCrewProfiles(vehicle){if(npcVehicle(vehicle))return Object.values(vehicle.flags[SYSTEM_ID].npcVehicle.stations);return Object.values(vehicle?.flags?.[scope]?.[flag]?.profiles??{}).filter(profile=>active(vehicle,profile.id));}
 export function integratedCrewVehicle(actor){return actor?._integratedCrew?.vehicle??null;}
 export function integratedCrewGroupSignature(actor){const vehicle=integratedCrewVehicle(actor);if(!vehicle)return null;const group=vehicleMinionGroup(vehicle);return JSON.stringify([group.enabled,group.count,group.alive,group.hullPerVehicle]);}
 function findProfile(value,fallbackVehicle){
@@ -120,7 +121,7 @@ export async function completeIntegratedCrew(vehicle,options={}){
     for(const station of stations){
       const id=foundry.utils.randomID(),type=station.kind==='astromech'?'rival':actorType,system=autoCrewProfile(getSystemDataDefaults(type),station,options.quality??'standard',type);
       const name=labelFor(station),role=['engineer','operator'].includes(station.kind)?tr('Role.'+station.kind):station.role;
-      const data={_id:id,name,type,img:station.kind==='astromech'?'icons/svg/cog.svg':'systems/starwarsffg/images/defaults/actors/'+type+'.png',system,items:[],effects:[],ownership:{default:0},flags:{[scope]:{automaticStats:{enabled:false},autoCrew:{version:AUTO_CREW_VERSION,vehicleUuid:vehicle.uuid,station:station.key,kind:station.kind,quality:options.quality??'standard'}}}};
+      const data={_id:id,name,type,img:station.kind==='astromech'?'icons/svg/cog.svg':`${SYSTEM_PATH}/images/defaults/actors/`+type+'.png',system,items:[],effects:[],ownership:{default:0},flags:{[scope]:{automaticStats:{enabled:false},autoCrew:{version:AUTO_CREW_VERSION,vehicleUuid:vehicle.uuid,station:station.key,kind:station.kind,quality:options.quality??'standard'}}}};
       profiles[id]={id,station:station.key,kind:station.kind,quality:options.quality??'standard',data};
       const entry={actor_id:id,actor_name:name,role,link:null,integrated:true,vehicle_id:vehicle.id,...(station.weaponId?{weapon_id:station.weaponId}:{})};
       entries.push(entry);if(station.passenger){const passenger=passengerFromCrew(entry,data);passengers[passenger.key]=passenger;}

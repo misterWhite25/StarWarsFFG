@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {createSharedWindowSession} from './shared-window-session.mjs';
 import {renderSharedWindowControls} from './shared-window-controls.mjs';
 
@@ -148,7 +149,7 @@ async function applyState(state){
 
 Hooks.once('ready',async()=>{
   session=createSharedWindowSession({
-    scope:'starwarsffg',stateKey:'sharedJournalState',requestKey:'sharedJournalRequest',
+    scope:SYSTEM_ID,stateKey:'sharedJournalState',requestKey:'sharedJournalRequest',
     initialView:true,sanitizeView:cleanView,validateRequest,
     validateState:(user,state,leader)=>state.writerId===user.id&&(user.isGM||user.id===leader?.id),
     onState:state=>{queue=queue.catch(report).then(()=>applyState(state));return queue;},onError:report

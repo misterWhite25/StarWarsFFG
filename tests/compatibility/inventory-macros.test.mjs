@@ -1,3 +1,5 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
+import {linkSystemModule} from '../load-system-module.mjs';
 import {linkWithSystemLocalization} from '../load-system-module.mjs';
 import {systemI18n} from '../system-i18n.mjs';
 import {loadSystemModule} from '../load-system-module.mjs';
@@ -29,14 +31,14 @@ test('weapon macros refuse possessions before sheet reads, flag writes or pool c
  const api=await helpers(actor,warnings);
  api.getWeaponStatus=()=>({setback:0,difficulty:0});api.getDefenseDice=()=>0;api.getModifiers=async pool=>{calls.pool++;return pool;};api.displayRollDialog=()=>calls.dialog++;
  await api.rollItem('gun','actor');assert.deepEqual(calls,{sheet:0,write:1,pool:1,dialog:1});
- item.flags={starwarsffg:{inventoryLocation:'possession'}};
+ item.flags={[SYSTEM_ID]:{inventoryLocation:'possession'}};
  await api.rollItem('gun','actor');assert.deepEqual(calls,{sheet:0,write:1,pool:1,dialog:1});assert.equal(warnings.length,1);assert.match(warnings[0],/Possession/);
- item.flags.starwarsffg.inventoryLocation='carried';
+ item.flags[SYSTEM_ID].inventoryLocation='carried';
  await api.rollItem('gun','actor');assert.deepEqual(calls,{sheet:0,write:2,pool:2,dialog:2});
  await api.rollItem('deleted','actor');await api.rollItem('gun','deleted');assert.deepEqual(calls,{sheet:0,write:2,pool:2,dialog:2});
 });
 test('an indeterminate standalone talent cost does not incorrectly require a career',async()=>{
- const module=new vm.SourceTextModule(await read('helpers/creation-guide.js'),{context:vm.createContext({structuredClone,game:{i18n:frI18n}})});await module.link(()=>{});await module.evaluate();
+ const module=new vm.SourceTextModule(await read('helpers/creation-guide.js'),{context:vm.createContext({structuredClone,game:{i18n:frI18n}})});await linkSystemModule(module, ()=>{});await module.evaluate();
  const api=module.namespace,actor={system:{experience:{available:50}},items:[{type:'career'}]};
  assert.doesNotMatch(api.acquisitionNotice(actor,{type:'talent',name:'Talent'},-1),/ajoutez une carrière/);
  assert.match(api.acquisitionNotice({...actor,items:[]},{type:'specialization',name:'Assassin'},-1),/ajoutez une carrière/);

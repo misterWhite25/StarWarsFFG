@@ -5,7 +5,7 @@
       <div class="ffg-group-destiny-controls">
         <label class="ffg-group-pool">
           <span class="ffg-group-pool-label">
-            <img src="systems/starwarsffg/images/dice/{{theme}}/lightside.png" alt="">
+            <img src="{{ffgSystemPath}}/images/dice/{{theme}}/lightside.png" alt="">
             <span>{{localize labels.light}}</span>
           </span>
           <input type="number" name="destinyLight" min="0" step="1" required value="{{dPool.light}}" data-destiny-side="light" {{#unless isGM}}readonly{{/unless}}>
@@ -22,7 +22,7 @@
         {{/if}}
         <label class="ffg-group-pool">
           <span class="ffg-group-pool-label">
-            <img src="systems/starwarsffg/images/dice/{{theme}}/darkside.png" alt="">
+            <img src="{{ffgSystemPath}}/images/dice/{{theme}}/darkside.png" alt="">
             <span>{{localize labels.dark}}</span>
           </span>
           <input type="number" name="destinyDark" min="0" step="1" required value="{{dPool.dark}}" data-destiny-side="dark" {{#unless isGM}}readonly{{/unless}}>

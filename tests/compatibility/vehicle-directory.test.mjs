@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 globalThis.Hooks={on(){},once(){}};
@@ -31,9 +32,9 @@ test('the GM-only NPC tab and vehicle tab follow actors through native sidebar c
 });
 
 test('vehicle classification honors player and NPC folders before the legacy flag',()=>{
- for(const group of ['actors','npcs','vehicles'])assert.equal(actorDirectoryGroup({type:'vehicle',flags:{starwarsffg:{vehicleDirectory:group}},getFlag:()=>true}),group);
+ for(const group of ['actors','npcs','vehicles'])assert.equal(actorDirectoryGroup({type:'vehicle',flags:{[SYSTEM_ID]:{vehicleDirectory:group}},getFlag:()=>true}),group);
  assert.equal(actorDirectoryGroup({type:'vehicle',getFlag:()=>true}),'actors');
  assert.equal(actorDirectoryGroup({type:'vehicle',getFlag:()=>false}),'vehicles');
  assert.equal(actorDirectoryGroup({type:'rival'}),'npcs');
- assert.equal(actorDirectoryGroup({type:'rival',flags:{starwarsffg:{npcDirectory:false}}}),'actors');
+ assert.equal(actorDirectoryGroup({type:'rival',flags:{[SYSTEM_ID]:{npcDirectory:false}}}),'actors');
 });

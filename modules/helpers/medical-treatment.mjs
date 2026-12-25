@@ -1,8 +1,9 @@
+import { SYSTEM_ID as scope } from "../system-id.mjs";
 import {medicalItemType} from './medical-item-type.mjs';
 import {isPossession} from './inventory-location.js';
 import {stimpackHealing} from './reviewed-talent-state.js';
 
-const scope='starwarsffg',ledger='medicalTreatments',types=new Set(['character','minion','rival','nemesis']);
+const ledger='medicalTreatments',types=new Set(['character','minion','rival','nemesis']);
 let queue=Promise.resolve(),approveReset;
 const pending=new Map(),processing=new Map();
 export const setMedicalResetApproval=callback=>{approveReset=callback;};

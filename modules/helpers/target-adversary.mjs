@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {npcAdversaryRank} from './npc-command-data.mjs';
 
 const normalize = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '').replace(/^swffgskillsname/, '');
@@ -13,7 +14,7 @@ export function isTargetedAttack(builder) {
 export function targetAdversaryEffect(builder, targets) {
   if (!isTargetedAttack(builder)) return {rank:0, targets:[]};
   let configured;
-  try {configured = game.settings.get('starwarsffg', 'adversaryItemName');} catch { /* Default talent names remain available. */ }
+  try {configured = game.settings.get(SYSTEM_ID, 'adversaryItemName');} catch { /* Default talent names remain available. */ }
   const entries = targets.filter(token => token.actor?.type !== 'vehicle').map(token => ({
     uuid:token.document.uuid, name:token.name, rank:npcAdversaryRank(token.actor, configured)
   })).filter(entry => entry.rank > 0);

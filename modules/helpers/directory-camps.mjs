@@ -1,9 +1,10 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {localizeSystem} from "./system-localization.mjs";
 import {actorDirectoryGroup} from './actor-directory-group.mjs';
 const valid=new Set([-2,-1,0,1]);
 let installed=false,queue=Promise.resolve();
 const read=(object,path)=>Object.hasOwn(object??{},path)?object[path]:path.split('.').reduce((value,key)=>value?.[key],object);
-const explicit=document=>{const value=read(document,'flags.starwarsffg.campOverride');return typeof value==='number'&&valid.has(value);};
+const explicit=document=>{const value=read(document,`flags.${SYSTEM_ID}.campOverride`);return typeof value==='number'&&valid.has(value);};
 export const hasCampOverride=explicit;
 export function usesAlliedDirectoryDefault(actor,token=null){
   return !!actor&&!actor.pack&&!explicit(actor)&&!explicit(token)&&actorDirectoryGroup(actor)==='actors';
@@ -11,7 +12,7 @@ export function usesAlliedDirectoryDefault(actor,token=null){
 export const flushDirectoryCamps=()=>queue;
 const activeGM=()=>game.user?.isGM&&(!game.users.activeGM||game.users.activeGM.id===game.user.id);
 const enqueue=fn=>{const task=queue.catch(()=>{}).then(fn);queue=task;task.catch(error=>ui.notifications.error(localizeSystem("SWFFG.UI.Operations.DefaultCamp") + " "+error.message));return task;};
-const groupFields=['flags.starwarsffg.npcDirectory','flags.starwarsffg.vehicleDirectory','flags.starwarsffg.vehicleInActors','type'];
+const groupFields=[`flags.${SYSTEM_ID}.npcDirectory`,`flags.${SYSTEM_ID}.vehicleDirectory`,`flags.${SYSTEM_ID}.vehicleInActors`,'type'];
 function directoryChanged(changes){return groupFields.some(path=>read(changes,path)!==undefined);}
 function setChange(changes,path,value){foundry.utils.setProperty(changes,path,value);}
 function tokenActor(token,data={}){return game.actors.get(data.actorId??token.actorId)??token.actor;}
@@ -39,12 +40,12 @@ export function installDirectoryCamps(){
       if(!usesAlliedDirectoryDefault(tokenActor(token),token))delete changes.disposition;
       return;
     }
-    if(valid.has(Number(disposition)))setChange(changes,'flags.starwarsffg.campOverride',Number(disposition));
+    if(valid.has(Number(disposition)))setChange(changes,`flags.${SYSTEM_ID}.campOverride`,Number(disposition));
   });
   Hooks.on('preUpdateActor',(actor,changes,options)=>{
     if(actor.pack||actor.isToken)return;
     const disposition=read(changes,'prototypeToken.disposition');
-    if(disposition!==undefined&&!options?.ffgDirectoryCamp&&valid.has(Number(disposition)))setChange(changes,'flags.starwarsffg.campOverride',Number(disposition));
+    if(disposition!==undefined&&!options?.ffgDirectoryCamp&&valid.has(Number(disposition)))setChange(changes,`flags.${SYSTEM_ID}.campOverride`,Number(disposition));
     if(!directoryChanged(changes)||options?.ffgDirectoryCamp)return;
     const draft=foundry.utils.mergeObject(actor.toObject(),foundry.utils.expandObject(changes),{inplace:false});
     if(usesAlliedDirectoryDefault(draft))setChange(changes,'prototypeToken.disposition',1);

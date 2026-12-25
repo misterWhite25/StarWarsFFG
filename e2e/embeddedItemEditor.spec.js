@@ -20,7 +20,7 @@ for (const type of ['itemmodifier', 'itemattachment']) {
 
     try {
       await page.evaluate(async ({id, type}) => {
-        const {itemEditor} = await import('/systems/starwarsffg/modules/items/item-editor.js');
+        const {itemEditor} = await import(`/systems/${game.system.id}/modules/items/item-editor.js`);
         const sourceObject = game.items.get(id);
         await new itemEditor({
           sourceObject, clickedObject: sourceObject.system[type][0], typeChoices: {weapon: 'Weapon'},
@@ -80,7 +80,7 @@ for (const type of ['itemmodifier', 'itemattachment']) {
     const dialog = page.locator('.dialog.starwarsffg');
     const read = () => page.evaluate(({id, type}) => game.items.get(id).toObject().system[type][0].system, {id, type});
     const open = async () => page.evaluate(async ({id, type}) => {
-      const {itemEditor} = await import('/systems/starwarsffg/modules/items/item-editor.js');
+      const {itemEditor} = await import(`/systems/${game.system.id}/modules/items/item-editor.js`);
       const sourceObject = game.items.get(id);
       await new itemEditor({sourceObject, clickedObject: sourceObject.system[type][0],
         typeChoices: {weapon: 'Weapon', armour: 'Armour', all: 'All'}}).render(true);

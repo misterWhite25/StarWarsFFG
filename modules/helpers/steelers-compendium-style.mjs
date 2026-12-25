@@ -1,5 +1,5 @@
+import { SYSTEM_ID as SYSTEM } from "../system-id.mjs";
 /** Reuse the sidebar directory presentation inside Steelers compendiums. */
-const SYSTEM='starwarsffg';
 const SETTING='steelersCompendiumLayout';
 const PREFIX='swffg-compendium-bilingual-steelers-';
 const MARKER='ffg-steelers-compendium-layout';

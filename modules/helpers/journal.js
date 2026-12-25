@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 const rollTokens = {advantage: "[AD]", success: "[SU]", threat: "[TH]", failure: "[FA]", upgrade: "[PR]",
   triumph: "[TR]", despair: "[DE]", light: "[LI]", dark: "[DA]"};
 const initiativeTokens = {advantage: "[AD]", success: "[SU]", threat: "[TH]", failure: "[FA]", upgrade: "[PR]", force: "[FO]"};
@@ -29,7 +30,7 @@ export async function dialogDiceSymbols({initiative = false} = {}) {
 // Colon tags and bracket tags come from different source formats. Keep their aliases distinct.
 export function register_dice_enricher() {
   symbolHTML.clear();
-  const theme = game.settings.get("starwarsffg", "dicetheme");
+  const theme = game.settings.get(SYSTEM_ID, "dicetheme");
   const glyphs = new Map();
   function define(css, glyph, colon, bracket = [], font = theme) {
     for (const tag of colon) glyphs.set(":" + tag + ":", {css, glyph, font});

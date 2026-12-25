@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {localizeSystem} from "./system-localization.mjs";
 import {activateNpcVehicle} from './npc-vehicle-ui.mjs';
 import {integratedCrewProfiles,resolveCrewActor,convertAutoCrewToIntegrated,removeIntegratedCrewProfile} from './integrated-crew.mjs';
@@ -22,8 +23,8 @@ export function activateAutoCrew(sheet){
   for(const control of sheet.element.querySelectorAll('[data-integrated-crew-remove]'))control.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();void removeIntegratedCrewProfile(vehicle,control.dataset.integratedCrewRemove).catch(error=>ui.notifications.error(error.message));});
   if(sheet.element.querySelector('[data-legacy-crew-toolbar]'))return;
   const bar=el('div');bar.className='ffg-auto-crew-toolbar';bar.dataset.legacyCrewToolbar='';
-  const generated=(vehicle.getFlag('starwarsffg','crew')??[]).some(member=>!member.integrated&&game.actors.get(member.actor_id)?.flags?.starwarsffg?.autoCrew?.vehicleUuid===vehicle.uuid);
+  const generated=(vehicle.getFlag(SYSTEM_ID,'crew')??[]).some(member=>!member.integrated&&game.actors.get(member.actor_id)?.flags?.[SYSTEM_ID]?.autoCrew?.vehicleUuid===vehicle.uuid);
   if(generated){const convert=el('button',localizeSystem("SWFFG.UI.Operations.IntegrateCrew"));convert.type='button';convert.dataset.convertIntegratedCrew='';convert.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();void convertCrew(vehicle).catch(error=>ui.notifications.error(error.message));});bar.append(convert);}
-  const integrated=integratedCrewProfiles(vehicle).filter(profile=>(vehicle.getFlag('starwarsffg','crew')??[]).some(member=>member.actor_id===profile.id));if(integrated.length){const badge=el('small',`${integrated.length} postes intégrés`);badge.className='ffg-integrated-crew-count';bar.append(badge);}
+  const integrated=integratedCrewProfiles(vehicle).filter(profile=>(vehicle.getFlag(SYSTEM_ID,'crew')??[]).some(member=>member.actor_id===profile.id));if(integrated.length){const badge=el('small',`${integrated.length} postes intégrés`);badge.className='ffg-integrated-crew-count';bar.append(badge);}
   if(bar.childElementCount)table.before(bar);
 }

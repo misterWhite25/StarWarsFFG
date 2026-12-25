@@ -1,3 +1,4 @@
+import { SYSTEM_ID, SYSTEM_PATH } from "../../../system-id.mjs";
 import ImportHelpers from "../../import-helpers.js";
 
 export default class Weapons {
@@ -107,11 +108,11 @@ export default class Weapons {
 
             data.data.metadata.tags.push(...ImportHelpers.importTags(item.Categories?.Category, item.Type));
 
-            let imgPath = await ImportHelpers.getImageFilename(zip, "Equipment", "Weapon", data.flags.starwarsffg.ffgimportid);
+            let imgPath = await ImportHelpers.getImageFilename(zip, "Equipment", "Weapon", data.flags[SYSTEM_ID].ffgimportid);
             if (imgPath) {
               data.img = await ImportHelpers.importImage(imgPath.name, zip, pack);
             } else {
-              data.img = "systems/starwarsffg/images/defaults/items/weapon.png";
+              data.img = `${SYSTEM_PATH}/images/defaults/items/weapon.png`;
             }
             await ImportHelpers.addImportItemToCompendium("Item", data, pack);
 

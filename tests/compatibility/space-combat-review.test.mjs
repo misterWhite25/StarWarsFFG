@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -5,7 +6,7 @@ import {loadSystemModule} from '../load-system-module.mjs';
 
 async function boardFixture({integrated=false}={}) {
   const hooks=new Map(),user={id:'gm',isGM:true};
-  const vehicle={id:'vehicle',type:'vehicle',flags:{starwarsffg:{crew:[{actor_id:'crew',role:'Pilot',integrated}]}}};
+  const vehicle={id:'vehicle',type:'vehicle',flags:{[SYSTEM_ID]:{crew:[{actor_id:'crew',role:'Pilot',integrated}]}}};
   const crew={id:'crew'},actors=new Map([['vehicle',vehicle],['crew',crew]]);
   const users=new Map([['gm',user],['other',{id:'other',isGM:false}]]);users.activeGM=user;
   let state={round:1,ships:[{id:'ship',actorId:'vehicle',version:0,combat:{reservations:{reserved:{rollId:'roll',userId:'gm',actorId:'crew'}}}}]};
@@ -22,7 +23,7 @@ async function boardFixture({integrated=false}={}) {
   })).namespace;
   board.registerBoard(()=>{},error=>{throw error;});
   async function publish({speaker=integrated?'vehicle':'crew',author='gm',rollId='roll'}={}) {
-    hooks.get('createChatMessage')({author:{id:author},speaker:{actor:speaker},rolls:[{data:{name:'Pilotage',flags:{starwarsffg:{spaceCombatRoll:{shipId:'ship',crewId:'crew',rollId}}}},ffg:{success:2,advantage:1,threat:0}}]},null,author);
+    hooks.get('createChatMessage')({author:{id:author},speaker:{actor:speaker},rolls:[{data:{name:'Pilotage',flags:{[SYSTEM_ID]:{spaceCombatRoll:{shipId:'ship',crewId:'crew',rollId}}}},ffg:{success:2,advantage:1,threat:0}}]},null,author);
     // Wait for the same serialized queue used by the chat hook.
     await board.command('scene');
     return state.ships[0];
@@ -277,7 +278,7 @@ test('space map shares number formatters across a fleet and refreshes both preci
 test('world document changes only inspect the fleet while the space map is visible or rendering', async () => {
   const hooks = new Map(), frames = new Set();
   const board = {round:0, encounterId:'encounter', ships:[{actorId:'vehicle'}]};
-  const vehicle = {id:'vehicle', flags:{starwarsffg:{crew:[{actor_id:'pilot'}]}}};
+  const vehicle = {id:'vehicle', flags:{[SYSTEM_ID]:{crew:[{actor_id:'pilot'}]}}};
   let boardReads = 0, window, session;
   class ApplicationV2 {
     static RENDER_STATES = {RENDERING:1};

@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import vm from 'node:vm';
@@ -20,11 +21,11 @@ test('document cache shares work, evicts old entries, retries failure and cannot
 });
 
 test('change filters cover nested values, dotted paths, parent replacement and deletion, without reacting to wounds',()=>{
-  assert.deepEqual(changedFields({flags:{starwarsffg:{'-=vehicleOwners':null}}}),['flags.starwarsffg.vehicleOwners']);
+  assert.deepEqual(changedFields({flags:{[SYSTEM_ID]:{'-=vehicleOwners':null}}}),[`flags.${SYSTEM_ID}.vehicleOwners`]);
   assert.equal(fieldsAffect({'system.stats.wounds.value':4},identityFields),false);
   assert.equal(fieldsAffect({system:{stats:{strain:{value:3}}}},passengerFields),false);
   assert.equal(fieldsAffect({system:{skills:{Mechanics:{rank:3}}}},passengerFields),true);
-  assert.equal(fieldsAffect({'flags.-=starwarsffg':null},ownedVehicleFields),true);
+  assert.equal(fieldsAffect({[`flags.-=${SYSTEM_ID}`]:null},ownedVehicleFields),true);
   assert.equal(fieldsAffect({ownership:{}},identityFields),true);assert.equal(fieldsAffect({},identityFields),true);
 });
 
@@ -83,5 +84,5 @@ test('combat scalar updates preserve the sheet and focused draft; minion losses 
   changed.length=0;await api.refreshCombatStats(sheet,options,helpers);assert.deepEqual(changed,[]);
   for(const settings of [{force:true,...options},{renderContext:'updateItem',renderData:{system:{description:'new'}}},{renderContext:'updateActor',renderData:{ownership:{default:0}}},{renderContext:'updateActor',renderData:{'system.characteristics.Agility.value':4}}])assert.equal(api.canRefreshCombatStats(sheet,settings),false);
   root.isConnected=false;assert.equal(api.canRefreshCombatStats(sheet,options),false);
-  root.isConnected=true;actor.type='vehicle';actor.flags={starwarsffg:{vehicleMinionGroup:{enabled:true}}};api.captureCombatRefresh(sheet);assert.equal(api.canRefreshCombatStats(sheet,{renderContext:'updateActor',renderData:{'system.stats.hullTrauma.value':4}}),false);
+  root.isConnected=true;actor.type='vehicle';actor.flags={[SYSTEM_ID]:{vehicleMinionGroup:{enabled:true}}};api.captureCombatRefresh(sheet);assert.equal(api.canRefreshCombatStats(sheet,{renderContext:'updateActor',renderData:{'system.stats.hullTrauma.value':4}}),false);
 });

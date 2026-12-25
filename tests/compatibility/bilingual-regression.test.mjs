@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -27,8 +28,8 @@ test('native reference fallbacks retain the same table identities and reference 
  const en=await read('data/skill-references-en.json'),fr=await read('data/skill-references-fr.json');
  assert.equal(en._id,fr._id);assert.equal(en.pages.length,12);assert.deepEqual(en.pages.map(p=>p._id),fr.pages.map(p=>p._id));
  for(let index=0;index<en.pages.length;index++){
-  const a=en.pages[index],b=fr.pages[index],number=a.flags?.starwarsffg?.referenceNumber;
-  assert.equal(number,b.flags?.starwarsffg?.referenceNumber);if(number){assert(a.name.startsWith(number+' · '));assert(b.name.startsWith(number+' · '));}assert.notEqual(a.text.content,b.text.content,a._id+' must have translated content');
+  const a=en.pages[index],b=fr.pages[index],number=a.flags?.[SYSTEM_ID]?.referenceNumber;
+  assert.equal(number,b.flags?.[SYSTEM_ID]?.referenceNumber);if(number){assert(a.name.startsWith(number+' · '));assert(b.name.startsWith(number+' · '));}assert.notEqual(a.text.content,b.text.content,a._id+' must have translated content');
   assert.equal(a.type,b.type);assert.equal(a.title?.show,b.title?.show);
  }
  assert.match(en.name,/Combat and healing/i);assert.match(fr.name,/combat et soins/i);

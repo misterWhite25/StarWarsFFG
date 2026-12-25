@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {applyPilotagePool} from "./pilotage-mj.js";
 export const GM_DIFFICULTY_SETTING = "gmDifficulty";
 export const NEGATIVE_DICE = ["difficulty", "challenge", "setback"];
@@ -8,7 +9,7 @@ export function normalizeDifficulty(value = {}) {
 }
 export function gmDifficulty(pool) {
   if (pool?._ignoreGMDifficulty) return normalizeDifficulty();
-  try { return normalizeDifficulty(globalThis.game?.settings?.get("starwarsffg", GM_DIFFICULTY_SETTING)); }
+  try { return normalizeDifficulty(globalThis.game?.settings?.get(SYSTEM_ID, GM_DIFFICULTY_SETTING)); }
   catch { return normalizeDifficulty(); }
 }
 export function effectivePool(pool, config = gmDifficulty(pool)) {
@@ -31,7 +32,7 @@ export function changeGMDifficulty(config, downgrade = false) {
   return config;
 }
 export function registerGMDifficulty() {
-  game.settings.register('starwarsffg', GM_DIFFICULTY_SETTING, {
+  game.settings.register(SYSTEM_ID, GM_DIFFICULTY_SETTING, {
     scope: 'world', config: false, type: Object,
     default: normalizeDifficulty({difficulty: 2}), onChange: () => Hooks.callAll('ffgGMDifficultyChanged')
   });

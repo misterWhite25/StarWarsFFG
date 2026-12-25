@@ -94,7 +94,7 @@ test("manifest and importer use DataModels instead of template.json", async () =
   assert.deepEqual(Object.keys(manifest.documentTypes.Actor), actorTypes);
   assert.deepEqual(Object.keys(manifest.documentTypes.Item), itemTypes);
   const importer = await readFile(new URL("modules/importer/import-helpers.js", root), "utf8");
-  assert.doesNotMatch(importer, /fetch\(["']systems\/starwarsffg\/template\.json/);
+  assert.doesNotMatch(importer, /fetch\(["']systems\/[^/]+\/template\.json/);
   await assert.rejects(readFile(new URL("template.json", root), "utf8"), { code: "ENOENT" });
 });
 

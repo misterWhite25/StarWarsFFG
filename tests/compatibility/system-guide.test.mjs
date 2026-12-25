@@ -1,3 +1,5 @@
+import { SYSTEM_ID, SYSTEM_PATH } from "../../modules/system-id.mjs";
+import {linkSystemModule} from '../load-system-module.mjs';
 import {foundryFile} from '../foundry-runtime.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -28,12 +30,12 @@ test('Steelers publishes independent tours with valid images and GM-only control
       assert(step.title && !step.selector);
       for (const i18n of languages) {
         assert.notEqual(i18n.localize(step.title),step.title);
-        const content=i18n.localize(step.content);
+        const content=i18n.format(step.content,{systemPath:SYSTEM_PATH});
         assert(content.includes('ffg-guide-path'));
         assert(!content.includes('\\\"'));
-        for (const [, file, alt] of content.matchAll(/<img src="systems\/starwarsffg\/([^"]+)" alt="([^"]+)"/g)) {
+        for (const [, file, alt] of content.matchAll(new RegExp(`<img src="${SYSTEM_PATH}/([^"]+)" alt="([^"]+)"`, "g"))) {
           assert(alt.trim());
-          assert(content.includes('href="systems/starwarsffg/' + file + '"'), 'Missing full-size link for ' + file);
+          assert(content.includes(`href="${SYSTEM_PATH}/` + file + '"'), 'Missing full-size link for ' + file);
           images.add(file);
         }
       }
@@ -49,10 +51,10 @@ test('Steelers publishes independent tours with valid images and GM-only control
 async function loadGuide(context) {
   context.game.i18n ??= await systemI18n('fr');
   const content = new vm.SourceTextModule(await readFile(sourceUrl('system-guide-content'), 'utf8'), {context});
-  await content.link(() => {});
+  await linkSystemModule(content, () => {});
   await content.evaluate();
   const module = new vm.SourceTextModule(await readFile(sourceUrl('system-guide'), 'utf8'), {context});
-  await module.link(() => content);
+  await linkSystemModule(module, () => content);
   await module.evaluate();
   return module.namespace;
 }
@@ -79,11 +81,11 @@ test('register once, keep independent progress, and only mark the introduction s
   const guide = await loadGuide(context);
   guide.registerSystemGuide();
   guide.registerSystemGuideTours();
-  const vehicles = tours.get('starwarsffg.steelers-vehicules');
+  const vehicles = tours.get(`${SYSTEM_ID}.steelers-vehicules`);
   vehicles.stepIndex = 2;
   guide.registerSystemGuideTours();
   assert.equal(tours.size, systemGuideTours.length);
-  assert.equal(tours.get('starwarsffg.steelers-vehicules'), vehicles);
+  assert.equal(tours.get(`${SYSTEM_ID}.steelers-vehicules`), vehicles);
   await guide.showSystemGuideAfterUpdate();
   assert.equal(values.get('systemGuideSeenVersion'), '');
   fail = false;
@@ -98,7 +100,7 @@ test('register once, keep independent progress, and only mark the introduction s
   await guide.showSystemGuideAfterUpdate();
   assert.deepEqual(starts, ['steelers-systeme', 'steelers-systeme']);
   assert.equal(vehicles.stepIndex, 2);
-  const pilotage = tours.get('starwarsffg.steelers-pilotage-mj');
+  const pilotage = tours.get(`${SYSTEM_ID}.steelers-pilotage-mj`);
   await pilotage.start();
   assert.equal(starts.length, 2);
   context.game.user.isGM = true;
@@ -110,7 +112,7 @@ test('real Foundry v14 resumes the right tour, recovers stale progress and resto
   const file = foundryFile('client/nue/tour.mjs');
   if (!file) return t.skip('Local Foundry v14 runtime unavailable');
   const nativeSource = await readFile(file, 'utf8');
-  let stored = {starwarsffg: {'system-guide': 3, 'steelers-vehicules': 8}}, shown = 0, restored = 0;
+  let stored = {[SYSTEM_ID]: {'system-guide': 3, 'steelers-vehicules': 8}}, shown = 0, restored = 0;
   const tours = new Map();
   const context = vm.createContext({
     structuredClone, console: {debug() {}, error() {}}, _loc: v => v, ui: {notifications: {error() {}}},
@@ -126,7 +128,7 @@ test('real Foundry v14 resumes the right tour, recovers stale progress and resto
   });
   vm.runInContext('Number.between = (value, min, max) => value >= min && value <= max;', context);
   const native = new vm.SourceTextModule(nativeSource, {context});
-  await native.link(() => {}); await native.evaluate();
+  await linkSystemModule(native, () => {}); await native.evaluate();
   const Tour = native.namespace.default;
   context.foundry.nue = {Tour};
   Tour.prototype._renderStep = async function () {
@@ -134,7 +136,7 @@ test('real Foundry v14 resumes the right tour, recovers stale progress and resto
     this.targetElement = {classList: {add() {}}, remove() {}, querySelector() {}, querySelectorAll: () => []};
   };
   (await loadGuide(context)).registerSystemGuideTours();
-  const intro = tours.get('starwarsffg.steelers-systeme'), vehicles = tours.get('starwarsffg.steelers-vehicules');
+  const intro = tours.get(`${SYSTEM_ID}.steelers-systeme`), vehicles = tours.get(`${SYSTEM_ID}.steelers-vehicules`);
   assert.equal(intro.stepIndex, -1); // Progress from the retired guide does not enter the new introduction.
   assert.equal(vehicles.stepIndex, 8);
   await vehicles.start();
@@ -144,7 +146,7 @@ test('real Foundry v14 resumes the right tour, recovers stale progress and resto
   await vehicles.start();
   assert.equal(vehicles.stepIndex, 1);
   assert.equal(shown, 4);
-  assert.equal(stored.starwarsffg['steelers-systeme'], 0);
+  assert.equal(stored[SYSTEM_ID]['steelers-systeme'], 0);
   vehicles.exit();
   Tour.prototype._renderStep = async () => { throw Error('render blocked'); };
   await assert.rejects(vehicles.start(), /render blocked/);
@@ -182,7 +184,7 @@ test('a fresh world reserves startup for the native delayed welcome and keeps th
   const f=await startupFixture();
   await f.guide.showSystemGuideAfterUpdate();
   assert.deepEqual(f.starts,[]);assert.equal(f.values.get('systemGuideSeenVersion'),'');
-  assert.ok(f.tours.has('starwarsffg.steelers-systeme'));
+  assert.ok(f.tours.has(`${SYSTEM_ID}.steelers-systeme`));
   const Scene={canUserCreate:()=>true,implementation:{
     fromImport:async()=>({id:'NUEDEFAULTSCENE0',updateSource(){},dimensions:{rect:{center:{x:0,y:0}}}}),
     create:async scene=>{f.game.scenes.set(scene.id,scene);return scene;}
@@ -193,7 +195,7 @@ test('a fresh world reserves startup for the native delayed welcome and keeps th
     '@client/documents/scene.mjs':Scene
   };
   const native=new vm.SourceTextModule(source,{context:f.context});
-  await native.link(specifier=>{
+  await linkSystemModule(native, specifier=>{
     assert.ok(Object.hasOwn(mocks,specifier),'Unexpected native welcome import: '+specifier);
     return new vm.SyntheticModule(['default'],function(){this.setExport('default',mocks[specifier]);},{context:f.context});
   });
@@ -217,5 +219,5 @@ test('an existing world does not postpone the guide merely because welcome was n
 
 test('closing a guide during native step rendering leaves no target to decorate',async()=>{
   const f=await startupFixture();
-  await assert.doesNotReject(f.tours.get('starwarsffg.steelers-systeme')._renderStep());
+  await assert.doesNotReject(f.tours.get(`${SYSTEM_ID}.steelers-systeme`)._renderStep());
 });

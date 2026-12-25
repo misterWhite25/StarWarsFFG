@@ -1,3 +1,4 @@
+import {linkSystemModule} from '../load-system-module.mjs';
 import {systemI18n} from '../system-i18n.mjs';
 import {fileURLToPath} from 'node:url';
 import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import {readFile} from 'node:fs/promises';
@@ -10,9 +11,9 @@ async function load(skill='Ranged: Light',journals){
  const context=vm.createContext({game,window:{innerWidth:1500,innerHeight:900},document:{createElement:element},requestAnimationFrame:fn=>fn(),foundry:{applications:{ux:{TextEditor:{enrichHTML:async html=>html}},api:{DialogV2:class {
   constructor(options){seen.dialogs.push(options);this.element=element();}async render(){}async close(){}setPosition(){}
  }}}}});
- const mapping=new vm.SourceTextModule(await readFile(root+'skill-reference-mapping.js','utf8'),{context});await mapping.link(()=>{});await mapping.evaluate();
+ const mapping=new vm.SourceTextModule(await readFile(root+'skill-reference-mapping.js','utf8'),{context});await linkSystemModule(mapping, ()=>{});await mapping.evaluate();
  const module=new vm.SourceTextModule(await readFile(root+'skill-information-ui.js','utf8'),{context});
- await module.link(spec=>spec.includes('mapping')?mapping:new vm.SyntheticModule(spec.includes('pilotage-core')?['adjacentPlacement']:['skillDescriptor','skillDescription','referenceMatchesLocale'],function(){
+ await linkSystemModule(module, spec=>spec.includes('mapping')?mapping:new vm.SyntheticModule(spec.includes('pilotage-core')?['adjacentPlacement']:['skillDescriptor','skillDescription','referenceMatchesLocale'],function(){
   if(spec.includes('pilotage-core'))this.setExport('adjacentPlacement',()=>({left:500,top:30,width:600}));
   else{this.setExport('referenceMatchesLocale',()=>true);this.setExport('skillDescriptor',()=>skill?{key:skill,label:skill}:null);this.setExport('skillDescription',async()=>{seen.descriptions++;return {html:'<p>DESCRIPTION_SEULE</p>'};});}
  },{context}));await module.evaluate();

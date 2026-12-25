@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {formatQuantity} from './system-localization.mjs';
 // The voyage flag remains the single stock ledger, shared with the travel module.
 export const CONSUMABLE_SCOPE = 'swffg-compendium-bilingual-steelers-core_rule';
@@ -50,7 +51,7 @@ export function applyConsumableStockEdit(actor, update, {changedName,isGM}={}) {
 
 export function vehicleFuel(actor){
   const state=actor.flags?.[CONSUMABLE_SCOPE]?.voyageResources??{};
-  const max=Number(actor.flags?.starwarsffg?.fuelCapacity??50);
+  const max=Number(actor.flags?.[SYSTEM_ID]?.fuelCapacity??50);
   const current = finite(state.resources?.fuel) ? Number(state.resources.fuel) : null;
   // A number input needs a decimal point even when the interface uses a comma.
   const currentInput = current?.toLocaleString('en-US', {
@@ -66,10 +67,10 @@ export function applyVehicleFuelEdit(actor,update,{changedName,isGM}={}){
   delete update.vehicleFuelCurrent;delete update.vehicleFuelRevision;
   if(actor.type!=='vehicle')return;
   const view=vehicleFuel(actor);
-  const max=update['flags.starwarsffg.fuelCapacity']??view.max;
+  const max=update[`flags.${SYSTEM_ID}.fuelCapacity`]??view.max;
   if(!finite(max))throw Error(game.i18n.localize("SWFFG.UI.Vehicle.FuelCapacityNonnegative"));
   if(changedName!=='vehicleFuelCurrent'){
-    if(update['flags.starwarsffg.fuelCapacity']!==undefined&&view.current!==null&&Number(max)<view.current)throw Error(game.i18n.localize("SWFFG.UI.Vehicle.FuelCapacityBelowStock"));
+    if(update[`flags.${SYSTEM_ID}.fuelCapacity`]!==undefined&&view.current!==null&&Number(max)<view.current)throw Error(game.i18n.localize("SWFFG.UI.Vehicle.FuelCapacityBelowStock"));
     return;
   }
   if(!isGM)throw Error(game.i18n.localize("SWFFG.UI.Vehicle.GMOnlyTravelReserve"));

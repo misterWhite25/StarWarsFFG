@@ -1,6 +1,7 @@
+import { SYSTEM_ID as scope } from "../system-id.mjs";
 import {localizeSystem, localizedSystemError} from "./system-localization.mjs";
 import {repairCombatCamps} from './npc-camps.mjs';
-const scope='starwarsffg',types=new Set(['character','minion','rival','nemesis','vehicle']);
+const types=new Set(['character','minion','rival','nemesis','vehicle']);
 export const ACTOR_CAMPS=[{value:1,get label(){return localizeSystem("SWFFG.UI.Operations.Ally");},key:'friendly'},{value:0,get label(){return localizeSystem("SWFFG.UI.Operations.Neutral");},key:'neutral'},{value:-1,get label(){return localizeSystem("SWFFG.UI.Operations.Enemy");},key:'hostile'}];
 const queues=new Map();let installed=false;
 export function campSourceActor(actor){

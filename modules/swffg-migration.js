@@ -1,3 +1,4 @@
+import { SYSTEM_ID, SYSTEM_PATH } from "./system-id.mjs";
 import { migrateLegacyTreeEffects } from "./migration/legacy-tree-effects.mjs";
 import ModifierHelpers from "./helpers/modifiers.js";
 import { ensureActiveEffectsV14 } from "./migration/active-effects-v14.js";
@@ -23,12 +24,12 @@ async function updateWorld() {
     }
     if (effectReport.lockedPacks.length) CONFIG.logger.warn("Skipped locked or external compendiums", effectReport.lockedPacks);
   }
-  const registeredVersion = game.settings.get("starwarsffg", "systemMigrationVersion");
+  const registeredVersion = game.settings.get(SYSTEM_ID, "systemMigrationVersion");
   const runningVersion = game.system.version;
   if (registeredVersion !== runningVersion) {
     if (!await handleMigration(registeredVersion)) return false;
     await sendChanges(runningVersion);
-    await game.settings.set("starwarsffg", "systemMigrationVersion", runningVersion);
+    await game.settings.set(SYSTEM_ID, "systemMigrationVersion", runningVersion);
   }
   return true;
 }
@@ -68,7 +69,7 @@ async function handleMigration(oldVersion) {
  * @returns {Promise<void>}
  */
 async function sendChanges(newVersion) {
-  const template = "systems/starwarsffg/templates/notifications/new_version.html";
+  const template = `${SYSTEM_PATH}/templates/notifications/new_version.html`;
   const html = await foundry.applications.handlebars.renderTemplate(template, { version: newVersion });
   const messageData = {
     author: game.user.id,
@@ -83,7 +84,7 @@ async function sendChanges(newVersion) {
  * @returns {Promise<void>}
  */
 async function warnTheme() {
-  if (game.settings.get("starwarsffg", "ui-uitheme") === "default") {
+  if (game.settings.get(SYSTEM_ID, "ui-uitheme") === "default") {
     const messageData = {
       author: game.user.id,
       style: CONST.CHAT_MESSAGE_STYLES.OTHER,
@@ -101,7 +102,7 @@ async function migrateTo1_901() {
   for (const actor of game.actors) {
     for (const species of actor.items.filter(a => a.type === "species")) {
       for (const talent of Object.values(species.system.talents)) {
-        await actor.items.find(i => i.name === talent.name)?.update({flags: {starwarsffg: {fromSpecies: true}}});
+        await actor.items.find(i => i.name === talent.name)?.update({flags: {[SYSTEM_ID]: {fromSpecies: true}}});
       }
     }
   }
@@ -114,9 +115,9 @@ async function migrateTo1_901() {
 async function migrateTo1_906() {
   const settings = ["specializationCompendiums", "signatureAbilityCompendiums", "forcePowerCompendiums", "talentCompendiums"];
   for (const key of settings) {
-    const before = game.settings.get("starwarsffg", key);
-    const after = before.split(",").map(id => id.replace("starwarsffg.", "world.")).join(",");
-    if (after !== before) await game.settings.set("starwarsffg", key, after);
+    const before = game.settings.get(SYSTEM_ID, key);
+    const after = before.split(",").map(id => id.replace(`${SYSTEM_ID}.`, "world.")).join(",");
+    if (after !== before) await game.settings.set(SYSTEM_ID, key, after);
   }
 }
 
@@ -135,11 +136,11 @@ function convertXpEntry(entry) {
 
 async function migrateLegacyXpHistory() {
   for (const actor of game.actors) {
-    const log = actor.getFlag("starwarsffg", "xpLog");
+    const log = actor.getFlag(SYSTEM_ID, "xpLog");
     if (!Array.isArray(log)) continue;
     const converted = log.map(convertXpEntry);
     if (converted.every((entry, index) => entry === log[index])) continue;
-    const saved = await actor.setFlag("starwarsffg", "xpLog", converted);
+    const saved = await actor.setFlag(SYSTEM_ID, "xpLog", converted);
     if (!saved) throw new Error('XP history update cancelled for ' + actor.uuid);
   }
 }
@@ -148,8 +149,8 @@ const statsFlag = "migration1907Stats";
 const itemEffectsFlag = "migration1907Effects";
 
 async function saveCheckpoint(document, key, value) {
-  const saved = await document.setFlag("starwarsffg", key, value);
-  const stored = document.getFlag("starwarsffg", key);
+  const saved = await document.setFlag(SYSTEM_ID, key, value);
+  const stored = document.getFlag(SYSTEM_ID, key);
   // Foundry merges object flags. Check the phase just written even if the earlier snapshot remains.
   const confirmed = value === true ? stored === true : Object.entries(value).every(([field, entries]) =>
     JSON.stringify(stored?.[field]) === JSON.stringify(entries));
@@ -209,7 +210,7 @@ async function applyStatTargets(actor, targets) {
 }
 
 async function migrateItemEffects(item) {
-  if (item.getFlag("starwarsffg", itemEffectsFlag) === true) return;
+  if (item.getFlag(SYSTEM_ID, itemEffectsFlag) === true) return;
   const owned = Boolean(item.parent);
   const data = item.toJSON();
   data.data = data.system;
@@ -230,7 +231,7 @@ async function convertItem(item, convert) {
 
 async function migrateActorEffects(actor) {
   const adjustsStats = ["character", "nemesis", "rival"].includes(actor.type);
-  let progress = adjustsStats && actor.getFlag("starwarsffg", statsFlag);
+  let progress = adjustsStats && actor.getFlag(SYSTEM_ID, statsFlag);
   if (progress === true) return;
   const paths = adjustsStats ? statPaths(actor) : [];
   if (adjustsStats && !progress) {

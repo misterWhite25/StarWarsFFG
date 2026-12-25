@@ -1,3 +1,4 @@
+import {linkSystemModule} from '../load-system-module.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import test from 'node:test';
@@ -6,7 +7,7 @@ test('imported modifications without attributes do not abort weapon pool prepara
  const context=vm.createContext({});
  const source=await readFile(new URL('../../modules/helpers/modifiers.js',import.meta.url),'utf8');
  const module=new vm.SourceTextModule(source,{context});
- await module.link(()=>new vm.SyntheticModule(['default','DicePoolFFG','getActiveEffectChanges','activeEffectChangesUpdate','deleteDataField'],function(){
+ await linkSystemModule(module, ()=>new vm.SyntheticModule(['default','DicePoolFFG','getActiveEffectChanges','activeEffectChangesUpdate','deleteDataField'],function(){
    for(const name of ['default','DicePoolFFG','getActiveEffectChanges','activeEffectChangesUpdate','deleteDataField'])this.setExport(name,()=>{});
  },{context}));await module.evaluate();
  const helper=module.namespace.default;

@@ -1,3 +1,4 @@
+import {linkSystemModule} from '../load-system-module.mjs';
 import {systemI18n} from '../system-i18n.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import {readFile} from 'node:fs/promises';
 async function load(journals=[],packs=[]){
@@ -5,7 +6,7 @@ async function load(journals=[],packs=[]){
  const context=vm.createContext({game});
  const source=await readFile(new URL('../../modules/helpers/skill-information.js',import.meta.url),'utf8');
  const module=new vm.SourceTextModule(source,{context});
- await module.link(()=>new vm.SyntheticModule(['skills'],function(){this.setExport('skills',{Medicine:{label:'SWFFG.SkillsNameMedicine'},Computers:{label:'SWFFG.SkillsNameComputers'}});},{context}));await module.evaluate();return module.namespace;
+ await linkSystemModule(module, ()=>new vm.SyntheticModule(['skills'],function(){this.setExport('skills',{Medicine:{label:'SWFFG.SkillsNameMedicine'},Computers:{label:'SWFFG.SkillsNameComputers'}});},{context}));await module.evaluate();return module.namespace;
 }
 const page=(text,accessible=true)=>({type:'text',name:'Médecine',text:{content:text},isOwner:false,testUserPermission:()=>accessible});
 const journal=(text,accessible=true)=>({name:'Médecine',pages:[page(text,accessible)],testUserPermission:()=>accessible});

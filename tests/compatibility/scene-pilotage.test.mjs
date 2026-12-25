@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -40,7 +41,7 @@ test('a roll request carries the selected linked token and rejects an unrelated 
   }}};
   const context=vm.createContext({game,Hooks:{once(){}},fromUuid:async id=>[token,actor].find(d=>d.uuid===id),
     document:{createElement:()=>({dataset:{},append(){},outerHTML:''})},
-    ChatMessage:{create:async data=>({id:'m',author:game.user,getFlag:()=>data.flags.starwarsffg.rollRequest})}});
+    ChatMessage:{create:async data=>({id:'m',author:game.user,getFlag:()=>data.flags[SYSTEM_ID].rollRequest})}});
   const api=(await loadSystemModule('helpers/roll-requests.mjs',context)).namespace;
   const request={skillKey:'Perception',recipients:[{userId:player.id,actorUuid:actor.uuid,tokenUuid:token.uuid}]};
   const message=await api.sendRollRequest(request);

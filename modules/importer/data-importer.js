@@ -1,3 +1,4 @@
+import { SYSTEM_ID, SYSTEM_PATH } from "../system-id.mjs";
 import ImportHelpers from "./import-helpers.js";
 import {OggDudeReplacement, validateReplacementXml} from "./oggdude/replacement.js";
 import OggDude from "./oggdude/oggdude.js";
@@ -25,7 +26,7 @@ export default class DataImporter extends HandlebarsApplicationMixin(Application
 
   static PARTS = {
     importer: {
-      template: "systems/starwarsffg/templates/importer/data-importer.html",
+      template: `${SYSTEM_PATH}/templates/importer/data-importer.html`,
       classes: ["starwarsffg", "data-import"],
     },
     footer: {
@@ -240,7 +241,7 @@ export default class DataImporter extends HandlebarsApplicationMixin(Application
         this._importLogger("Skills not selected for import - loading skills from world compendium");
         const skillDocs = await skillsPack.getDocuments();
         for (const doc of skillDocs) {
-          const importId = doc.flags?.starwarsffg?.ffgimportid;
+          const importId = doc.flags?.[SYSTEM_ID]?.ffgimportid;
           if (importId) {
             CONFIG.temporary.skills[importId] = ImportHelpers.oggSkillKeyToSystemKey(importId) ?? doc.name;
           }

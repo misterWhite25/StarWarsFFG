@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import vm from 'node:vm';
@@ -42,7 +43,7 @@ async function fixture({quantity = 1, duplicate = false, gm = true, equipment = 
     carrier.items.set('stock', {
       id: 'stock', uuid: stockId, name: source.name, documentName: 'Item', type: 'gear',
       parent: carrier, system: {quantity: {value: quantity}},
-      flags: {starwarsffg: {workshopCargo: {kit: source, sourceUuid: sourceId}}},
+      flags: {[SYSTEM_ID]: {workshopCargo: {kit: source, sourceUuid: sourceId}}},
     });
 
     const socket = {

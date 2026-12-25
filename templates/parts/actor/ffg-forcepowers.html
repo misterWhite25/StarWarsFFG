@@ -1,5 +1,5 @@
 {{#contains items "type" "forcepower"}}
-{{#if (or (eq actor.flags.starwarsffg.config.enableForcePool undefined) (eq actor.flags.starwarsffg.config.enableForcePool true) )}}
+{{#if (or (eq (ffgFlag actor "config.enableForcePool") undefined) (eq (ffgFlag actor "config.enableForcePool") true) )}}
 <ul class="talent-list">
   <li class="talents-header flexrow">
     <div class="header-name">{{#if sectionLabel}}{{localize sectionLabel}}{{else}}{{localize "SWFFG.ForcePower"}}{{/if}}</div>

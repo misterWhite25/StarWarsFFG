@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {compendiumIndexLoader} from './compendium-index-loader.mjs';
 
 const adversaryPack = 'swffg-compendium-bilingual-steelers-adversaries.en-actors';
@@ -59,7 +60,7 @@ export async function adversaryEquipmentArt(actor, items) {
   if (!isAdversaryEntry(actor)) return new Map();
   const candidates = Array.from(items).filter(needsArtwork);
   if (!candidates.length) return new Map();
-  const synced = game.settings.get('starwarsffg', artworkSetting);
+  const synced = game.settings.get(SYSTEM_ID, artworkSetting);
   if (synced.actors) {
     const images = synced.actors[actor.id] ?? {};
     return new Map(candidates.filter(item => images[item.id]).map(item => [item.id, images[item.id]]));
@@ -72,7 +73,7 @@ export async function adversaryEquipmentArt(actor, items) {
 
 export function registerAdversaryEquipmentArtwork() {
   let previousActors;
-  game.settings.register('starwarsffg', artworkSetting, {
+  game.settings.register(SYSTEM_ID, artworkSetting, {
     scope: 'world',
     config: false,
     type: Object,
@@ -97,7 +98,7 @@ export function registerAdversaryEquipmentArtwork() {
       }
     },
   });
-  previousActors = game.settings.get('starwarsffg', artworkSetting).actors;
+  previousActors = game.settings.get(SYSTEM_ID, artworkSetting).actors;
 }
 
 let activeSync;
@@ -114,7 +115,7 @@ async function syncArtwork() {
   const index = await source.getIndex({fields: indexFields});
   if (!(index.size ?? index.length)) return null;
   const byName = indexEquipment(index);
-  const prior = game.settings.get('starwarsffg', artworkSetting).actors;
+  const prior = game.settings.get(SYSTEM_ID, artworkSetting).actors;
   const actors = {};
   let updated = 0;
   let unmatched = 0;
@@ -128,7 +129,7 @@ async function syncArtwork() {
     }
   }
   if (updated || !foundry.utils.equals(prior, actors)) {
-    await game.settings.set('starwarsffg', artworkSetting, {actors});
+    await game.settings.set(SYSTEM_ID, artworkSetting, {actors});
   }
   return {updated, unmatched};
 }

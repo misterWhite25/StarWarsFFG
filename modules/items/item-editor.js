@@ -1,3 +1,4 @@
+import { SYSTEM_PATH } from "../system-id.mjs";
 import {kitDescription} from '../helpers/equipment-kits.mjs';
 import {modifierChoicesForSkills} from '../helpers/item-view-data.mjs';
 import { FormApplicationV2 } from "../applications/form-application-v2.js";
@@ -26,7 +27,7 @@ export class itemEditor extends FormApplicationV2  {
         title: game.i18n.localize("SWFFG.UI.Item.EmbeddedEditor"), // should not be seen by anyone, as it is dynamically set on getData()
         //height: 720,
         width: 520,
-        template: "systems/starwarsffg/templates/items/dialogs/ffg-embedded-itemattachment.html",
+        template: `${SYSTEM_PATH}/templates/items/dialogs/ffg-embedded-itemattachment.html`,
         closeOnSubmit: false,
         submitOnClose: true,
         submitOnChange: true,
@@ -40,7 +41,7 @@ export class itemEditor extends FormApplicationV2  {
 
   /** @override */
   get template() {
-    const path = "systems/starwarsffg/templates/items/dialogs";
+    const path = `${SYSTEM_PATH}/templates/items/dialogs`;
     return `${path}/ffg-embedded-${this.data.clickedObject.type}.html`;
   }
 
@@ -142,7 +143,7 @@ export class itemEditor extends FormApplicationV2  {
       
 
       let rendered = await foundry.applications.handlebars.renderTemplate(
-        'systems/starwarsffg/templates/items/dialogs/ffg-mod.html',
+        `${SYSTEM_PATH}/templates/items/dialogs/ffg-mod.html`,
         {
           modifierTypes: modifierTypes,
           modifierChoices: modifierChoices,
@@ -191,7 +192,7 @@ export class itemEditor extends FormApplicationV2  {
       const modTypeChoices = CONFIG.FFG.allowableModifierTypes;
       const modChoices = CONFIG.FFG.allowableModifierChoices;
       let rendered = await foundry.applications.handlebars.renderTemplate(
-        'systems/starwarsffg/templates/items/dialogs/ffg-modification.html',
+        `${SYSTEM_PATH}/templates/items/dialogs/ffg-modification.html`,
         {
           modTypeChoices: modTypeChoices,
           modChoices: modChoices,
@@ -569,7 +570,7 @@ export class forcePowerEditor extends itemEditor {
 
   /** @override */
   get template() {
-    const path = "systems/starwarsffg/templates/items/dialogs";
+    const path = `${SYSTEM_PATH}/templates/items/dialogs`;
     return `${path}/ffg-embedded-upgrade.html`;
   }
 
@@ -616,7 +617,7 @@ export class forcePowerEditor extends itemEditor {
       
 
       let rendered = await foundry.applications.handlebars.renderTemplate(
-        'systems/starwarsffg/templates/items/dialogs/ffg-mod.html',
+        `${SYSTEM_PATH}/templates/items/dialogs/ffg-mod.html`,
         {
           modifierTypes: modifierTypes,
           modifierChoices: modifierChoices,

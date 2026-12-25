@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 export const POOL_FIELDS=Object.freeze(['ability','proficiency','difficulty','challenge','boost','setback','force','remsetback','success','advantage','failure','threat','triumph','despair','light','dark','upgrades']);
 export const text=(value,max=160)=>String(value??'').replace(/\u2014/g,'-').slice(0,max);
 export function cleanPool(value={}){
@@ -6,7 +7,7 @@ export function cleanPool(value={}){
  return pool;
 }
 export function requestData(message){
- const data=message?.getFlag?.('starwarsffg','rollRequest');
+ const data=message?.getFlag?.(SYSTEM_ID,'rollRequest');
  return data?.version===1&&Array.isArray(data.recipients)?data:null;
 }
 export function recipientFor(message,user){return requestData(message)?.recipients.find(row=>row.userId===user?.id);}

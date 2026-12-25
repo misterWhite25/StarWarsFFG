@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
 import {systemI18n} from '../system-i18n.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,7 +14,7 @@ test('summary hides creation tools, prioritizes active talents and totals ranked
     {name:'Visée juste', activation:'Active (Maneuver)'},
     {name:'Entraînement', rank:1, characteristicChoice:'Ruse', activation:'Passive'}
   ];
-  const actor = {talentList:talents, items:new Map([['creation',{flags:{starwarsffg:{characteristicIncrease:{creationTool:true}}}}]])};
+  const actor = {talentList:talents, items:new Map([['creation',{flags:{[SYSTEM_ID]:{characteristicIncrease:{creationTool:true}}}}]])};
   const rows = summaryTalents(actor);
   assert.equal(rows.length,4);
   assert.equal(rows[0].name,'Visée juste');

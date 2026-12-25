@@ -1,7 +1,8 @@
+import { SYSTEM_SOCKET } from "../system-id.mjs";
 import {errorFromLocalization} from './system-localization.mjs';
 import {installEquipmentKit, installVehicleKit, kitStockSource, stowedKitData, vehicleTarget, workshopError} from './kit-workshop.js';
 
-const channel = 'system.starwarsffg';
+const channel = SYSTEM_SOCKET;
 const eventType = 'kitWorkshopStock';
 const timeout = 30_000;
 const queued = new Map();

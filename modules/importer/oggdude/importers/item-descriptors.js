@@ -1,3 +1,4 @@
+import { SYSTEM_PATH } from "../../../system-id.mjs";
 import ImportHelpers from "../../import-helpers.js";
 
 export default class ItemDescriptors {
@@ -40,7 +41,7 @@ export default class ItemDescriptors {
 
         item.Description = ImportHelpers.cleanDescription(item.Description?.length ? item.Description : item.ModDesc);
 
-        data.img = `/systems/starwarsffg/images/mod-${item.Type ? item.Type.toLowerCase() : "all"}.png`;
+        data.img = `/${SYSTEM_PATH}/images/mod-${item.Type ? item.Type.toLowerCase() : "all"}.png`;
         data.data = {
           description: item.Description,
           attributes: {},

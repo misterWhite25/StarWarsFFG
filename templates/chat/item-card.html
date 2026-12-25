@@ -5,7 +5,7 @@
     <header class="summary expanded">
       <img class="icon" src="{{ item.img }}" alt="{{ item.name }}" title="{{ item.name }}"/>
       <div class="name-stacked border">
-        {{> "systems/starwarsffg/templates/chat/parts/item/ffg-header.html" item=item }}
+        {{> (ffgTemplate "chat/parts/item/ffg-header.html") item=item }}
       </div>
       <i class="fas fa-chevron-down fa-fw collapse-toggle"></i>
     </header>
@@ -82,6 +82,6 @@
         {{/if}}
       </div>
     </section>
-    {{> "systems/starwarsffg/templates/chat/parts/item/ffg-footer.html" item=item }}
+    {{> (ffgTemplate "chat/parts/item/ffg-footer.html") item=item }}
   </section>
 </div>

@@ -1,3 +1,4 @@
+import { SYSTEM_ID, SYSTEM_PATH, SYSTEM_SOCKET } from "../system-id.mjs";
 import {compendiumIndexLoader} from './compendium-index-loader.mjs';
 import { LegacyDialogV2 } from "../applications/legacy-dialog-v2.js";
 import { ItemSheetFFGV2 } from "../items/item-sheet-ffg-v2.js";
@@ -165,7 +166,7 @@ const gearTypeLabels = {
   all: 'SWFFG.ModTypeAll',
   mount: 'SWFFG.CharacterCreator.tables.labels.Mount',
 };
-const GEAR_CELL_TEMPLATE = 'systems/starwarsffg/templates/wizards/char_creator/gear-cell.html';
+const GEAR_CELL_TEMPLATE = `${SYSTEM_PATH}/templates/wizards/char_creator/gear-cell.html`;
 const gearNumberFields = ['price', 'damage', 'crit', 'rarity', 'encumbrance', 'hardpoints', 'defence', 'soak'];
 const gearSummaryFields = [...gearNumberFields, 'skill', 'range', 'type', 'itemmodifier'];
 const gearIndexFields = ['type', 'img', ...gearSummaryFields.map(field => 'system.' + field)];
@@ -290,34 +291,34 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
   // https://foundryvtt.wiki/en/development/api/applicationv2
 
   static PARTS = {
-    header: { template: 'systems/starwarsffg/templates/wizards/char_creator/header.html' },
+    header: { template: `${SYSTEM_PATH}/templates/wizards/char_creator/header.html` },
     tabs: { template: 'templates/generic/tab-navigation.hbs' },
     background: {
-      template: 'systems/starwarsffg/templates/wizards/char_creator/tabs/background.html'
+      template: `${SYSTEM_PATH}/templates/wizards/char_creator/tabs/background.html`
     },
     species: {
-      template: 'systems/starwarsffg/templates/wizards/char_creator/tabs/species.html'
+      template: `${SYSTEM_PATH}/templates/wizards/char_creator/tabs/species.html`
     },
     career: {
-      template: 'systems/starwarsffg/templates/wizards/char_creator/tabs/career.html'
+      template: `${SYSTEM_PATH}/templates/wizards/char_creator/tabs/career.html`
     },
     specialization: {
-      template: 'systems/starwarsffg/templates/wizards/char_creator/tabs/career.html'
+      template: `${SYSTEM_PATH}/templates/wizards/char_creator/tabs/career.html`
     },
     xp_spend: {
-      template: 'systems/starwarsffg/templates/wizards/char_creator/tabs/xp_spend.html'
+      template: `${SYSTEM_PATH}/templates/wizards/char_creator/tabs/xp_spend.html`
     },
     motivation: {
-      template: 'systems/starwarsffg/templates/wizards/char_creator/tabs/motivation.html'
+      template: `${SYSTEM_PATH}/templates/wizards/char_creator/tabs/motivation.html`
     },
     gear: {
-      template: 'systems/starwarsffg/templates/wizards/char_creator/tabs/gear.html',
+      template: `${SYSTEM_PATH}/templates/wizards/char_creator/tabs/gear.html`,
       templates: [GEAR_CELL_TEMPLATE],
     },
     review: {
-      template: 'systems/starwarsffg/templates/wizards/char_creator/tabs/review.html'
+      template: `${SYSTEM_PATH}/templates/wizards/char_creator/tabs/review.html`
     },
-    footer: { template: 'systems/starwarsffg/templates/wizards/char_creator/footer.html' },
+    footer: { template: `${SYSTEM_PATH}/templates/wizards/char_creator/footer.html` },
   }
 
   /** @type {Record<string, foundry.applications.types.ApplicationTabsConfiguration>} */
@@ -390,7 +391,7 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
       // items granted - either by the GM or by the starting bonus, etc
       grants: {
         gm: {
-          credits: game.settings.get("starwarsffg", "defaultCredits"),
+          credits: game.settings.get(SYSTEM_ID, "defaultCredits"),
         },
         bonus: {
           xp: 0,
@@ -439,9 +440,9 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
         credits: [],
       },
       initial: {
-        duty: game.settings.get("starwarsffg", "defaultDuty"),             // decreased with starting bonuses
-        obligation: game.settings.get("starwarsffg", "defaultObligation"), // increased with starting bonuses
-        morality: game.settings.get("starwarsffg", "defaultMorality"),     // increased or decreased with starting bonuses
+        duty: game.settings.get(SYSTEM_ID, "defaultDuty"),             // decreased with starting bonuses
+        obligation: game.settings.get(SYSTEM_ID, "defaultObligation"), // increased with starting bonuses
+        morality: game.settings.get(SYSTEM_ID, "defaultMorality"),     // increased or decreased with starting bonuses
       },
       spendingCredits: Math.floor(Math.random() * 100) + 1,
     };
@@ -470,7 +471,7 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
         await this._finishCreation(message.actorId);
       }
     };
-    game.socket.on("system.starwarsffg", this._wizardSocketHandler);
+    game.socket.on(SYSTEM_SOCKET, this._wizardSocketHandler);
   }
 
   _speciesWizardAPI() {
@@ -530,7 +531,7 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
   async _onClose(options) {
     if (this._finalRequest) this._discardPendingRequest();
     this.destroyStepWidgets();
-    if (this._wizardSocketHandler) game.socket.off('system.starwarsffg', this._wizardSocketHandler);
+    if (this._wizardSocketHandler) game.socket.off(SYSTEM_SOCKET, this._wizardSocketHandler);
     const purchase = CharacterCreator.#specializationPurchase;
     if (purchase?.wizard === this) {
       await purchase.dialog?.close();
@@ -538,7 +539,7 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
     }
     if (this._wizardSession) {
       if (game.user.isGM) await updateWizardPreview(game.user, this._wizardSession, true);
-      else game.socket.emit("system.starwarsffg", {
+      else game.socket.emit(SYSTEM_SOCKET, {
         eventType: "pcWizard", event: "deleteCharacter", wizardId: this._wizardSession,
       });
     }
@@ -965,8 +966,8 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
       ...this.getSources('item').map(source => source.trim()).filter(Boolean),
       'swffg-compendium-bilingual-steelers-equipment.en-items',
     ]);
-    const maxRarity = game.settings.get("starwarsffg", "maxRarity");
-    const allowRestricted = game.settings.get("starwarsffg", "allowRestricted");
+    const maxRarity = game.settings.get(SYSTEM_ID, "maxRarity");
+    const allowRestricted = game.settings.get(SYSTEM_ID, "allowRestricted");
     const packs = Array.from(sources, source => game.packs.get(source))
       .filter(pack => pack?.visible && pack.documentName === 'Item');
     const indexes = await Promise.all(packs.map(wizardGearEntries));
@@ -1108,7 +1109,7 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
    * @returns {*}
    */
   getSources(sourcesType) {
-    return game.settings.get("starwarsffg", `${sourcesType}Compendiums`).split(',');
+    return game.settings.get(SYSTEM_ID, `${sourcesType}Compendiums`).split(',');
   }
 
   selectRules(rules) {
@@ -1381,7 +1382,7 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
       }
     } else {
       this._previewRequest = foundry.utils.randomID();
-      game.socket.emit("system.starwarsffg", {
+      game.socket.emit(SYSTEM_SOCKET, {
         eventType: "pcWizard",
         event: "createCharacterRequest",
         wizardId: this._wizardSession,
@@ -1397,8 +1398,8 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
       return;
     }
 
-    if (!tempActor.getFlag('starwarsffg', 'speciesWizardManaged')) {
-      await tempActor.setFlag('starwarsffg', 'speciesWizardManaged', true);
+    if (!tempActor.getFlag(SYSTEM_ID, 'speciesWizardManaged')) {
+      await tempActor.setFlag(SYSTEM_ID, 'speciesWizardManaged', true);
     }
 
     
@@ -1624,8 +1625,8 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
       const owned = actor.items.find(item => item.type === 'specialization' && sameAdvancementItem(item, source));
       if (!owned) throw Error('A creation talent has no attached specialization');
       const grant = foundry.utils.deepClone(purchase.grant);
-      grant.flags.starwarsffg.characteristicIncrease.sourceSpecializationId = owned.id;
-      grant.flags.starwarsffg.characteristicIncrease.sourceTalentKey = purchase.key;
+      grant.flags[SYSTEM_ID].characteristicIncrease.sourceSpecializationId = owned.id;
+      grant.flags[SYSTEM_ID].characteristicIncrease.sourceTalentKey = purchase.key;
       grants.push(grant);
     }
     if (grants.length) await actor.createEmbeddedDocuments('Item', grants);
@@ -1713,7 +1714,7 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
       const available = this.calcXp().available;
       if (options.baseCost > available) return this.refusePurchase();
       if (options.increasedCost > available) options.outCareer = [];
-      const template = "systems/starwarsffg/templates/wizards/char_creator/purchase.html";
+      const template = `${SYSTEM_PATH}/templates/wizards/char_creator/purchase.html`;
       const content = await foundry.applications.handlebars.renderTemplate(template, {
         ...options, itemCategory: 'specialization', itemType: game.i18n.localize('TYPES.Item.specialization'),
         groups: ['Universal', 'In Career', 'Out of Career'],
@@ -1759,7 +1760,7 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
       name: item.name, id: item.id, source: item.uuid, cost,
       requiredForceRating: Math.max(1, Number(item.system.required_force_rating)),
     })), 'name');
-    const template = "systems/starwarsffg/templates/wizards/char_creator/purchase.html";
+    const template = `${SYSTEM_PATH}/templates/wizards/char_creator/purchase.html`;
     const content = await foundry.applications.handlebars.renderTemplate(template, {
       selectableItems, itemCategory: 'forcepower', itemType: game.i18n.localize('TYPES.Item.forcepower'),
       groups: [...new Set(selectableItems.map(item => item.requiredForceRating))].sort((a, b) => a - b),
@@ -2056,7 +2057,7 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
   _discardPendingRequest() {
     clearTimeout(this._finalTimer);
     this._finalRequest = null;
-    game.socket.emit('system.starwarsffg', {
+    game.socket.emit(SYSTEM_SOCKET, {
       eventType: 'pcWizard', event: 'deleteCharacter', wizardId: this._draftSession,
     });
     this._draftSession = null;
@@ -2095,7 +2096,7 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
       const actor = await Actor.create({
         name: this.data.selected.characterName.trim() || this.defaultCharacterName,
         type: 'character',
-        flags: {starwarsffg: {speciesWizardManaged: true}},
+        flags: {[SYSTEM_ID]: {speciesWizardManaged: true}},
       }, {renderSheet: false});
       return this._finishCreation(actor.id);
     }
@@ -2109,7 +2110,7 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
       this._setFinalizing(false);
       ui.notifications.error(game.i18n.localize('SWFFG.CharacterCreator.FinalFailed'));
     }, 30000);
-    game.socket.emit('system.starwarsffg', {
+    game.socket.emit(SYSTEM_SOCKET, {
       eventType: 'pcWizard', event: 'createFinalActorRequest',
       wizardId: this._wizardSession, requestId: this._finalRequest,
     });
@@ -2118,8 +2119,8 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
   async _finishCreation(actorId) {
     const actor = game.actors.get(actorId);
     try {
-      if (this._draftSession && (actor?.getFlag('starwarsffg', 'wizardId') !== this._draftSession
-          || actor.getFlag('starwarsffg', 'wizardPreviewOwner') !== game.user.id)) {
+      if (this._draftSession && (actor?.getFlag(SYSTEM_ID, 'wizardId') !== this._draftSession
+          || actor.getFlag(SYSTEM_ID, 'wizardPreviewOwner') !== game.user.id)) {
         throw Error(game.i18n.localize('SWFFG.UI.Actor.WizardActorNotFound'));
       }
       return await this.createActor(actorId);
@@ -2131,7 +2132,7 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
       if (!this._completed) {
         try {
           if (this._draftSession) this._discardPendingRequest();
-          else if (game.user.isGM && actor?.getFlag('starwarsffg', 'speciesWizardManaged')) await actor.delete();
+          else if (game.user.isGM && actor?.getFlag(SYSTEM_ID, 'speciesWizardManaged')) await actor.delete();
           ui.notifications.warn(game.i18n.localize('SWFFG.CharacterCreator.FinalFailed'));
         } catch (error) {
           CONFIG.logger.error('Character draft cleanup', error);
@@ -2150,7 +2151,7 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
       return;
     }
 
-    await newActor.setFlag("starwarsffg", "speciesWizardManaged", true);
+    await newActor.setFlag(SYSTEM_ID, "speciesWizardManaged", true);
 
     const xp = await this.calcXp();
     const totalXp = xp.total;
@@ -2291,7 +2292,7 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
       }
     }
 
-    await newActor.setFlag('starwarsffg', 'startingSkillRanks', {
+    await newActor.setFlag(SYSTEM_ID, 'startingSkillRanks', {
       career: this.data.selected.careerCareerSkillRanks,
       specialization: this.data.selected.specializationCareerSkillRanks,
     });
@@ -2306,9 +2307,9 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
     const name = this.data.selected.characterName.trim();
     const profile = {};
     if (species && [creationBrawn, creationWillpower].every(value => Number.isInteger(value) && value > 0)) {
-      profile["flags.starwarsffg.automaticStats.creationBrawn"] = creationBrawn;
-      profile["flags.starwarsffg.automaticStats.creationWillpower"] = creationWillpower;
-      profile["flags.starwarsffg.automaticStats.speciesId"] = species.id;
+      profile[`flags.${SYSTEM_ID}.automaticStats.creationBrawn`] = creationBrawn;
+      profile[`flags.${SYSTEM_ID}.automaticStats.creationWillpower`] = creationWillpower;
+      profile[`flags.${SYSTEM_ID}.automaticStats.speciesId`] = species.id;
     }
     if (name) {
       if (newActor.name !== name) profile.name = name;
@@ -2324,13 +2325,13 @@ export class CharacterCreator extends HandlebarsApplicationMixin(ApplicationV2) 
     if (this._draftSession) {
       // Remove all draft markers in one update before any sheet/UI work.
       await newActor.update({
-        'flags.starwarsffg.-=wizardPreviewOwner': null,
-        'flags.starwarsffg.-=wizardId': null,
-        'flags.starwarsffg.-=speciesWizardManaged': null,
+        [`flags.${SYSTEM_ID}.-=wizardPreviewOwner`]: null,
+        [`flags.${SYSTEM_ID}.-=wizardId`]: null,
+        [`flags.${SYSTEM_ID}.-=speciesWizardManaged`]: null,
       });
       this._draftSession = null;
     } else {
-      await newActor.unsetFlag('starwarsffg', 'speciesWizardManaged');
+      await newActor.unsetFlag(SYSTEM_ID, 'speciesWizardManaged');
     }
     this._completed = true;
     await newActor.sheet.render(true);

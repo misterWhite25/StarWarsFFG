@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {compendiumIndexLoader} from './compendium-index-loader.mjs';
 
 const tr = key => game.i18n.localize('SWFFG.UI.Actor.' + key);
@@ -26,7 +27,7 @@ function option(doc, label, value) {
 async function catalogueSources(itemType) {
   const readable = doc => doc.testUserPermission(game.user, 'OBSERVER');
   const world = game.items.filter(item => item.type === itemType && readable(item));
-  const configured = game.settings.get('starwarsffg', itemType + 'Compendiums').split(',')
+  const configured = game.settings.get(SYSTEM_ID, itemType + 'Compendiums').split(',')
     .map(key => game.packs.get(key.trim())).filter(Boolean);
   const packs = [...new Set([...configured, ...game.packs])]
     .filter(pack => pack.documentName === 'Item' && readable(pack));

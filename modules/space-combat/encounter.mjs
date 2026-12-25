@@ -1,9 +1,10 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {localizedSystemError} from "../helpers/system-localization.mjs";
 import {aboardRoster,crewActor} from './crew-access.mjs';
 import {ensureCombatScene} from './scene-document.mjs';
 import {ensureNpcInitiativeSkills} from '../helpers/npc-vehicle.mjs';
 
-const scope='starwarsffg',flag='spaceCombatParticipant';
+const scope=SYSTEM_ID,flag='spaceCombatParticipant';
 
 /** Real characters act individually; embedded NPC stations share their vehicle's entry. */
 export function encounterParticipants(ships){
@@ -65,7 +66,7 @@ export async function prepareSpaceEncounter(state){
     if(previous?.combatants.some(participant=>entries.some(entry=>participant.actor?.id===entry.actor.id)))combat=previous;
   }
   if(!combat)combat=await CONFIG.Combat.documentClass.create({scene:scene.id,active:true,flags:{[scope]:{spaceCombatEncounter:true,spaceCombatSceneId:scene.id}}});
-  else if(!combat.getFlag(scope,'spaceCombatEncounter')||combat.getFlag(scope,'spaceCombatSceneId')!==scene.id)await combat.update({'flags.starwarsffg.spaceCombatEncounter':true,'flags.starwarsffg.spaceCombatSceneId':scene.id});
+  else if(!combat.getFlag(scope,'spaceCombatEncounter')||combat.getFlag(scope,'spaceCombatSceneId')!==scene.id)await combat.update({[`flags.${SYSTEM_ID}.spaceCombatEncounter`]:true,[`flags.${SYSTEM_ID}.spaceCombatSceneId`]:scene.id});
   const additions=[];
   for(const [index,entry]of entries.entries()){
     const existing=existingParticipant(combat,entry);

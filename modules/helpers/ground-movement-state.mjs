@@ -1,6 +1,7 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {modes,bands,calibration,bandForDistance,movementQuote,spend,narrativeStep,cleanState} from './ground-movement-model.mjs';
 export {modes,bands,calibration,movementQuote};
-const scope='starwarsffg',flag='groundMovementState',personal=new Set(['character','minion','rival','nemesis']);
+const scope=SYSTEM_ID,flag='groundMovementState',personal=new Set(['character','minion','rival','nemesis']);
 let queue=Promise.resolve();const waiting=new Map(),inflight=new Set(),historyCosts=new Map();
 const sheetTokens=new Map();
 let nativeMovementHandler;
@@ -44,7 +45,7 @@ export async function setSceneMovementLimit(scene,limited){
  if(!game.user.isGM)throw Error(game.i18n.localize("SWFFG.UI.Ground.GMOnlyMode"));
  if(scene?.documentName!=='Scene')throw Error(game.i18n.localize("SWFFG.UI.Ground.OpenSceneToChooseMode"));
  if(typeof limited!=='boolean')throw TypeError('Expected a boolean movement limit.');
- await scene.update({'flags.starwarsffg.groundMovement.limitMovement':limited});
+ await scene.update({[`flags.${SYSTEM_ID}.groundMovement.limitMovement`]:limited});
 }
 export async function migrateMovementModes(){
  if(!game.user.isGM||game.settings.get(scope,'groundMovementModesMigrated'))return;
@@ -58,7 +59,7 @@ export async function setSceneMovementMode(scene,mode){
  if(scene?.documentName!=='Scene')throw Error(game.i18n.localize("SWFFG.UI.Ground.OpenSceneToChooseMode"));
  if(mode!=='none'&&!enabledMovementModes().includes(mode))throw Error(game.i18n.localize("SWFFG.UI.Ground.ModeMustBeEnabled"));
  if(!Object.hasOwn(modes,mode))throw Error(game.i18n.localize("SWFFG.UI.Ground.InvalidMode"));
- await scene.update({'flags.starwarsffg.groundMovement.mode':mode});
+ await scene.update({[`flags.${SYSTEM_ID}.groundMovement.mode`]:mode});
  if(movementMode(scene)!==mode)throw Error(game.i18n.localize("SWFFG.UI.Ground.ModeChangeFailed"));
  return mode;
 }

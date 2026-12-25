@@ -1,3 +1,4 @@
+import { SYSTEM_ID as scope } from "../system-id.mjs";
 import {skillLabel, groupedSkills} from './skill-groups.mjs';
 import {sceneModifiers, addPilotageModifier, retractSceneDie} from './pilotage-mj.js';
 import {modifierTotals, skillKey as canonicalSkill} from './pilotage-core.js';
@@ -5,7 +6,6 @@ import {prepareSceneRoll, talentReferencesHtml, forcePowerReferencesHtml, replac
 import {isCarriedEquipment} from './inventory-location.js';
 import {npcSkillVisible} from './npc-command-data.mjs';
 
-const scope = 'starwarsffg';
 const label = key => game.i18n.localize('SWFFG.' + key);
 const tr = (key, data) => game.i18n.format('SWFFG.UI.ScenePilotage.' + key, data ?? {});
 const esc = value => foundry.utils.escapeHTML(String(value));

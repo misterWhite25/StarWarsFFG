@@ -8,17 +8,17 @@
         <h1 class="charname"><input name="name" type="text" value="{{item.name}}" placeholder="{{localize 'SWFFG.Name'}}" /></h1>
       </div>
       <div class="container flex-group-center items">
-        {{> "systems/starwarsffg/templates/parts/shared/ffg-block.html" (object blocktype="split" title="d100 Roll" fields=(array (object name="data.min" value=data.min type="Number" label="Low") (object name="data.max" value=data.max type="Number" label="High") ))}}
+        {{> (ffgTemplate "parts/shared/ffg-block.html") (object blocktype="split" title="d100 Roll" fields=(array (object name="data.min" value=data.min type="Number" label="Low") (object name="data.max" value=data.max type="Number" label="High") ))}}
       </div>
 
       <div class="container flex-group-center crit-label">
-        {{> "systems/starwarsffg/templates/parts/shared/ffg-block.html" (object blocktype="single" title="SWFFG.Severity" type="Dropdown" name="data.severity" value=data.severity options=this.FFG.difficulty)}}
+        {{> (ffgTemplate "parts/shared/ffg-block.html") (object blocktype="single" title="SWFFG.Severity" type="Dropdown" name="data.severity" value=data.severity options=this.FFG.difficulty)}}
       </div>
     </div>
   </header>
 
   {{!-- Sheet Tab Navigation --}}
-  {{> "systems/starwarsffg/templates/parts/shared/ffg-tabs.html" displayLimited=true limited=limited items=(array
+  {{> (ffgTemplate "parts/shared/ffg-tabs.html") displayLimited=true limited=limited items=(array
     (object tab="description" label="SWFFG.TabDescription" icon="far fa-file-alt" cls=classType)
     (object tab="attributes" label="SWFFG.TabModifiers" icon="fas fa-cog" cls=classType)
     (object tab="sources" label="SWFFG.TabReferences" icon="fa-solid fa-book-open" cls=classType)
@@ -36,11 +36,11 @@
 
     {{!-- Modifiers Tab --}}
     <div class="tab attributes" data-group="primary" data-tab="attributes">
-      {{> "systems/starwarsffg/templates/parts/shared/ffg-modifiers.html"}}
+      {{> (ffgTemplate "parts/shared/ffg-modifiers.html")}}
     </div>
 
     <div class="tab sources" data-group="primary" data-tab="sources">
-      {{> "systems/starwarsffg/templates/parts/shared/ffg-sheet-metadata.html" data=data showLongDescription=true}}
+      {{> (ffgTemplate "parts/shared/ffg-sheet-metadata.html") data=data showLongDescription=true}}
     </div>
   </section>
 </form>

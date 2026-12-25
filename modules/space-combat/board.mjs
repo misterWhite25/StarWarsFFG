@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {errorFromLocalization, localizeSystem, localizedSystemError} from "../helpers/system-localization.mjs";
 import {prepareSpaceEncounter} from "./encounter.mjs";
 import {vehicleTokenArtwork} from '../helpers/vehicle-token-artwork.mjs';
@@ -10,7 +11,7 @@ import {advanceCombatRound,endShipCombat} from "./combat-rules.mjs";
 import {bringShipToFront} from "./token-order.mjs";
 import {initiativeStamp,initiativeContext,synchronizeInitiative} from "./initiative.mjs";
 
-const scope = "starwarsffg";
+const scope = SYSTEM_ID;
 const setting = "spaceCombatBoard";
 const requestKey = "spaceCombatCommand";
 const ackKey = "spaceCombatReceipt";
@@ -242,8 +243,8 @@ export function registerBoard(refresh, report,services={}) {
   for(const hook of ["createCombat","updateCombat","deleteCombat","createCombatant","updateCombatant","deleteCombatant"])Hooks.on(hook,sync);
   Hooks.on("createChatMessage",(message,_options,author)=>{
     if(game.users.activeGM?.id!==game.user.id||message.author?.id!==author)return;
-    const roll=message.rolls?.find(roll=>roll.data?.flags?.starwarsffg?.spaceCombatRoll);
-    const marker=roll?.data?.flags?.starwarsffg?.spaceCombatRoll;
+    const roll=message.rolls?.find(roll=>roll.data?.flags?.[SYSTEM_ID]?.spaceCombatRoll);
+    const marker=roll?.data?.flags?.[SYSTEM_ID]?.spaceCombatRoll;
     if(!marker)return;
     serialize(async()=>{
       const next=structuredClone(board()),ship=next.ships.find(s=>s.id===marker.shipId);

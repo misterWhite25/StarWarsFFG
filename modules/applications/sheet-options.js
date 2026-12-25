@@ -1,3 +1,4 @@
+import { SYSTEM_ID, SYSTEM_PATH } from "../system-id.mjs";
 const {DialogV2} = foundry.applications.api;
 
 export default class SheetOptions {
@@ -12,7 +13,7 @@ export default class SheetOptions {
   }
 
   optionValue(name, fallback) {
-    return this.data.object.flags?.starwarsffg?.config?.[name] ?? fallback;
+    return this.data.object.flags?.[SYSTEM_ID]?.config?.[name] ?? fallback;
   }
 
   registerMany(options) {
@@ -30,8 +31,8 @@ export default class SheetOptions {
   async updateFlags(document, changes) {
     const updates = {};
     for (const [path, value] of Object.entries(changes)) {
-      const key = path.slice('flags.starwarsffg.'.length);
-      if (document.getFlag('starwarsffg', key) !== value) updates[path] = value;
+      const key = path.slice(`flags.${SYSTEM_ID}.`.length);
+      if (document.getFlag(SYSTEM_ID, key) !== value) updates[path] = value;
     }
     if (!Object.keys(updates).length) return false;
     await document.update(updates);
@@ -41,7 +42,7 @@ export default class SheetOptions {
   async handler() {
     const content = document.createElement('div');
     content.innerHTML = await foundry.applications.handlebars.renderTemplate(
-      'systems/starwarsffg/templates/dialogs/ffg-sheet-options.html', {options: this.options}
+      `${SYSTEM_PATH}/templates/dialogs/ffg-sheet-options.html`, {options: this.options}
     );
     const title = game.i18n.localize(this.constructor.sheetLabel) + ' ' + game.i18n.localize('SWFFG.Options') + ': ' + this.data.object.name;
     await DialogV2.wait({
@@ -53,7 +54,7 @@ export default class SheetOptions {
           for (const control of dialog.element.querySelectorAll('input, select')) {
             const value = control.dataset.dtype === 'Boolean' ? control.checked : control.value;
             this.options[control.id].value = value;
-            changes['flags.starwarsffg.' + control.name] = value;
+            changes[`flags.${SYSTEM_ID}.` + control.name] = value;
           }
           await this.save(changes);
         }

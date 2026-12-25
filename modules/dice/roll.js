@@ -1,3 +1,4 @@
+import { SYSTEM_ID, SYSTEM_PATH } from "../system-id.mjs";
 import {spaceRollPresentation} from "../helpers/space-roll-presentation.mjs";
 import { ForceDie } from "./dietype/ForceDie.js";
 import {migrateDataToSystem} from "../helpers/migration.js";
@@ -97,9 +98,9 @@ export class RollFFG extends Roll {
     }
   }
 
-  static CHAT_TEMPLATE = "systems/starwarsffg/templates/dice/roll-ffg.html";
+  static CHAT_TEMPLATE = `${SYSTEM_PATH}/templates/dice/roll-ffg.html`;
 
-  static TOOLTIP_TEMPLATE = "systems/starwarsffg/templates/dice/tooltip-ffg.html";
+  static TOOLTIP_TEMPLATE = `${SYSTEM_PATH}/templates/dice/tooltip-ffg.html`;
 
   async updateSymbols() {
     for (const addedResult of this.addedResults) {
@@ -266,15 +267,15 @@ export class RollFFG extends Roll {
 
     // Define chat data
     if (this?.data) {
-      if (this.data.flags?.starwarsffg?.uuid && !this.data.flags?.starwarsffg?.rollWeaponSnapshot) {
-        const item = await fromUuid(this.data.flags.starwarsffg.uuid);
+      if (this.data.flags?.[SYSTEM_ID]?.uuid && !this.data.flags?.[SYSTEM_ID]?.rollWeaponSnapshot) {
+        const item = await fromUuid(this.data.flags[SYSTEM_ID].uuid);
         if (item) {
           this.data = item;
           this.data.system = await item.getItemDetails();
         }
       }
-      else if (this.data.flags?.starwarsffg?.ffgUuid && !this.data.flags?.starwarsffg?.rollWeaponSnapshot) {
-        const item = await fromUuid(this.data.flags.starwarsffg.ffgUuid);
+      else if (this.data.flags?.[SYSTEM_ID]?.ffgUuid && !this.data.flags?.[SYSTEM_ID]?.rollWeaponSnapshot) {
+        const item = await fromUuid(this.data.flags[SYSTEM_ID].ffgUuid);
         if (item) {
           this.data = item;
           this.data.system = await item.getItemDetails();
@@ -315,14 +316,14 @@ export class RollFFG extends Roll {
       addedResults: this.addedResults,
       publicRoll: !chatOptions.isPrivate,
     };
-    if (Object.hasOwn(chatData?.data?.flags?.starwarsffg ?? {}, 'crew')) {
-      chatData.data.crew = chatData.data.flags.starwarsffg.crew;
+    if (Object.hasOwn(chatData?.data?.flags?.[SYSTEM_ID] ?? {}, 'crew')) {
+      chatData.data.crew = chatData.data.flags[SYSTEM_ID].crew;
     }
     if (Object.hasOwn(chatData.data, 'data') && (chatData.data.data.adjusteditemmodifier === undefined || chatData.data.data.adjusteditemmodifier.length === 0)) {
       // extended metadata is missing, lookup the actor ID so we can embed it for future lookups
       let candidate_actors = game.actors.filter(actor => actor.items.filter(item => item.id === chatData.data._id).length > 0);
       if (candidate_actors.length > 0) {
-        if (game.settings.get("starwarsffg", "oldWorldCompatability")) {
+        if (game.settings.get(SYSTEM_ID, "oldWorldCompatability")) {
           let test_item = game.actors.get(candidate_actors[0].id).items.get(chatData.data._id);
           // for whatever reason, sometimes the item we read doesn't have modifiers even though the chat item does
           // check if this is the case and correct it if it is
@@ -336,7 +337,7 @@ export class RollFFG extends Roll {
           }
         }
         // fake the UUID flag so we can do the lookup within chat messages
-        chatData.data.flags.starwarsffg.ffgUuid = 'Actor.' + candidate_actors[0].id + '.Item.' + chatData.data._id;
+        chatData.data.flags[SYSTEM_ID].ffgUuid = 'Actor.' + candidate_actors[0].id + '.Item.' + chatData.data._id;
       }
     }
 

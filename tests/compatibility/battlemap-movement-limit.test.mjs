@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -7,7 +8,7 @@ async function setup(){
  const flags={mode:'battlemap'},updates=[];
  const settings={enableBattlemapMovement:true,enableNarrativeMovement:true,groundMovementModesMigrated:true};
  const user={id:'gm',isGM:true,active:true};
- const scene={id:'scene',documentName:'Scene',grid:{distance:5,units:'m',measurePath:()=>({distance:15})},getFlag:()=>flags,update:async change=>{updates.push(change);flags.limitMovement=change['flags.starwarsffg.groundMovement.limitMovement'];}};
+ const scene={id:'scene',documentName:'Scene',grid:{distance:5,units:'m',measurePath:()=>({distance:15})},getFlag:()=>flags,update:async change=>{updates.push(change);flags.limitMovement=change[`flags.${SYSTEM_ID}.groundMovement.limitMovement`];}};
  const context=vm.createContext({Hooks:{on(){},once(){}},game:{user,users:{activeGM:user},combats:[],settings:{get:(_scope,key)=>settings[key]},i18n:{localize:key=>key}},canvas:{scene},structuredClone});
  const api=(await loadSystemModule('helpers/ground-movement-state.mjs',context)).namespace;
  return {context,api,scene,flags,updates,user};

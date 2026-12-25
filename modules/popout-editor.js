@@ -1,3 +1,4 @@
+import { SYSTEM_ID, SYSTEM_PATH } from "./system-id.mjs";
 import {normalizeBoldTags} from './helpers/legacy-text-format.js';
 import { FormApplicationV2 } from "./applications/form-application-v2.js";
 import {migrateDataToSystem} from "./helpers/migration.js";
@@ -13,7 +14,7 @@ export default class PopoutEditor extends FormApplicationV2 {
       id: "popout-editor",
       classes: ["starwarsffg", "sheet", "ffg-popout-editor"],
       title: game.i18n.localize("SWFFG.Editor.Title"),
-      template: "systems/starwarsffg/templates/popout-editor.html",
+      template: `${SYSTEM_PATH}/templates/popout-editor.html`,
       width: 320,
       height: 320,
       resizable:true,
@@ -73,7 +74,7 @@ export default class PopoutEditor extends FormApplicationV2 {
       }
     }
 
-    const dicetheme = game.settings.get("starwarsffg", "dicetheme");
+    const dicetheme = game.settings.get(SYSTEM_ID, "dicetheme");
 
     const replaceValues = [
       {

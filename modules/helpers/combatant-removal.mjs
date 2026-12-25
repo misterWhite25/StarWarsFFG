@@ -1,5 +1,6 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {localizeSystem, localizedSystemError} from "./system-localization.mjs";
-const scope='starwarsffg',queues=new Map(),cleanups=new Map();
+const scope=SYSTEM_ID,queues=new Map(),cleanups=new Map();
 let cleanupInstalled=false;
 const serial=(combat,fn)=>{const next=(queues.get(combat.id)??Promise.resolve()).catch(()=>{}).then(fn);queues.set(combat.id,next);return next;};
 export function claimsAfterRemoval(all,removedId,{turns=[]}={}){
@@ -16,7 +17,7 @@ export function claimsAfterRemoval(all,removedId,{turns=[]}={}){
   }
   return next;
 }
-function claimUpdates(before,after){const update={};for(const round of new Set([...Object.keys(before),...Object.keys(after)]))for(const id of new Set([...Object.keys(before[round]??{}),...Object.keys(after[round]??{})])){const old=before[round]?.[id],next=after[round]?.[id];if(old!==next)update['flags.starwarsffg.combatClaims.'+round+'.'+(next===undefined?'-=':'')+id]=next??null;}return update;}
+function claimUpdates(before,after){const update={};for(const round of new Set([...Object.keys(before),...Object.keys(after)]))for(const id of new Set([...Object.keys(before[round]??{}),...Object.keys(after[round]??{})])){const old=before[round]?.[id],next=after[round]?.[id];if(old!==next)update[`flags.${SYSTEM_ID}.combatClaims.`+round+'.'+(next===undefined?'-=':'')+id]=next??null;}return update;}
 export async function removeParticipant(combat,id){
   if(!game.user.isGM)throw localizedSystemError("SWFFG.UI.Operations.GMRemoveCombatant");
   return serial(combat,async()=>{

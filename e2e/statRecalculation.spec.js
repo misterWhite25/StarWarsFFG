@@ -11,7 +11,7 @@ test('Recalcul ponctuel des valeurs du personnage, sans cumul des effets', async
   const pack = 'swffg-compendium-bilingual-steelers-core_rule.en-species';
   test.skip(!await page.evaluate(id => game.packs.has(id), pack), 'Requires the bilingual Core Rule species pack');
   const id = await page.evaluate(async () => (await Actor.create({
-    name: 'Recalcul QA', type: 'character', flags: {starwarsffg: {speciesWizardManaged: true}},
+    name: 'Recalcul QA', type: 'character', flags: {[game.system.id]: {speciesWizardManaged: true}},
   }, {renderSheet: false})).id);
   try {
     await page.evaluate(async ({id, pack}) => {
@@ -35,7 +35,7 @@ test('Recalcul ponctuel des valeurs du personnage, sans cumul des effets', async
       const actor = game.actors.get(id);
       const {wounds, strain, soak, defence, encumbrance} = actor.system.stats;
       return {totals: [wounds.max, strain.max, soak.value, defence.melee, defence.ranged, encumbrance.max],
-        damage: [wounds.value, strain.value], creation: actor.getFlag('starwarsffg', 'automaticStats') ?? null};
+        damage: [wounds.value, strain.value], creation: actor.getFlag(game.system.id, 'automaticStats') ?? null};
     }, id);
     const sheet = page.locator('.sheet.actor.character[id*="' + id + '"]');
     const dialog = page.locator('.ffg-recalculate');
@@ -69,7 +69,7 @@ test('Recalcul ponctuel des valeurs du personnage, sans cumul des effets', async
     // Reconstruct a real XP purchase, including a legacy effect with no encumbrance change.
     const purchaseId = await page.evaluate(async id => {
       const actor = game.actors.get(id);
-      const xp = await import('/systems/starwarsffg/modules/helpers/actor-xp-purchases.js');
+      const xp = await import(`/systems/${game.system.id}/modules/helpers/actor-xp-purchases.js`);
       return (await xp.purchaseRank(actor, xp.characteristicRankQuote(actor, 'Brawn'))).id;
     }, id);
     for (const legacy of [false, true]) {
@@ -87,7 +87,7 @@ test('Recalcul ponctuel des valeurs du personnage, sans cumul des effets', async
       await expect(dialog).toHaveCount(0);
     }
     await page.evaluate(async ({id, purchaseId}) => {
-      const xp = await import('/systems/starwarsffg/modules/helpers/actor-xp-purchases.js');
+      const xp = await import(`/systems/${game.system.id}/modules/helpers/actor-xp-purchases.js`);
       await xp.refundRankPurchase(game.actors.get(id), purchaseId);
     }, {id, purchaseId});
     await expect.poll(snapshot).toEqual(before);

@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../../modules/system-id.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -66,7 +67,7 @@ async function fixture(){
   Hooks:{once(){},callAll(){}},fromUuid:async uuid=>actors.get(uuid),
   document:{createElement:()=>({style:{},dataset:{},append(){},outerHTML:'<div></div>'})},
   game:{user:users[0],users,actors:[],messages:[],settings:{get(){}},i18n:{localize:key=>key,format:key=>key}},
-  ChatMessage:{create:async data=>{const message={...data,author:users[0],id:'request'+messages.length,getFlag:(_scope,key)=>data.flags.starwarsffg[key]};messages.push(message);return message;}}});
+  ChatMessage:{create:async data=>{const message={...data,author:users[0],id:'request'+messages.length,getFlag:(_scope,key)=>data.flags[SYSTEM_ID][key]};messages.push(message);return message;}}});
  const api=(await loadSystemModule('helpers/roll-requests.mjs',context)).namespace;
  return {api,users,messages};
 }
@@ -74,7 +75,7 @@ async function fixture(){
 test('multi-player requests whisper only to the selected players and GMs, with independent actors',async()=>{
  const f=await fixture();await f.api.sendRollRequest({skillKey:'Perception',dice:{difficulty:3},recipients:[{userId:'a',actorUuid:'Actor.a'},{userId:'b',actorUuid:'Actor.b'}]});
  assert.deepEqual([...f.messages[0].whisper],['gm','a','b']);
- const data=f.messages[0].flags.starwarsffg.rollRequest;assert.equal(data.states.a.status,'pending');assert.equal(data.states.b.status,'pending');assert.equal(data.recipients.length,2);
+ const data=f.messages[0].flags[SYSTEM_ID].rollRequest;assert.equal(data.states.a.status,'pending');assert.equal(data.states.b.status,'pending');assert.equal(data.recipients.length,2);
  await assert.rejects(()=>f.api.sendRollRequest({skillKey:'Perception',recipients:[{userId:'c',actorUuid:'Actor.a'}]}));
  f.users.get('b').active=false;await assert.rejects(()=>f.api.sendRollRequest({skillKey:'Perception',recipients:[{userId:'b',actorUuid:'Actor.b'}]}));
  assert.equal(f.messages.length,1);

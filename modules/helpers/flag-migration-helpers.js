@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 export default class FlagMigrationHelpers {
   // Old scopes used in prior versions that need to be cleaned up
   static oldFlagScopes = [
@@ -90,13 +91,13 @@ export default class FlagMigrationHelpers {
     );
   };
 
-  // Copy individual flag into system ('starwarsffg') scope
+  // Copy individual flag into the active system scope
   static rescopeFlag(doc, flag) {
     if (this.oldFlagScopes.includes(flag)) {
       try {
-        doc.setFlag("starwarsffg", flag, doc.system.flags[flag]);
+        doc.setFlag(SYSTEM_ID, flag, doc.system.flags[flag]);
         console.debug(
-          `Copied flag into starwarsffg scope: ${doc.name}.system.flags.${flag}`
+          `Copied flag into ${SYSTEM_ID} scope: ${doc.name}.system.flags.${flag}`
         );
       } catch (err) {
         console.log(`Flag migration error at document: ${doc.name}`);

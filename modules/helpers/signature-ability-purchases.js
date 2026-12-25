@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {CORE_ADVANCEMENT_PACK, advancementCatalogue, affordable, careerSpecializations, debitXp, linkedTalentSlots, serializeXp, sameAdvancementItem, sharesAdvancementIdentity} from './advancement.js';
 
 const paths = 'SWFFG.Actors.Sheets.Purchase.';
@@ -36,7 +37,7 @@ export function signatureAbilityOptions(actor, abilities, specializations) {
   const standaloneTalents = actor.items.filter(item => item.type === 'talent');
   const groups = [];
   for (const specialization of specializations) {
-    if (owned.some(item => item.flags?.starwarsffg?.signatureAbilitySpecialization === specialization.id)) continue;
+    if (owned.some(item => item.flags?.[SYSTEM_ID]?.signatureAbilitySpecialization === specialization.id)) continue;
     const linked = linkedTalentSlots(specialization, standaloneTalents);
     const items = abilities.filter(ability => !owned.some(item => sameAdvancementItem(item, ability))
       && [0, 1, 2, 3].every(column => {
@@ -75,8 +76,8 @@ export function purchaseSignatureAbility(actor, ability, specializationId) {
     data.effects = ability.effects.map(effect => effect.toObject());
     if (ability.pack) data._stats = {compendiumSource: ability.uuid};
     data.flags ??= {};
-    data.flags.starwarsffg ??= {};
-    data.flags.starwarsffg.signatureAbilitySpecialization = specializationId;
+    data.flags[SYSTEM_ID] ??= {};
+    data.flags[SYSTEM_ID].signatureAbilitySpecialization = specializationId;
     const [created] = await actor.createEmbeddedDocuments('Item', [data]);
     if (!created) return false;
     await debitXp(actor, game.i18n.format(paths + 'SA.LogPurchase', {name: ability.name, specialization: group.name}), cost,

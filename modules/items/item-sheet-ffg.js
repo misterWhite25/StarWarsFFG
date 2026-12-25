@@ -1,3 +1,4 @@
+import { SYSTEM_ID, SYSTEM_PATH } from "../system-id.mjs";
 import {kitDescription} from '../helpers/equipment-kits.mjs';
 import {buySpecializationTalent, setSpecializationTalent, specializationProgress, specializationPurchase, specializationSources} from '../helpers/specialization-purchases.js';
 import {applyItemAttachment, transferItemEffects} from '../helpers/item-attachments.js';
@@ -79,7 +80,7 @@ export class ItemSheetFFG extends foundry.appv1.sheets.ItemSheet {
 
   /** @override */
   get template() {
-    const path = "systems/starwarsffg/templates/items";
+    const path = `${SYSTEM_PATH}/templates/items`;
     return `${path}/ffg-${this.item.type}-sheet.html`;
   }
 
@@ -154,10 +155,10 @@ export class ItemSheetFFG extends foundry.appv1.sheets.ItemSheet {
     }
 
     data.isTemp = false;
-    if (this.object.flags?.starwarsffg?.ffgIsOwned || this.object.flags?.starwarsffg?.ffgIsTemp) {
+    if (this.object.flags?.[SYSTEM_ID]?.ffgIsOwned || this.object.flags?.[SYSTEM_ID]?.ffgIsTemp) {
       data.isTemp = true;
     }
-    data.isOwned = this.object.flags?.starwarsffg?.ffgIsOwned;
+    data.isOwned = this.object.flags?.[SYSTEM_ID]?.ffgIsOwned;
     data.modTypeSelected = "all";
     if (['weapon', 'shipweapon', 'armour'].includes(this.item.type)) {
       const equipmentStat = (key, label, current, badge, showBadge, hint) => ({
@@ -249,7 +250,7 @@ export class ItemSheetFFG extends foundry.appv1.sheets.ItemSheet {
         const sources = owner ? specializationSources(owner) : null;
         const progress = sources && this._specializationProgress(owner, sources);
         const canLinkExisting = game.user.isGM && data.manualTalentEdit;
-        const linkedSlots = this.item.flags?.starwarsffg?.existingTalentSlots ?? {};
+        const linkedSlots = this.item.flags?.[SYSTEM_ID]?.existingTalentSlots ?? {};
         const linkChoices = canLinkExisting ? this._specializationLinkChoices(owner, sources) : null;
         data.data.enrichedDescription = treePresentation.treeHeaderDescription(data.data.enrichedDescription, data.item.name);
         this.position.width = 850;
@@ -912,7 +913,7 @@ export class ItemSheetFFG extends foundry.appv1.sheets.ItemSheet {
           },
           {
             classes: ["dialog", "starwarsffg"],
-            template: `systems/starwarsffg/templates/items/dialogs/ffg-edit-${itemType}.html`,
+            template: `${SYSTEM_PATH}/templates/items/dialogs/ffg-edit-${itemType}.html`,
           }
         ).render(true);
       }
@@ -941,7 +942,7 @@ export class ItemSheetFFG extends foundry.appv1.sheets.ItemSheet {
       let temp = {
         ...item,
         flags: {
-          starwarsffg: {
+          [SYSTEM_ID]: {
             ffgTempId: this.object.id,
             ffgTempItemType: itemType,
             ffgTempItemIndex: itemIndex,
@@ -958,7 +959,7 @@ export class ItemSheetFFG extends foundry.appv1.sheets.ItemSheet {
         temp = {
           ...item,
           flags: {
-            starwarsffg: {
+            [SYSTEM_ID]: {
               ffgTempId: this.object.id,
               ffgTempItemType: itemType,
               ffgTempItemIndex: itemIndex,
@@ -995,11 +996,11 @@ export class ItemSheetFFG extends foundry.appv1.sheets.ItemSheet {
       const item = this.object.system[itemType][itemIndex];
       item.system.active = !item.system.active;
 
-      if (this.object.flags.starwarsffg.ffgTempId && this.object.flags.starwarsffg.ffgTempId !== this.object._id) {
+      if (this.object.flags[SYSTEM_ID].ffgTempId && this.object.flags[SYSTEM_ID].ffgTempId !== this.object._id) {
         // this is a temporary sheet for an embedded item
 
         item.flags = {
-          starwarsffg: {
+          [SYSTEM_ID]: {
             ffgTempId: this.object.id,                // here, this represents the ID of the item this is on
             ffgTempItemType: itemType,                // modified item type
             ffgTempItemIndex: itemIndex,              // modified item index
@@ -1031,11 +1032,11 @@ export class ItemSheetFFG extends foundry.appv1.sheets.ItemSheet {
         name: "Item Mod",
         type: itemType,
         flags: {
-          starwarsffg: {
+          [SYSTEM_ID]: {
             ffgTempId: this.object.id,                  // here, this represents the ID of the item this was added to
             ffgTempItemType: itemType,                  // added item type
             ffgTempItemIndex: -1,                       // index of the added item within the parent
-            ffgParent: this.object.flags.starwarsffg,   // flags from the parent
+            ffgParent: this.object.flags[SYSTEM_ID],   // flags from the parent
             ffgIsTemp: true,                            // this is a temporary item
             ffgUuid: this.object.uuid,                  // resolves the parent item, including embedded items
             ffgIsOwned: this.object.isEmbedded,         // selects the controls for actor-owned items
@@ -1078,7 +1079,7 @@ export class ItemSheetFFG extends foundry.appv1.sheets.ItemSheet {
     }
     const configured = await CharacteristicIncrease.choose(talent.toObject(), owner);
     if (!configured) return false;
-    const choice = configured.flags.starwarsffg.characteristicIncrease;
+    const choice = configured.flags[SYSTEM_ID].characteristicIncrease;
     choice.sourceSpecializationId = this.object.id;
     choice.sourceTalentKey = talentKey;
     return configured;
@@ -1086,14 +1087,14 @@ export class ItemSheetFFG extends foundry.appv1.sheets.ItemSheet {
 
   async _promptForUnconfiguredCharacteristicTalents() {
     if (this.object.type !== "specialization") return;
-    const ownerId = this.object.flags?.starwarsffg?.ffgUuid?.split(".")[1];
+    const ownerId = this.object.flags?.[SYSTEM_ID]?.ffgUuid?.split(".")[1];
     const owner = this.object.parent?.documentName === "Actor" ? this.object.parent : game.actors.get(ownerId);
     if (!owner || owner.isOwner === false) return;
     this._characteristicChoicePrompts ??= new Set();
     for (const [talentKey, talent] of Object.entries(this.object.system.talents ?? {})) {
       if (!talent.islearned || !CharacteristicIncrease.matches({type: "talent", name: talent.name})) continue;
       const exists = owner.items.some(item => {
-        const source = item.flags?.starwarsffg?.characteristicIncrease;
+        const source = item.flags?.[SYSTEM_ID]?.characteristicIncrease;
         return source?.sourceSpecializationId === this.object.id && source?.sourceTalentKey === talentKey;
       });
       const promptKey = `${this.object.id}.${talentKey}`;
@@ -1118,8 +1119,8 @@ export class ItemSheetFFG extends foundry.appv1.sheets.ItemSheet {
       && this.item.type === 'specialization' && /^talent(?:[0-9]|1\d)$/.test(key) && this.item.system.talents[key]?.name;
     if (!canManage() || this._talentLinkDialogOpen) return;
 
-    const path = 'flags.starwarsffg.existingTalentSlots';
-    const currentLink = () => this.item.flags?.starwarsffg?.existingTalentSlots?.[key];
+    const path = `flags.${SYSTEM_ID}.existingTalentSlots`;
+    const currentLink = () => this.item.flags?.[SYSTEM_ID]?.existingTalentSlots?.[key];
     const current = currentLink();
     const available = this._specializationLinkChoices(owner)(key);
     if (!current && !available.length) return;

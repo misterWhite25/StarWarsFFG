@@ -3,7 +3,7 @@
   <header class="sheet-header">
     <div id="actor-id" data-actor="{{actor._id}}" style="display: none;"></div>
     <div class="header-fields">
-      {{> "systems/starwarsffg/templates/parts/shared/ffg-sheet-title.html" documentName=actor.name labelKey="SWFFG.VehicleName" editable=editable}}
+      {{> (ffgTemplate "parts/shared/ffg-sheet-title.html") documentName=actor.name labelKey="SWFFG.VehicleName" editable=editable}}
       <div class="grid grid-2col">
         <div class="block-background vehicle-img" style="min-height: 200px; min-width: 280px;">
           <div class="profile-block">
@@ -73,7 +73,7 @@
 <label><span>{{localize "SWFFG.Current"}}</span><input type="text" name="data.stats.systemStrain.value" value="{{data.stats.systemStrain.value}}" data-dtype="Number" aria-label="{{localize "SWFFG.VehicleHullStrain"}} - {{localize "SWFFG.Current"}}" /></label>
 </div></article>
 {{/unless}}
-{{#if (or (eq actor.flags.starwarsffg.config.enableHyperdrive undefined) (eq actor.flags.starwarsffg.config.enableHyperdrive true))}}
+{{#if (or (eq (ffgFlag actor "config.enableHyperdrive") undefined) (eq (ffgFlag actor "config.enableHyperdrive") true))}}
 <article class="ffg-vehicle-stat technical-card hyperdrive"><h3>{{localize "SWFFG.Hyperdrive"}}</h3><div class="ffg-vehicle-stat-values">
 <label><span>{{localize "SWFFG.HyperdrivePrimary"}}</span><input type="text" name="data.stats.hyperdrive.value" value="{{data.stats.hyperdrive.value}}" data-dtype="Number" aria-label="{{localize "SWFFG.Hyperdrive"}} - {{localize "SWFFG.HyperdrivePrimary"}}" {{#if disabled}}disabled{{/if}}/></label>
 <label><span>{{localize "SWFFG.HyperdriveBackup"}}</span><input type="text" name="data.stats.hyperdrive.backup" value="{{data.stats.hyperdrive.backup}}" data-dtype="Number" aria-label="{{localize "SWFFG.Hyperdrive"}} - {{localize "SWFFG.HyperdriveBackup"}}" {{#if disabled}}disabled{{/if}}/></label>
@@ -96,10 +96,10 @@
 {{#if vehicleConsumables.overCapacity}}<small class="ffg-consumables-warning">{{localize 'SWFFG.UI.Actor.OverCapacity'}}</small>{{/if}}
 </article>
 <article class="ffg-vehicle-stat technical-card fuel-card"><h3>{{localize 'SWFFG.UI.Actor.Fuel'}}</h3><div class="ffg-vehicle-stat-values">
-<label><span>{{localize 'SWFFG.Threshold'}}</span><input type="number" min="0" step="any" name="flags.starwarsffg.fuelCapacity" value="{{vehicleFuel.max}}" aria-label="{{localize 'SWFFG.UI.Actor.FuelCapacity'}}" {{#if disabled}}disabled{{/if}}/></label>
+<label><span>{{localize 'SWFFG.Threshold'}}</span><input type="number" min="0" step="any" name="flags.{{ffgSystemId}}.fuelCapacity" value="{{vehicleFuel.max}}" aria-label="{{localize 'SWFFG.UI.Actor.FuelCapacity'}}" {{#if disabled}}disabled{{/if}}/></label>
 <label><span>{{localize 'SWFFG.Current'}}</span><input type="number" min="0" max="{{vehicleFuel.max}}" step="any" name="vehicleFuelCurrent" value="{{vehicleFuel.currentInput}}" aria-label="{{localize 'SWFFG.UI.Actor.FuelCurrent'}}" placeholder="0" {{#unless canEditConsumableStock}}disabled{{/unless}}/></label>
 </div><input type="hidden" name="vehicleFuelRevision" value="{{vehicleFuel.revision}}"/></article>
-{{#if (or (eq actor.flags.starwarsffg.config.enableSensors undefined) (eq actor.flags.starwarsffg.config.enableSensors true))}}
+{{#if (or (eq (ffgFlag actor "config.enableSensors") undefined) (eq (ffgFlag actor "config.enableSensors") true))}}
 <article class="ffg-vehicle-stat technical-card sensor-card"><h3>{{localize "SWFFG.VehicleSensorRange"}}</h3><label><select name="data.stats.sensorRange.value" {{#if disabled}}disabled{{/if}} aria-label="{{localize "SWFFG.VehicleSensorRange"}}">{{#selectFfg data.stats.sensorRange.value}}{{#each FFG.sensor_ranges}}<option value="{{#if (eq value undefined)}}{{_id}}{{else}}{{value}}{{/if}}">{{localize label}}{{name}}</option>{{/each}}{{/selectFfg}}</select></label></article>
 {{/if}}
 <article class="ffg-vehicle-stat technical-card"><h3>{{localize "SWFFG.VehicleNavicomputer"}}</h3><label class="toggle-value"><input type="checkbox" class="ranked-toggle" name="data.stats.navicomputer.value" {{#if disabled}}disabled{{/if}} data-dtype="Boolean" {{checked data.stats.navicomputer.value}} aria-label="{{localize "SWFFG.VehicleNavicomputer"}}"/></label></article>
@@ -110,7 +110,7 @@
   </header>
   {{#if limited}}{{else}}
   {{!-- Sheet Tab Navigation --}}
-  {{> "systems/starwarsffg/templates/parts/shared/ffg-tabs.html" displayLimited=true limited=limited items=(array
+  {{> (ffgTemplate "parts/shared/ffg-tabs.html") displayLimited=true limited=limited items=(array
       (object tab="components" label="SWFFG.VehicleTabComponents" icon="ffg-yt1300-icon" cls=classType)
       (object tab="interior-plan" label="SWFFG.VehicleTabInteriorPlan" icon="fas fa-map" cls=classType omit=hideInteriorPlan)
       (object tab="base-plan" label="SWFFG.BasePlan.Tab" icon="fas fa-map-location-dot" cls=classType omit=hideBasePlan)
@@ -132,8 +132,8 @@
         <input type="hidden" name="vehicleMaintenanceRevision" value="{{vehicleMaintenance.revision}}"/>
         {{#if vehicleMaintenance.unpriced}}<small>{{localize "SWFFG.VehicleMaintenance.Unpriced"}}</small>{{/if}}
       </section>
-      {{> "systems/starwarsffg/templates/parts/actor/ffg-vehicle-weapon-attachments.html"}}
-      {{> "systems/starwarsffg/templates/parts/actor/ffg-vehicle-crew.html"}}
+      {{> (ffgTemplate "parts/actor/ffg-vehicle-weapon-attachments.html")}}
+      {{> (ffgTemplate "parts/actor/ffg-vehicle-crew.html")}}
     </div>
 
     {{!-- Interior plan and passengers --}}
@@ -143,7 +143,7 @@
     </div>
     {{/if}}
 
-    {{> "systems/starwarsffg/templates/parts/actor/ffg-plan-gallery.html"}}
+    {{> (ffgTemplate "parts/actor/ffg-plan-gallery.html")}}
     {{#unless hideInteriorPlan}}
     <div class="tab interior-plan" data-group="primary" data-tab="interior-plan">
       <section data-vehicle-deck-sheet></section>
@@ -153,7 +153,7 @@
     {{!-- Cargo Tab --}}
     <div class="tab items" data-group="primary" data-tab="items">
       {{!-- Cargo List --}}
-      {{> "systems/starwarsffg/templates/parts/actor/ffg-vehicle-cargo.html"}}
+      {{> (ffgTemplate "parts/actor/ffg-vehicle-cargo.html")}}
     </div>
 
     {{!-- Biography and references use the character basic-information layout. --}}
@@ -197,7 +197,7 @@
 
     {{!-- Critical Damage Tab --}}
     <div class="tab damage" data-group="primary" data-tab="damage">
-      {{> "systems/starwarsffg/templates/parts/actor/ffg-criticalinjury.html" type="criticaldamage"}}
+      {{> (ffgTemplate "parts/actor/ffg-criticalinjury.html") type="criticaldamage"}}
       <section class="ffg-basic-table-block ffg-vehicle-malfunctions" aria-label="{{localize 'SWFFG.VehicleMalfunctions.Title'}}">
         {{{vehicleMalfunctionsHtml}}}
       </section>
@@ -211,7 +211,7 @@
     </div>
 
     <div class="tab sources" data-group="primary" data-tab="sources">
-      {{> "systems/starwarsffg/templates/parts/shared/ffg-sheet-metadata.html" data=data}}
+      {{> (ffgTemplate "parts/shared/ffg-sheet-metadata.html") data=data}}
     </div>
   </section>
   {{/if}}

@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {repairQuote, ruleFor} from './vehicle-malfunction-engine.js';
 
 const voyageScope = 'swffg-compendium-bilingual-steelers-core_rule';
@@ -17,7 +18,7 @@ export function vehicleMaintenance(actor) {
     if (receipt.breakdown) repairs.set('trip:' + id, receipt.breakdown);
   }
   // Retired malfunctions retain their repair quote: removing an effect is not a payment.
-  for (const entry of flags.starwarsffg?.vehicleMalfunctions ?? []) {
+  for (const entry of flags[SYSTEM_ID]?.vehicleMalfunctions ?? []) {
     if (entry.id && (!repairs.has(entry.id) || entry.repair)) repairs.set(entry.id, entry);
   }
   let unpriced = 0;
@@ -33,7 +34,7 @@ export function vehicleMaintenance(actor) {
   const sorted = [...charges].sort(([a],[b]) => a.localeCompare(b));
   const travel = money(sorted.filter(([id]) => id.startsWith('voyage:')).reduce((sum,[,value]) => sum + value,0));
   const repair = money(sorted.filter(([id]) => id.startsWith('repair:')).reduce((sum,[,value]) => sum + value,0));
-  const state = flags.starwarsffg?.vehicleMaintenance ?? {};
+  const state = flags[SYSTEM_ID]?.vehicleMaintenance ?? {};
   const adjustment = Number.isFinite(Number(state.adjustment)) ? Number(state.adjustment) : 0;
   const accrued = money(travel + repair);
   return {amount: Math.max(0,money(accrued + adjustment)), accrued, travel, repair, unpriced,
@@ -51,8 +52,8 @@ export function applyVehicleMaintenanceEdit(actor, update, {changedName, isGM = 
   const view = vehicleMaintenance(actor);
   if (revision !== view.revision) throw Error(localize('Stale'));
   if (!valid(amount) || Number(amount) > 1e12) throw Error(localize('Invalid'));
-  const state = actor.flags?.starwarsffg?.vehicleMaintenance ?? {};
-  update['flags.starwarsffg.vehicleMaintenance'] = {
+  const state = actor.flags?.[SYSTEM_ID]?.vehicleMaintenance ?? {};
+  update[`flags.${SYSTEM_ID}.vehicleMaintenance`] = {
     ...state, adjustment: money(Number(amount) - view.accrued), revision: (Number(state.revision) || 0) + 1
   };
 }

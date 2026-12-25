@@ -237,7 +237,7 @@ test('specialization applies correctly', async ({ page }) => {
   ];
   for (const talent of talents) {
     await page.evaluate(async ({name, skill, type}) => {
-      const {default: ModifierHelpers} = await import('/systems/starwarsffg/modules/helpers/modifiers.js');
+      const {default: ModifierHelpers} = await import(`/systems/${game.system.id}/modules/helpers/modifiers.js`);
       await game.ffg.ItemFFG.create({
         name,
         type: 'talent',

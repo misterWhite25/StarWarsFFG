@@ -1,7 +1,8 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {localizeSystem, localizedSystemError} from "./system-localization.mjs";
 import {planAutoCrew,AUTO_CREW_QUALITIES} from './auto-crew-model.mjs';
 import {vehicleGroupSkillRank} from './vehicle-minion-group.mjs';
-const scope='starwarsffg';
+const scope=SYSTEM_ID;
 const collections=()=>{const rows=[];rows.contents=rows;rows.get=()=>undefined;return rows;};
 const labels={pilot:'Pilote',copilot:'Copilote',gunner:'Artilleur',engineer:'Mécanicien',operator:'Technicien',commander:'Commandant',astromech:'Astromech',support:'Passagers'};
 export const NPC_INITIATIVE_SKILLS=['Cool','Vigilance'];
@@ -116,7 +117,7 @@ export function npcStationActor(value,vehicleHint=null){
     skills[key]={rank,characteristic,label:game.i18n.localize('SWFFG.SkillsName'+skillLabels[key]),groupskill:config.type==='minion',boost:0,setback:0};
   }
   const system={skills,characteristics,stats:{strain:{value:post.strain??0,max:0},wounds:{value:0,max:0},soak:{value:0},defence:{melee:0,ranged:0}}};
-  const name=npcStationName(post),empty=collections(),actor={id,_id:id,uuid:vehicle.uuid+'.NpcStation.'+id,name,type:config.type,documentName:'Actor',system,flags:{starwarsffg:{...post.flags,autoCrew:{kind:post.kind}}},items:empty,effects:empty,talentList:[],overrides:{},img:'icons/svg/d20.svg',hasPlayerOwner:false,isOwner:game.user.isGM,visible:vehicle.visible,_npcStation:{vehicle,id},_integratedCrew:{vehicle,id,kind:post.kind,station:post.station},
+  const name=npcStationName(post),empty=collections(),actor={id,_id:id,uuid:vehicle.uuid+'.NpcStation.'+id,name,type:config.type,documentName:'Actor',system,flags:{[SYSTEM_ID]:{...post.flags,autoCrew:{kind:post.kind}}},items:empty,effects:empty,talentList:[],overrides:{},img:'icons/svg/d20.svg',hasPlayerOwner:false,isOwner:game.user.isGM,visible:vehicle.visible,_npcStation:{vehicle,id},_integratedCrew:{vehicle,id,kind:post.kind,station:post.station},
     testUserPermission:user=>!!user?.isGM,getEmbeddedCollection:()=>empty,
     getFlag:(s,key)=>key.split('.').reduce((data,k)=>data?.[k],actor.flags[s]),
     toObject:()=>({_id:id,name,type:config.type,system,flags:actor.flags,items:[],effects:[]}),
@@ -125,7 +126,7 @@ export function npcStationActor(value,vehicleHint=null){
       if(!game.user.isGM)throw localizedSystemError("SWFFG.UI.Operations.NpcStationGMOnly");
       const updates={};for(const [key,next]of Object.entries(changes)){
         if(key==='system.stats.strain.value')updates['flags.'+scope+'.npcVehicle.stations.'+id+'.strain']=next;
-        else if(key.startsWith('flags.starwarsffg.'))updates['flags.'+scope+'.npcVehicle.stations.'+id+'.flags.'+key.slice(18)]=next;
+        else if(key.startsWith(`flags.${SYSTEM_ID}.`))updates['flags.'+scope+'.npcVehicle.stations.'+id+'.flags.'+key.slice(18)]=next;
         else throw localizedSystemError("SWFFG.UI.Operations.NpcStationSkillsOnly");
       }
       await vehicle.update(updates);return npcStationActor({actor_id:id},vehicle);
@@ -149,7 +150,7 @@ export function synchronizeNpcVehicle(vehicle){
     const crew=patch['flags.'+scope+'.crew'].map(member=>({...member,actor_id:ids.get(member.actor_id)??member.actor_id})),passengers={};
     for(const member of Object.values(patch['flags.'+scope+'.vehicleDeck.passengers'])){const id=ids.get(member.actorId)??member.actorId;passengers['a'+id]={...member,key:'a'+id,actorId:id};}
     for(const [old,member]of Object.entries(vehicle.flags[scope].vehicleDeck?.passengers??{}))if(!passengers[old]){if(!current.stations[member.actorId]&&!member.npcStation)passengers[old]=member;else passengers['-='+old]=null;}
-    const weaponUpdates=patch.items.filter(item=>item.type==='shipweapon'&&JSON.stringify(item.flags?.starwarsffg?.weaponCrew)!==JSON.stringify(vehicle.items.get(item._id)?.flags?.starwarsffg?.weaponCrew)).map(item=>({_id:item._id,'flags.starwarsffg.weaponCrew':item.flags.starwarsffg.weaponCrew}));
+    const weaponUpdates=patch.items.filter(item=>item.type==='shipweapon'&&JSON.stringify(item.flags?.[SYSTEM_ID]?.weaponCrew)!==JSON.stringify(vehicle.items.get(item._id)?.flags?.[SYSTEM_ID]?.weaponCrew)).map(item=>({_id:item._id,[`flags.${SYSTEM_ID}.weaponCrew`]:item.flags[SYSTEM_ID].weaponCrew}));
     if(weaponUpdates.length)await vehicle.updateEmbeddedDocuments('Item',weaponUpdates);
     const removed=Object.keys(current.stations).filter(id=>!stations[id]);for(const id of removed)stations['-='+id]=null;
     if(!removed.length&&JSON.stringify(current.stations)===JSON.stringify(stations)&&JSON.stringify(vehicle.flags[scope].crew)===JSON.stringify(crew)&&JSON.stringify(vehicle.flags[scope].vehicleDeck?.passengers??{})===JSON.stringify(passengers))return;

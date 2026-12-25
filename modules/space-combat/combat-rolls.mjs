@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {rollContext} from "../helpers/roll-context.mjs";
 import {localizeSystem, localizedSystemError} from "../helpers/system-localization.mjs";
 import {BARRAGES,barrageConfiguration} from './barrage-rules.mjs';
@@ -51,7 +52,7 @@ function escape(value) {
 export async function postCombatMessages(messages,ship,user) {
   for(const entry of messages.filter(Boolean)) {
     const actor=(entry.actorUuid&&(resolveCrewDocument(entry.actorUuid)??globalThis.fromUuidSync?.(entry.actorUuid)))??resolveCrewActor(entry.actorId);
-    const flags={starwarsffg:{...(entry.barrage?{spaceBarrage:entry.barrage}:{}),spaceCombat:true,shipId:ship.id,actingUserId:user.id,combatMode:"vehicle",combatSkill:entry.key}};
+    const flags={[SYSTEM_ID]:{...(entry.barrage?{spaceBarrage:entry.barrage}:{}),spaceCombat:true,shipId:ship.id,actingUserId:user.id,combatMode:"vehicle",combatSkill:entry.key}};
     if(entry.roll)await entry.roll.toMessage({speaker:ChatMessage.getSpeaker({actor:integratedCrewVehicle(actor)??actor,alias:actor?.name}),flavor:entry.label,flags});
     else await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor:integratedCrewVehicle(actor)??actor,alias:actor?.name}),content:"<p>"+escape(actor?.name??ship.name)+" - "+escape(entry.text)+"</p>",flags});
   }
@@ -77,7 +78,7 @@ class CombatRollBuilder extends RollBuilderFFG {
       targetId:target?.id,targetVersion:target?.version,weaponId:this.roll.item?.id,rollId:context.rollId,barrage:context.barrage?{id:context.barrage.id,weaponId:this.roll.item?.id,barrageArc:context.barrage.arc,barrageArcs:context.barrage.arcs,barrageCount:context.barrage.count}:undefined});
     try {
       await super._reserveRollResources(transaction);
-      if(context.barrage)this.roll.item=this.roll.item.clone({"flags.starwarsffg.spaceCombatRoll":{shipId:current.id,crewId:context.member.actor_id,rollId:context.rollId,barrage:context.barrage}},{keepId:true});
+      if(context.barrage)this.roll.item=this.roll.item.clone({[`flags.${SYSTEM_ID}.spaceCombatRoll`]:{shipId:current.id,crewId:context.member.actor_id,rollId:context.rollId,barrage:context.barrage}},{keepId:true});
     }
     catch(error) {await this._restoreRollResources(transaction);throw error;}
   }
@@ -111,7 +112,7 @@ export async function openCombatRoll(shipSnapshot,member,{weapon:selectedWeapon,
   const barrageData=barrage?barrageConfiguration(ship,vehicle,BARRAGES.find(action=>action.id===barrage.id),{...barrage,weaponId:selectedWeapon?.id}):null;
   if(barrageData&&!isGunnerRole(current))throw localizedSystemError("SWFFG.UI.SpaceCombat.GunnersOnly");
   if(barrageData?.id==="concentratedBarrage"&&target?.silhouette<5)throw localizedSystemError("SWFFG.UI.SpaceCombat.ConcentratedTarget");
-  let key=pilotSkill(vehicle,game.settings.get("starwarsffg","skilltheme"));
+  let key=pilotSkill(vehicle,game.settings.get(SYSTEM_ID,"skilltheme"));
   let pool,attackProfile,weapon;
   let sector=selectedSector;
   const crew={name:vehicle.name,img:vehicle.img,crew_card:true,role:current.role};
@@ -144,7 +145,7 @@ export async function openCombatRoll(shipSnapshot,member,{weapon:selectedWeapon,
   const data = rollContext(actor);
   const rollId=foundry.utils.randomID();
   const marker={shipId:ship.id,crewId:actor.id,rollId,...(barrageData?{barrage:barrageData}:{})};
-  const item=weapon?weapon.clone({"flags.starwarsffg.spaceCombatRoll":marker,"flags.starwarsffg.uuid":weapon.uuid},{keepId:true}):{crew,flags:{starwarsffg:{spaceCombatRoll:marker}}};
+  const item=weapon?weapon.clone({[`flags.${SYSTEM_ID}.spaceCombatRoll`]:marker,[`flags.${SYSTEM_ID}.uuid`]:weapon.uuid},{keepId:true}):{crew,flags:{[SYSTEM_ID]:{spaceCombatRoll:marker}}};
   const builder=new CombatRollBuilder(data,pool,barrageData?barrageData.label:attack?localizeSystem("SWFFG.UI.SpaceCombat.ShotTitle", {name:weapon.name}):localizeSystem("SWFFG.UI.SpaceCombat.PilotingCheck"),key,item,
     attack?localizeSystem("SWFFG.UI.SpaceCombat.TargetFlavor", {name:game.actors.get(target.actorId)?.name ?? target.name}):localizeSystem("SWFFG.UI.SpaceCombat.Title"));
   builder.roll.crew=crew;builder.roll.combatMode="vehicle";

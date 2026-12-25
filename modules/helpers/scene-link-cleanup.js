@@ -1,11 +1,12 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 const LINK_FLAG = "directorySceneLinks";
-const LINK_PATH = "flags.starwarsffg." + LINK_FLAG;
+const LINK_PATH = `flags.${SYSTEM_ID}.` + LINK_FLAG;
 
 // Remove individual keys, so a cleanup cannot overwrite a link to another scene.
 export function danglingSceneLinkUpdates(actors, scenes) {
   const updates = [];
   for (const actor of actors) {
-    const links = actor?.getFlag("starwarsffg", LINK_FLAG);
+    const links = actor?.getFlag(SYSTEM_ID, LINK_FLAG);
     if (!links || typeof links !== "object" || Array.isArray(links)) continue;
     const absent = Object.keys(links).filter(id => /^[a-z0-9_-]+$/i.test(id) && !scenes.has(id));
     if (!absent.length) continue;

@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import PopoutEditor from "../popout-editor.js";
 import ItemHelpers from "./item-helpers.js";
 
@@ -9,11 +10,11 @@ export default class EmbeddedItemHelpers {
    * @returns {Promise<*>}
    */
   static async _getRealItem(temporaryItem) {
-    let flags = temporaryItem.flags.starwarsffg;
+    let flags = temporaryItem.flags[SYSTEM_ID];
     const flagHierarchy = [flags];
     let uuid = flags.ffgUuid;
     while (flags.ffgParent) {
-      const parentFlags = flags.ffgParent.starwarsffg;
+      const parentFlags = flags.ffgParent[SYSTEM_ID];
       if (!parentFlags) {
         const message = game.i18n.localize("SWFFG.UI.Equipment.MissingParent");
         ui.notifications.warn(message);
@@ -103,12 +104,12 @@ export default class EmbeddedItemHelpers {
       // this fucks up on activating stuff because activate is called on the attachment but it's trying to set data on the mod, not the attachment
       formData = {
         system: {
-          [temporaryItem.flags.starwarsffg.ffgTempItemType]: realItem.system[temporaryItem.flags.starwarsffg.ffgTempItemType]
+          [temporaryItem.flags[SYSTEM_ID].ffgTempItemType]: realItem.system[temporaryItem.flags[SYSTEM_ID].ffgTempItemType]
         },
       };
     } else if (reconstruct.length === 2) {
       // update the attachment list with our updated dataPointer data, so we can add it to the formData
-      realItem.system[reconstruct[0].type][reconstruct[0].index].system[temporaryItem.flags.starwarsffg.ffgTempItemType][temporaryItem.flags.starwarsffg.ffgTempItemIndex] = dataPointer;
+      realItem.system[reconstruct[0].type][reconstruct[0].index].system[temporaryItem.flags[SYSTEM_ID].ffgTempItemType][temporaryItem.flags[SYSTEM_ID].ffgTempItemIndex] = dataPointer;
 
       formData = {
         system: {
@@ -223,7 +224,7 @@ export default class EmbeddedItemHelpers {
           item = a.system[modifierType][modifierIndex];
           rename_item = {
             flags: {
-              starwarsffg: {
+              [SYSTEM_ID]: {
                 ffgTempItemType: "itemattachment",
                 ffgTempItemIndex: index,
                 ffgTempId: itemId,
@@ -237,7 +238,7 @@ export default class EmbeddedItemHelpers {
     const temp = {
       ...item,
       flags: {
-        starwarsffg: {
+        [SYSTEM_ID]: {
           ffgTempId: itemId,
           ffgTempItemType: modifierType,
           ffgTempItemIndex: modifierIndex,
@@ -261,7 +262,7 @@ export default class EmbeddedItemHelpers {
       name: "",
       type,
       flags: {
-        starwarsffg: {
+        [SYSTEM_ID]: {
           ffgTempItemType: type,
           ffgTempItemIndex: -1,
           ...flags,

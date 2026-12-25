@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 
 /** A linked world actor may survive deletion of its token; a synthetic actor must not fall back to its base. */
 export function captureCriticalTarget(token) {
@@ -23,7 +24,7 @@ export async function locateCriticalTarget(identity,lookup,{requireOwner=true}={
 export function criticalItemForUndo(actor,resolution) {
   const item=actor.items.get(resolution.itemId);
   if(!item)return null;
-  const expected=resolution.data?.flags?.starwarsffg?.criticalOrigin,origin=item.getFlag?.('starwarsffg','criticalOrigin');
+  const expected=resolution.data?.flags?.[SYSTEM_ID]?.criticalOrigin,origin=item.getFlag?.(SYSTEM_ID,'criticalOrigin');
   if(!expected||origin?.message!==expected.message||origin?.group!==expected.group)throw Error(game.i18n.localize("SWFFG.UI.Medical.CriticalTarget.ThisInjuryNoLongerMatchesTheOriginalCritical"));
   if(item.name!==resolution.snapshot?.name||JSON.stringify(item.toObject().system)!==JSON.stringify(resolution.snapshot?.system))throw Error(game.i18n.localize("SWFFG.UI.Medical.CriticalTarget.TheCriticalInjuryWasChangedCheckTheSheet"));
   return item;

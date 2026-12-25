@@ -1,5 +1,5 @@
+import { SYSTEM_ID as SCOPE } from "../system-id.mjs";
 import {fitPortraitGrid,PORTRAIT_POSITIONS,PORTRAIT_SIZES} from './shared-portrait-layout.mjs';
-const SCOPE='starwarsffg';
 export const PORTRAITS_ENABLED='enableSharedPortraits';
 export const PORTRAITS_STATE='sharedPortraits';
 const TYPES=new Set(['character','minion','rival','nemesis']);

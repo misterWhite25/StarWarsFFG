@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {superiorKitBonus} from './superior-kit.mjs';
 import {localizedSystemError} from "./system-localization.mjs";
 import {rollContext} from './roll-context.mjs';
@@ -26,7 +27,7 @@ export default class DiceHelpers {
     }
 
     let skills;
-    const theme = await game.settings.get("starwarsffg", "skilltheme");
+    const theme = await game.settings.get(SYSTEM_ID, "skilltheme");
     try {
       skills = JSON.parse(JSON.stringify(CONFIG.FFG.alternateskilllists.find((list) => list.id === theme).skills));
     } catch (err) {
@@ -88,7 +89,7 @@ export default class DiceHelpers {
     }
 
     if (item && item.type === "weapon") {
-      const ammoEnabled = item.getFlag("starwarsffg", "config.enableAmmo");
+      const ammoEnabled = item.getFlag(SYSTEM_ID, "config.enableAmmo");
       if (ammoEnabled && item.system.ammo.value <= 0) {
         return ui.notifications.warn(game.i18n.localize("SWFFG.UI.Dice.NotEnoughAmmo"));
       }
@@ -135,7 +136,7 @@ export default class DiceHelpers {
 
   static getDefenseDice(skill, itemData){
     let defenseDice = 0;
-    if (game.settings.get("starwarsffg", "useDefense")) {
+    if (game.settings.get(SYSTEM_ID, "useDefense")) {
       let isRanged = ["Ranged: Light", "Ranged: Heavy", "Gunnery"].includes(skill.value);
       let isMelee = ["Melee", "Brawl", "Lightsaber"].includes(skill.value);
       if (itemData?.type === "weapon" || itemData?.metaData?.tags?.includes("weapon")) {
@@ -224,13 +225,13 @@ export default class DiceHelpers {
     const item = actor?.items?.get(itemId);
     if (!item) return null;
     // Existing hotbar macros must obey the same carried-inventory boundary as the selector.
-    if (item.flags?.starwarsffg?.inventoryLocation === 'possession') {
+    if (item.flags?.[SYSTEM_ID]?.inventoryLocation === 'possession') {
       ui.notifications.warn(game.i18n.format("SWFFG.UI.Dice.PossessionNotCarried",{name:item.name}));
       return null;
     }
     const actorSheet = rollContext(actor,{tokenUuid:context.tokenUuid});
     const itemData = item.system;
-    if(item.flags?.starwarsffg?.uuid!==item.uuid)await item.setFlag("starwarsffg", "uuid", item.uuid);
+    if(item.flags?.[SYSTEM_ID]?.uuid!==item.uuid)await item.setFlag(SYSTEM_ID, "uuid", item.uuid);
 
 
 

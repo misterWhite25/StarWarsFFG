@@ -1,7 +1,8 @@
+import { SYSTEM_ID, SYSTEM_PATH } from "../system-id.mjs";
 import {isMalfunctionTable,promptVehicleMalfunction} from './vehicle-malfunctions.js';
 /** Critical tables carry this flag when shipped or imported from a compendium. */
 export function isCriticalTable(table) {
-  if (table.getFlag?.("starwarsffg", "criticalTable") === true) return true;
+  if (table.getFlag?.(SYSTEM_ID, "criticalTable") === true) return true;
   // Compatibility with the first reference pack, published before the flag existed.
   const source = table.uuid ?? "";
   const original = table._stats?.compendiumSource ?? "";
@@ -12,9 +13,9 @@ export function isCriticalTable(table) {
 export async function drawCriticalTable(table) {
   if(isMalfunctionTable(table)) return promptVehicleMalfunction(table);
   const t = key => game.i18n.localize(`SWFFG.CriticalTable.${key}`);
-  const vehicle = table.getFlag?.("starwarsffg", "criticalKind") === "vehicle";
+  const vehicle = table.getFlag?.(SYSTEM_ID, "criticalKind") === "vehicle";
   // Optional world-table labels: keep the shared critical-roll mechanics.
-  const prompt = table.getFlag?.("starwarsffg", "criticalPrompt") ?? {};
+  const prompt = table.getFlag?.(SYSTEM_ID, "criticalPrompt") ?? {};
   const escapeHTML = value => String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
   const title = typeof prompt.title === "string" ? prompt.title : t(vehicle ? "VehicleTitle" : "Title");
   const hint = typeof prompt.hint === "string" ? escapeHTML(prompt.hint) : t(vehicle ? "VehicleHint" : "Hint");
@@ -99,7 +100,7 @@ export function decorateCriticalTable(table, element) {
     if (range && result.range[1] === 999999) range.textContent = `${result.range[0]}+`;
     const details = row.querySelector('td.details');
     if (!details || row.querySelector('.ffg-critical-severity')) continue;
-    const level = result.getFlag?.('starwarsffg', 'severity') ?? result.flags?.['swffg-reference-tables-fr']?.severity;
+    const level = result.getFlag?.(SYSTEM_ID, 'severity') ?? result.flags?.['swffg-reference-tables-fr']?.severity;
     const label = labels[level] ?? '-';
     const cell = makeCell('td', label);
     if (Number.isInteger(level) && level > 0 && level <= 4) {
@@ -107,7 +108,7 @@ export function decorateCriticalTable(table, element) {
       dice.style.cssText = 'display:block;white-space:nowrap';
       for (let i = 0; i < level; i++) {
         const die = element.ownerDocument.createElement('img');
-        die.src = 'systems/starwarsffg/images/dice/starwars/purple.png';
+        die.src = `${SYSTEM_PATH}/images/dice/starwars/purple.png`;
         die.alt = die.title = game.i18n.localize('SWFFG.DiceDifficulty');
         die.style.cssText = 'display:inline-block;width:20px;height:20px;max-width:none;border:0;margin:0 1px;vertical-align:middle;box-shadow:none';
         dice.append(die);

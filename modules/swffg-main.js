@@ -1,3 +1,4 @@
+import { SYSTEM_ID, SYSTEM_PATH, SYSTEM_SOCKET } from "./system-id.mjs";
 import {updateWizardPreview} from "./helpers/wizard-preview.mjs";
 import "./helpers/trombinoscope.mjs";
 import "./helpers/skill-hotbar.mjs";
@@ -111,10 +112,10 @@ import { registerTokenResourceLabels } from "./helpers/token-resource-labels.js"
 
 async function parseSkillList() {
   try {
-    return JSON.parse(await game.settings.get("starwarsffg", "arraySkillList"));
+    return JSON.parse(await game.settings.get(SYSTEM_ID, "arraySkillList"));
   } catch {
     CONFIG.logger.log("Could not parse custom skill list, returning raw setting");
-    return await game.settings.get("starwarsffg", "arraySkillList");
+    return await game.settings.get(SYSTEM_ID, "arraySkillList");
   }
 }
 
@@ -202,7 +203,7 @@ Hooks.once("init", async function () {
 
 
   // register turn marker reconfigurator
-  game.settings.register("starwarsffg", "configuredTurnMarker", {
+  game.settings.register(SYSTEM_ID, "configuredTurnMarker", {
     name: "configuredTurnMarker",
     hint: "configuredTurnMarker",
     scope: "world",
@@ -219,18 +220,18 @@ Hooks.once("init", async function () {
   };
 
   // Load character templates so that dynamic skills lists work correctly
-  await foundry.applications.handlebars.loadTemplates(["systems/starwarsffg/templates/actors/ffg-character-sheet.html", "systems/starwarsffg/templates/actors/ffg-minion-sheet.html"]);
+  await foundry.applications.handlebars.loadTemplates([`${SYSTEM_PATH}/templates/actors/ffg-character-sheet.html`, `${SYSTEM_PATH}/templates/actors/ffg-minion-sheet.html`]);
 
   SettingsHelpers.initLevelSettings();
 
   // Shared v14 sheet layout stays enabled when an alternate theme replaces the main CSS.
 
-  const uitheme = game.settings.get("starwarsffg", "ui-uitheme");
+  const uitheme = game.settings.get(SYSTEM_ID, "ui-uitheme");
 
   switch (uitheme) {
     case "mandar": {
       $('link[href*="styles/starwarsffg.css"]').prop("disabled", true);
-      $("head").append('<link href="systems/starwarsffg/styles/mandar.css" rel="stylesheet" type="text/css" media="all">');
+      $("head").append(`<link href="${SYSTEM_PATH}/styles/mandar.css" rel="stylesheet" type="text/css" media="all">`);
       break;
     }
     default: {
@@ -238,9 +239,9 @@ Hooks.once("init", async function () {
     }
   }
 
-  $("head").append('<link href="systems/starwarsffg/styles/v14-sheets.css" rel="stylesheet" type="text/css" media="all">');
-  $("head").append('<link href="systems/starwarsffg/styles/space-chat.css" rel="stylesheet" type="text/css" media="all">');
-  $("head").append('<link href="systems/starwarsffg/styles/character-creator.css" rel="stylesheet" type="text/css" media="all">');
+  $("head").append(`<link href="${SYSTEM_PATH}/styles/v14-sheets.css" rel="stylesheet" type="text/css" media="all">`);
+  $("head").append(`<link href="${SYSTEM_PATH}/styles/space-chat.css" rel="stylesheet" type="text/css" media="all">`);
+  $("head").append(`<link href="${SYSTEM_PATH}/styles/character-creator.css" rel="stylesheet" type="text/css" media="all">`);
   for (const style of ["theme-dark", "equipment-dark", "market-dark"]) {
     const link = document.createElement("link");
     link.rel = "stylesheet";
@@ -251,7 +252,7 @@ Hooks.once("init", async function () {
   /**
    * Register default XP spend notification
    */
-  game.settings.register("starwarsffg", "notifyOnXpSpend", {
+  game.settings.register(SYSTEM_ID, "notifyOnXpSpend", {
     name: game.i18n.localize("SWFFG.Settings.Purchase.Notify.Name"),
     hint: game.i18n.localize("SWFFG.Settings.Purchase.Notify.Hint"),
     scope: "world",
@@ -259,7 +260,7 @@ Hooks.once("init", async function () {
     default: true,
     type: Boolean,
   });
-  game.settings.register("starwarsffg", "defaultObligation", {
+  game.settings.register(SYSTEM_ID, "defaultObligation", {
     name: game.i18n.localize("SWFFG.Settings.Obligation.Default.Name"),
     hint: game.i18n.localize("SWFFG.Settings.Obligation.Default.Hint"),
     scope: "world",
@@ -267,7 +268,7 @@ Hooks.once("init", async function () {
     default: 20,
     type: Number,
   });
-  game.settings.register("starwarsffg", "defaultDuty", {
+  game.settings.register(SYSTEM_ID, "defaultDuty", {
     name: game.i18n.localize("SWFFG.Settings.Duty.Default.Name"),
     hint: game.i18n.localize("SWFFG.Settings.Duty.Default.Hint"),
     scope: "world",
@@ -275,7 +276,7 @@ Hooks.once("init", async function () {
     default: 20,
     type: Number,
   });
-  game.settings.register("starwarsffg", "defaultMorality", {
+  game.settings.register(SYSTEM_ID, "defaultMorality", {
     name: game.i18n.localize("SWFFG.Settings.Morality.Default.Name"),
     hint: game.i18n.localize("SWFFG.Settings.Morality.Default.Hint"),
     scope: "world",
@@ -283,7 +284,7 @@ Hooks.once("init", async function () {
     default: 50,
     type: Number,
   });
-  game.settings.register("starwarsffg", "maxRarity", {
+  game.settings.register(SYSTEM_ID, "maxRarity", {
     name: game.i18n.localize("SWFFG.Settings.CharCreator.Items.maxRarity.Name"),
     hint: game.i18n.localize("SWFFG.Settings.CharCreator.Items.maxRarity.Hint"),
     scope: "world",
@@ -291,7 +292,7 @@ Hooks.once("init", async function () {
     default: 6,
     type: Number,
   });
-  game.settings.register("starwarsffg", "allowRestricted", {
+  game.settings.register(SYSTEM_ID, "allowRestricted", {
     name: game.i18n.localize("SWFFG.Settings.CharCreator.Items.allowRestricted.Name"),
     hint: game.i18n.localize("SWFFG.Settings.CharCreator.Items.allowRestricted.Hint"),
     scope: "world",
@@ -299,7 +300,7 @@ Hooks.once("init", async function () {
     default: false,
     type: Boolean,
   });
-  game.settings.register("starwarsffg", "defaultCredits", {
+  game.settings.register(SYSTEM_ID, "defaultCredits", {
     name: game.i18n.localize("SWFFG.Settings.Credits.Default.Name"),
     hint: game.i18n.localize("SWFFG.Settings.Credits.Default.Hint"),
     scope: "world",
@@ -311,7 +312,7 @@ Hooks.once("init", async function () {
   /**
    * Register the option to use generic slots for combat
    */
-  game.settings.register("starwarsffg", "useGenericSlots", {
+  game.settings.register(SYSTEM_ID, "useGenericSlots", {
     name: game.i18n.localize("SWFFG.Settings.UseGenericSlots.Name"),
     hint: game.i18n.localize("SWFFG.Settings.UseGenericSlots.Hint"),
     scope: "world",
@@ -323,7 +324,7 @@ Hooks.once("init", async function () {
 
   registerVehicleTokenArtwork();
 
-  if (game.settings.get("starwarsffg", "useGenericSlots")) {
+  if (game.settings.get(SYSTEM_ID, "useGenericSlots")) {
     CONFIG.ui.combat = CombatTrackerFFG;
     CONFIG.Combat.documentClass = CombatFFG;
     CONFIG.Combatant.documentClass = CombatantFFG;
@@ -335,7 +336,7 @@ Hooks.once("init", async function () {
   /**
    * Register action to take when a user removes a combatant from combat
    */
-  game.settings.register("starwarsffg", "removeCombatantAction", {
+  game.settings.register(SYSTEM_ID, "removeCombatantAction", {
     name: game.i18n.localize("SWFFG.Settings.RemoveCombatantAction.Name"),
     hint: game.i18n.localize("SWFFG.Settings.RemoveCombatantAction.Hint"),
     scope: "world",
@@ -352,7 +353,7 @@ Hooks.once("init", async function () {
   /**
    * Register the max value for characteristics and skills
    */
-  game.settings.register("starwarsffg", "maxAttribute", {
+  game.settings.register(SYSTEM_ID, "maxAttribute", {
     name: game.i18n.localize("SWFFG.Settings.maxAttribute.Name"),
     hint: game.i18n.localize("SWFFG.Settings.maxAttribute.Hint"),
     scope: "world",
@@ -360,7 +361,7 @@ Hooks.once("init", async function () {
     default: 7,
     type: Number,
   });
-  game.settings.register("starwarsffg", "maxSkill", {
+  game.settings.register(SYSTEM_ID, "maxSkill", {
     name: game.i18n.localize("SWFFG.Settings.maxSkill.Name"),
     hint: game.i18n.localize("SWFFG.Settings.maxSkill.Hint"),
     scope: "world",
@@ -372,7 +373,7 @@ Hooks.once("init", async function () {
   /**
    * Register compendiums for sources for purchasing and character creation
    */
-  game.settings.register("starwarsffg", "specializationCompendiums", {
+  game.settings.register(SYSTEM_ID, "specializationCompendiums", {
     name: game.i18n.localize("SWFFG.Settings.Purchase.Specialization.Name"),
     hint: game.i18n.localize("SWFFG.Settings.Purchase.Specialization.Hint"),
     scope: "world",
@@ -380,7 +381,7 @@ Hooks.once("init", async function () {
     default: "world.oggdudespecializations",
     type: String,
   });
-  game.settings.register("starwarsffg", "signatureAbilityCompendiums", {
+  game.settings.register(SYSTEM_ID, "signatureAbilityCompendiums", {
     name: game.i18n.localize("SWFFG.Settings.Purchase.SignatureAbility.Name"),
     hint: game.i18n.localize("SWFFG.Settings.Purchase.SignatureAbility.Hint"),
     scope: "world",
@@ -388,7 +389,7 @@ Hooks.once("init", async function () {
     default: "world.oggdudesignatureabilities",
     type: String,
   });
-  game.settings.register("starwarsffg", "forcePowerCompendiums", {
+  game.settings.register(SYSTEM_ID, "forcePowerCompendiums", {
     name: game.i18n.localize("SWFFG.Settings.Purchase.ForcePower.Name"),
     hint: game.i18n.localize("SWFFG.Settings.Purchase.ForcePower.Hint"),
     scope: "world",
@@ -396,7 +397,7 @@ Hooks.once("init", async function () {
     default: "world.oggdudeforcepowers",
     type: String,
   });
-  game.settings.register("starwarsffg", "talentCompendiums", {
+  game.settings.register(SYSTEM_ID, "talentCompendiums", {
     name: game.i18n.localize("SWFFG.Settings.Purchase.Talent.Name"),
     hint: game.i18n.localize("SWFFG.Settings.Purchase.Talent.Hint"),
     scope: "world",
@@ -405,7 +406,7 @@ Hooks.once("init", async function () {
     type: String,
   });
   // backgrounds
-  game.settings.register("starwarsffg", "backgroundCompendiums", {
+  game.settings.register(SYSTEM_ID, "backgroundCompendiums", {
     name: game.i18n.localize("SWFFG.Settings.Purchase.Background.Name"),
     hint: game.i18n.localize("SWFFG.Settings.Purchase.Background.Hint"),
     scope: "world",
@@ -414,7 +415,7 @@ Hooks.once("init", async function () {
     type: String,
   });
   // obligations
-  game.settings.register("starwarsffg", "obligationCompendiums", {
+  game.settings.register(SYSTEM_ID, "obligationCompendiums", {
     name: game.i18n.localize("SWFFG.Settings.Purchase.Obligation.Name"),
     hint: game.i18n.localize("SWFFG.Settings.Purchase.Obligation.Hint"),
     scope: "world",
@@ -423,7 +424,7 @@ Hooks.once("init", async function () {
     type: String,
   });
   // species
-  game.settings.register("starwarsffg", "speciesCompendiums", {
+  game.settings.register(SYSTEM_ID, "speciesCompendiums", {
     name: game.i18n.localize("SWFFG.Settings.Purchase.Species.Name"),
     hint: game.i18n.localize("SWFFG.Settings.Purchase.Species.Hint"),
     scope: "world",
@@ -432,7 +433,7 @@ Hooks.once("init", async function () {
     type: String,
   });
   // careers
-  game.settings.register("starwarsffg", "careerCompendiums", {
+  game.settings.register(SYSTEM_ID, "careerCompendiums", {
     name: game.i18n.localize("SWFFG.Settings.Purchase.Career.Name"),
     hint: game.i18n.localize("SWFFG.Settings.Purchase.Career.Hint"),
     scope: "world",
@@ -441,7 +442,7 @@ Hooks.once("init", async function () {
     type: String,
   });
   // motivations
-  game.settings.register("starwarsffg", "motivationCompendiums", {
+  game.settings.register(SYSTEM_ID, "motivationCompendiums", {
     name: game.i18n.localize("SWFFG.Settings.Purchase.Motivation.Name"),
     hint: game.i18n.localize("SWFFG.Settings.Purchase.Motivation.Hint"),
     scope: "world",
@@ -450,7 +451,7 @@ Hooks.once("init", async function () {
     type: String,
   });
   // items
-  game.settings.register("starwarsffg", "itemCompendiums", {
+  game.settings.register(SYSTEM_ID, "itemCompendiums", {
     name: game.i18n.localize("SWFFG.Settings.Purchase.Item.Name"),
     hint: game.i18n.localize("SWFFG.Settings.Purchase.Item.Hint"),
     scope: "world",
@@ -459,7 +460,7 @@ Hooks.once("init", async function () {
     type: String,
   });
   // defense dice setting
-  game.settings.register("starwarsffg", "useDefense", {
+  game.settings.register(SYSTEM_ID, "useDefense", {
     name: game.i18n.localize("SWFFG.Settings.UseDefense.Name"),
     hint: game.i18n.localize("SWFFG.Settings.UseDefense.Hint"),
     scope: "client",
@@ -470,7 +471,7 @@ Hooks.once("init", async function () {
    /**
    * Register roll simulation mode
    */
-  game.settings.register("starwarsffg", "displaySimulation", {
+  game.settings.register(SYSTEM_ID, "displaySimulation", {
     name: game.i18n.localize("SWFFG.Settings.Simulate.Name"),
     hint: game.i18n.localize("SWFFG.Settings.Simulate.Hint"),
     scope: "world",
@@ -490,7 +491,7 @@ Hooks.once("init", async function () {
    * @type {String}
    */
   // Register initiative rule
-  game.settings.register("starwarsffg", "initiativeRule", {
+  game.settings.register(SYSTEM_ID, "initiativeRule", {
     name: game.i18n.localize("SWFFG.InitiativeMode"),
     hint: game.i18n.localize("SWFFG.InitiativeModeHint"),
     scope: "world",
@@ -503,7 +504,7 @@ Hooks.once("init", async function () {
     },
     onChange: (rule) => _setffgInitiative(rule),
   });
-  _setffgInitiative(game.settings.get("starwarsffg", "initiativeRule"));
+  _setffgInitiative(game.settings.get(SYSTEM_ID, "initiativeRule"));
 
   function _setffgInitiative(initMethod) {
     let formula;
@@ -529,7 +530,7 @@ Hooks.once("init", async function () {
   }
 
   async function gameSkillsList() {
-    game.settings.register("starwarsffg", "arraySkillList", {
+    game.settings.register(SYSTEM_ID, "arraySkillList", {
       name: "Skill List",
       scope: "world",
       default: defaultSkillList,
@@ -548,7 +549,7 @@ Hooks.once("init", async function () {
         skillChoices[list.id] = list.id;
       });
 
-      game.settings.register("starwarsffg", "skilltheme", {
+      game.settings.register(SYSTEM_ID, "skilltheme", {
         name: game.i18n.localize("SWFFG.SettingsSkillTheme"),
         hint: game.i18n.localize("SWFFG.SettingsSkillThemeHint"),
         scope: "world",
@@ -559,8 +560,8 @@ Hooks.once("init", async function () {
         choices: skillChoices,
       });
 
-      if (game.settings.get("starwarsffg", "skilltheme") !== "starwars") {
-        const altSkills = JSON.parse(JSON.stringify(CONFIG.FFG.alternateskilllists.find((list) => list.id === game.settings.get("starwarsffg", "skilltheme")).skills));
+      if (game.settings.get(SYSTEM_ID, "skilltheme") !== "starwars") {
+        const altSkills = JSON.parse(JSON.stringify(CONFIG.FFG.alternateskilllists.find((list) => list.id === game.settings.get(SYSTEM_ID, "skilltheme")).skills));
 
         let skills = {};
         Object.keys(altSkills).forEach((skillKey) => {
@@ -595,12 +596,12 @@ Hooks.once("init", async function () {
     Hooks.on("createActor", (actor) => {
       if (actor.type !== "vehicle" && !isHomesteadType(actor.type)) {
         if (CONFIG.FFG?.alternateskilllists?.length) {
-          let skilllist = game.settings.get("starwarsffg", "skilltheme");
+          let skilllist = game.settings.get(SYSTEM_ID, "skilltheme");
           try {
             let skills = JSON.parse(JSON.stringify(CONFIG.FFG.alternateskilllists.find((list) => list.id === skilllist)));
             CONFIG.logger.log(`Applying skill theme ${skilllist} to actor`);
 
-            if (!Object.hasOwn(actor?.flags?.starwarsffg ?? {}, 'ffgimportid') && JSON.stringify(Object.keys(skills.skills).sort()) !== JSON.stringify(Object.keys(actor.system.skills).sort())) {
+            if (!Object.hasOwn(actor?.flags?.[SYSTEM_ID] ?? {}, 'ffgimportid') && JSON.stringify(Object.keys(skills.skills).sort()) !== JSON.stringify(Object.keys(actor.system.skills).sort())) {
               // only apply the skills if it wasn't an imported actor and the skills loaded are not the same
               actor.update({
                 system: {
@@ -666,7 +667,7 @@ Hooks.once("init", async function () {
     CONFIG.statusEffects = [];
     CONFIG.statusEffects.push({
       id: "starwarsffg-defeated",
-      img: "systems/starwarsffg/images/status/defeated.svg",
+      img: `${SYSTEM_PATH}/images/status/defeated.svg`,
       name: "SWFFG.Status.Defeated",
       changes: [],
     });
@@ -674,7 +675,7 @@ Hooks.once("init", async function () {
     // one-time statuses
     CONFIG.statusEffects.push({
       id: "starwarsffg-boost-once",
-      img: `systems/starwarsffg/images/dice/${CONFIG.FFG.theme}/blue.png`,
+      img: `${SYSTEM_PATH}/images/dice/${CONFIG.FFG.theme}/blue.png`,
       name: "SWFFG.Status.Boost.Next",
       changes: allSkillChanges['boost'],
       system: {
@@ -683,7 +684,7 @@ Hooks.once("init", async function () {
     });
     CONFIG.statusEffects.push({
       id: "starwarsffg-setback-once",
-      img: `systems/starwarsffg/images/dice/${CONFIG.FFG.theme}/black.png`,
+      img: `${SYSTEM_PATH}/images/dice/${CONFIG.FFG.theme}/black.png`,
       name: "SWFFG.Status.Setback.Next",
       changes: allSkillChanges['setback'],
       system: {
@@ -692,7 +693,7 @@ Hooks.once("init", async function () {
     });
     CONFIG.statusEffects.push({
       id: "starwarsffg-upgrade-once",
-      img: `systems/starwarsffg/images/dice/${CONFIG.FFG.theme}/yellow.png`,
+      img: `${SYSTEM_PATH}/images/dice/${CONFIG.FFG.theme}/yellow.png`,
       name: "SWFFG.Status.Upgrade.Next",
       changes: allSkillChanges['upgrade'],
       system: {
@@ -701,7 +702,7 @@ Hooks.once("init", async function () {
     });
     CONFIG.statusEffects.push({
       id: "starwarsffg-success-once",
-      img: `systems/starwarsffg/images/dice/${CONFIG.FFG.theme}/success.png`,
+      img: `${SYSTEM_PATH}/images/dice/${CONFIG.FFG.theme}/success.png`,
       name: "SWFFG.Status.Success.Next",
       changes: allSkillChanges['success'],
       system: {
@@ -727,26 +728,26 @@ Hooks.once("init", async function () {
     });
     CONFIG.statusEffects.push({
       id: "starwarsffg-disoriented",
-      img: "systems/starwarsffg/images/status/disoriented.svg",
+      img: `${SYSTEM_PATH}/images/status/disoriented.svg`,
       name: "SWFFG.Status.Disoriented",
       changes: allSkillChanges['setback'],
     });
     CONFIG.statusEffects.push({
       id: "starwarsffg-immobilized",
-      img: "systems/starwarsffg/images/status/immobilized.svg",
+      img: `${SYSTEM_PATH}/images/status/immobilized.svg`,
       name: "SWFFG.Status.Immobilized",
       changes: [],
     });
     CONFIG.statusEffects.push({
       id: "starwarsffg-staggered",
-      img: "systems/starwarsffg/images/status/staggered.svg",
+      img: `${SYSTEM_PATH}/images/status/staggered.svg`,
       name: "SWFFG.Status.Staggered",
       changes: [],
     });
     // combat-length statuses
     CONFIG.statusEffects.push({
       id: "starwarsffg-boost-combat",
-      img: `systems/starwarsffg/images/status/blue.png`,
+      img: `${SYSTEM_PATH}/images/status/blue.png`,
       name: "SWFFG.Status.Boost.Combat",
       changes: allSkillChanges['boost'],
       system: {
@@ -755,7 +756,7 @@ Hooks.once("init", async function () {
     });
     CONFIG.statusEffects.push({
       id: "starwarsffg-setback-combat",
-      img: `systems/starwarsffg/images/status/black.png`,
+      img: `${SYSTEM_PATH}/images/status/black.png`,
       name: "SWFFG.Status.Setback.Combat",
       changes: allSkillChanges['setback'],
       system: {
@@ -764,7 +765,7 @@ Hooks.once("init", async function () {
     });
     CONFIG.statusEffects.push({
       id: "starwarsffg-upgrade-combat",
-      img: `systems/starwarsffg/images/status/yellow.png`,
+      img: `${SYSTEM_PATH}/images/status/yellow.png`,
       name: "SWFFG.Status.Upgrade.Combat",
       changes: allSkillChanges['upgrade'],
       system: {
@@ -773,7 +774,7 @@ Hooks.once("init", async function () {
     });
     CONFIG.statusEffects.push({
       id: "starwarsffg-success-combat",
-      img: `systems/starwarsffg/images/status/success.png`,
+      img: `${SYSTEM_PATH}/images/status/success.png`,
       name: "SWFFG.Status.Success.Combat",
       changes: allSkillChanges['success'],
       system: {
@@ -812,6 +813,10 @@ Hooks.once("init", async function () {
   });
 
   // Register Handlebars utilities
+  Handlebars.registerHelper("ffgSystemId", () => SYSTEM_ID);
+  Handlebars.registerHelper("ffgSystemPath", () => SYSTEM_PATH);
+  Handlebars.registerHelper("ffgTemplate", path => `${SYSTEM_PATH}/templates/${path}`);
+  Handlebars.registerHelper("ffgFlag", (doc, path) => foundry.utils.getProperty(doc?.flags?.[SYSTEM_ID] ?? {}, path));
   Handlebars.registerHelper("json", JSON.stringify);
   Handlebars.registerHelper("ffgTalentActivation", (value,label) => game.i18n.localize(talentActivationKey(value,label)));
   Handlebars.registerHelper("ffgQualityName", name => weaponQualityName(name,game.i18n.lang));
@@ -852,10 +857,10 @@ Hooks.once("init", async function () {
     }
   });
 
-  Handlebars.registerHelper("renderMultiple", function (count, obj) {
+  Handlebars.registerHelper("renderMultiple", function (count, options) {
     let items = [];
     for (let i = 0; i < count; i += 1) {
-      items.push(obj);
+      items.push(options.fn(this));
     }
 
     return new Handlebars.SafeString(items.join(""));
@@ -1128,7 +1133,7 @@ Hooks.on("renderChatMessageHTML", async (message, element) => {
   game.ffg?.rollRequests?.render(message, element);
 
   html.on("click", ".ffg-pool-to-player", () => {
-    const poolData = message.flags.starwarsffg;
+    const poolData = message.flags[SYSTEM_ID];
 
     const dicePool = new DicePoolFFG(poolData.dicePool);
 
@@ -1233,7 +1238,7 @@ Hooks.once("ready", async () => {
   // this is intended to encourage migrating code to this file to clean up the main file
   const migrationComplete = await handleUpdate();
 
-  const currentVersion = game.settings.get("starwarsffg", "systemMigrationVersion");
+  const currentVersion = game.settings.get(SYSTEM_ID, "systemMigrationVersion");
 
   const isAlpha = game.system.version.includes("alpha");
 
@@ -1266,7 +1271,7 @@ Hooks.once("ready", async () => {
         }
 
         // migrate all character to using current skill list if not default.
-        let skilllist = game.settings.get("starwarsffg", "skilltheme");
+        let skilllist = game.settings.get(SYSTEM_ID, "skilltheme");
 
         if (CONFIG.FFG?.alternateskilllists?.length) {
           try {
@@ -1305,9 +1310,9 @@ Hooks.once("ready", async () => {
         if (data.files.includes(`worlds/${game.world.id}/skills.json`)) {
           // if the skills.json file is found AND the skillsList in setting is the default skill list then read the data from the file.
           // This will make sure that the data from the JSON file overwrites the data in the setting.
-          if ((await game.settings.get("starwarsffg", "arraySkillList")) === defaultSkillList) {
+          if ((await game.settings.get(SYSTEM_ID, "arraySkillList")) === defaultSkillList) {
             const fileData = await fetch(`/worlds/${game.world.id}/skills.json`).then((response) => response.json());
-            await game.settings.set("starwarsffg", "arraySkillList", JSON.stringify(fileData));
+            await game.settings.set(SYSTEM_ID, "arraySkillList", JSON.stringify(fileData));
             skillList = fileData;
           }
         } else {
@@ -1315,8 +1320,8 @@ Hooks.once("ready", async () => {
         }
 
         CONFIG.FFG.alternateskilllists = skillList;
-        if (game.settings.get("starwarsffg", "skilltheme") !== "starwars") {
-          const altSkills = JSON.parse(JSON.stringify(CONFIG.FFG.alternateskilllists.find((list) => list.id === game.settings.get("starwarsffg", "skilltheme")).skills));
+        if (game.settings.get(SYSTEM_ID, "skilltheme") !== "starwars") {
+          const altSkills = JSON.parse(JSON.stringify(CONFIG.FFG.alternateskilllists.find((list) => list.id === game.settings.get(SYSTEM_ID, "skilltheme")).skills));
 
           let skills = {};
           Object.keys(altSkills).forEach((skillKey) => {
@@ -1428,7 +1433,7 @@ Hooks.once("ready", async () => {
       // update skill sets
       ui.notifications.info(game.i18n.localize("SWFFG.UI.Root.UpdatingSkillGroups"));
       try {
-        const skillTheme = game.settings.get("starwarsffg", "skilltheme");
+        const skillTheme = game.settings.get(SYSTEM_ID, "skilltheme");
         if (skillTheme === 'starwars') {
           const skills = CONFIG.FFG.alternateskilllists.find((list) => list.id === skillTheme).skills;
           const actors = game.actors.filter(i => i.type === 'character' || i.type === 'minion');
@@ -1452,7 +1457,7 @@ Hooks.once("ready", async () => {
   // enable functional testing
   if (game.user.isGM && window.location.href.includes("localhost") && game?.data?.system?.data?.test) {
     const command = `
-      const testing = import('/systems/starwarsffg/tests/ffg-tests.js').then((mod) => {
+      const testing = import('/${SYSTEM_PATH}/tests/ffg-tests.js').then((mod) => {
       const tester = new mod.default();
       tester.render(true);
     });
@@ -1518,7 +1523,7 @@ Hooks.once("ready", async () => {
           const created = await actor.createEmbeddedDocuments("Item", toAdd);
           created.forEach(created_item => {
             // mark the items as coming from a species
-            created_item.update({flags: {starwarsffg: {fromSpecies: true}}});
+            created_item.update({flags: {[SYSTEM_ID]: {fromSpecies: true}}});
           });
         }
       }
@@ -1582,7 +1587,7 @@ Hooks.once("ready", async () => {
 
         return ChatMessage.create({
           author: game.user.id,
-          flags: {starwarsffg: {destinyRequest: true}},
+          flags: {[SYSTEM_ID]: {destinyRequest: true}},
           content: messageText,
         });
       },
@@ -1596,9 +1601,9 @@ Hooks.once("ready", async () => {
   await migrateCrewRoleDefinitions();
   registerTokenControls();
 
-  if (game.settings.get("starwarsffg", "useGenericSlots")) {
+  if (game.settings.get(SYSTEM_ID, "useGenericSlots")) {
 
-    game.socket.on("system.starwarsffg", async (...args) => {
+    game.socket.on(SYSTEM_SOCKET, async (...args) => {
       const event_type = args[0].event;
       if (game.user.id === game.users.activeGM?.id) {
         if (event_type === "combat") {
@@ -1648,17 +1653,17 @@ Hooks.once("ready", async () => {
     });
   }
 
-  const turnMarkerConfigured = game.settings.get("starwarsffg", "configuredTurnMarker");
+  const turnMarkerConfigured = game.settings.get(SYSTEM_ID, "configuredTurnMarker");
   const combatTrackerConfig = game.settings.get("core", "combatTrackerConfig");
   if (combatTrackerConfig.turnMarker.enabled && !turnMarkerConfigured) {
-    await game.settings.set("starwarsffg", "configuredTurnMarker", true);
+    await game.settings.set(SYSTEM_ID, "configuredTurnMarker", true);
     combatTrackerConfig.turnMarker.enabled = false;
     await game.settings.set("core", "combatTrackerConfig", combatTrackerConfig);
   }
 
   // Only the active GM creates actors for player wizards.
   if (game.user.isGM) {
-    game.socket.on("system.starwarsffg", async (message, senderId) => {
+    game.socket.on(SYSTEM_SOCKET, async (message, senderId) => {
       if (game.users.activeGM?.id !== game.user.id || message?.eventType !== "pcWizard" ||
           !["createCharacterRequest", "createFinalActorRequest", "deleteCharacter"].includes(message.event)) return;
       const player = game.users.get(senderId);
@@ -1673,7 +1678,7 @@ Hooks.once("ready", async () => {
       // separate queue so a late preview refresh cannot remove the draft.
       const id = preview ? message.wizardId : message.wizardId + ':' + message.requestId;
       const actor = await updateWizardPreview(player, id, false, {final: !preview});
-      game.socket.emit("system.starwarsffg", {
+      game.socket.emit(SYSTEM_SOCKET, {
         eventType: "pcWizard",
         event: preview ? "createCharacterResponse" : "createFinalActorResponse",
         actorId: actor.id,
@@ -1686,7 +1691,7 @@ Hooks.once("ready", async () => {
 });
 
 Hooks.once("diceSoNiceReady", (dice3d) => {
-  let dicetheme = game.settings.get("starwarsffg", "dicetheme");
+  let dicetheme = game.settings.get(SYSTEM_ID, "dicetheme");
   if (!dicetheme || dicetheme == "starwars") {
     dice3d.addSystem({ id: "swffg", name: "Star Wars FFG" }, true);
 

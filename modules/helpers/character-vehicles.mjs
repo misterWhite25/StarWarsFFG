@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {fieldsAffect,ownedVehicleFields,identityFields} from './actor-change-fields.mjs';
 import {setCombatSheetMode,fitCombatSheet} from './combat-sheet.mjs';
 
@@ -13,7 +14,7 @@ export function ownedVehicles(actor){
  const uuids=characterUuids(actor);
  return game.actors.filter(vehicle=>{
   if(vehicle.type!=='vehicle'||vehicle.isToken||!vehicle.testUserPermission(game.user,'OBSERVER'))return false;
-  const owners=vehicle.getFlag('starwarsffg','vehicleOwners');
+  const owners=vehicle.getFlag(SYSTEM_ID,'vehicleOwners');
   return Array.isArray(owners)&&owners.some(owner=>uuids.has(owner?.uuid));
  }).sort((a,b)=>a.name.localeCompare(b.name,'fr',{numeric:true,sensitivity:'base'}));
 }

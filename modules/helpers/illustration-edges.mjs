@@ -1,4 +1,4 @@
-const system = 'starwarsffg';
+import { SYSTEM_ID as system } from "../system-id.mjs";
 
 function feather(ctx, width, height, amount) {
   const size = Math.min(width,height) * amount;

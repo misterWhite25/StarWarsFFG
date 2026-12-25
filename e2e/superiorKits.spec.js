@@ -7,8 +7,8 @@ test('installed Superior kits affect rolls and worn armour exactly once', async 
   const pack = 'swffg-compendium-bilingual-steelers-equipment.en-items';
   test.skip(!await page.evaluate(id => game.packs.has(id), pack), 'Requires the bilingual equipment pack');
   const results = await page.evaluate(async id => {
-    const {installEquipmentKit, installationPlan} = await import('/systems/starwarsffg/modules/helpers/kit-workshop.js');
-    const {default: Dice} = await import('/systems/starwarsffg/modules/helpers/dice-helpers.js');
+    const {installEquipmentKit, installationPlan} = await import(`/systems/${game.system.id}/modules/helpers/kit-workshop.js`);
+    const {default: Dice} = await import(`/systems/${game.system.id}/modules/helpers/dice-helpers.js`);
     const actor = await Actor.create({type: 'character', name: 'Workshop QA'}, {renderSheet: false});
     try {
       await actor.sheet.render(true);

@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 /** A pure calculation can return locale keys; its UI callers supply the current translator. */
 export function calculationText(id, values, i18n) {
   const key = id.startsWith('SWFFG.') ? id : 'SWFFG.UI.Calculation.Data.' + id;
@@ -32,9 +33,9 @@ export function statChange(change) {
 export const statChangeOrder = (a, b) => a.phase - b.phase || a.priority - b.priority;
 
 /** Pure, repeatable calculation: never alters documents or their effects. */
-export function calculateStats(actor, config = actor.flags?.starwarsffg?.automaticStats ?? {}, i18n) {
+export function calculateStats(actor, config = actor.flags?.[SYSTEM_ID]?.automaticStats ?? {}, i18n) {
   const text=(id,values)=>calculationText(id,values,i18n);
-  const items = Array.from(actor.items ?? []).filter(item=>!(item?.flags?.starwarsffg?.inventoryLocation==='possession'));
+  const items = Array.from(actor.items ?? []).filter(item=>!(item?.flags?.[SYSTEM_ID]?.inventoryLocation==='possession'));
   const species = items.filter(i => i.type === 'species');
   const errors = [], warnings = [];
   if (species.length !== 1) errors.push(text("SpeciesRequired"));
@@ -72,7 +73,7 @@ export function calculateStats(actor, config = actor.flags?.starwarsffg?.automat
   for (const effect of actor.allApplicableEffects()) {
     if (!effect.active) continue;
     const parent = effect.parent?.documentName === 'Item' ? effect.parent : null;
-    if ((parent?.flags?.starwarsffg?.inventoryLocation==='possession')) continue;
+    if ((parent?.flags?.[SYSTEM_ID]?.inventoryLocation==='possession')) continue;
     if (parent?.system?.equippable && !parent.system.equippable.equipped) continue;
     const sourceChanges = effect._source?.system?.changes ?? effect.system?.changes ?? [];
     const boughtBrawn = AutomaticStats.purchasedCharacteristic(effect) === 'Brawn';
@@ -85,7 +86,7 @@ export function calculateStats(actor, config = actor.flags?.starwarsffg?.automat
       if (parent?.type === 'armour' && parent.system?.attributes?.[effect.name]?.modtype === 'Armor Stat') continue;
       if (effect.name === '(inherent)' && ['species', 'armour'].includes(parent?.type)) continue;
       // The creation scores already include increases bought as individual talent items.
-      const increase = parent?.flags?.starwarsffg?.characteristicIncrease;
+      const increase = parent?.flags?.[SYSTEM_ID]?.characteristicIncrease;
       if (increase?.phase === 'creation' && effect.name === 'attrCharacteristicIncrease' &&
           ((increase.characteristic === 'Brawn' && row.id === 'wounds') ||
            (increase.characteristic === 'Willpower' && row.id === 'strain'))) continue;
@@ -133,7 +134,7 @@ export default class AutomaticStats {
   }
 
   static apply(actor) {
-    if (actor.type !== 'character' || !actor.flags?.starwarsffg?.automaticStats?.enabled) return;
+    if (actor.type !== 'character' || !actor.flags?.[SYSTEM_ID]?.automaticStats?.enabled) return;
     const result = calculateStats(actor, undefined, globalThis.game?.i18n);
     if (result.errors.length) return;
     actor.overrides ??= {};

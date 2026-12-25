@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {CREATION_CHARACTERISTIC_MAX} from './advancement.js';
 
 export const characteristics = {Brawn:'SWFFG.CharacteristicBrawn',Agility:'SWFFG.CharacteristicAgility',Intellect:'SWFFG.CharacteristicIntellect',Cunning:'SWFFG.CharacteristicCunning',Willpower:'SWFFG.CharacteristicWillpower',Presence:'SWFFG.CharacteristicPresence'};
@@ -5,10 +6,10 @@ export default class CharacteristicIncrease {
   static matches(item) {
     if (item.type !== 'talent') return false;
     const name=(item.name??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
-    return Boolean(item.flags?.starwarsffg?.characteristicIncrease) || ['entrainement','dedication','augmenter un attribut','increase a characteristic'].includes(name);
+    return Boolean(item.flags?.[SYSTEM_ID]?.characteristicIncrease) || ['entrainement','dedication','augmenter un attribut','increase a characteristic'].includes(name);
   }
   static label(item) {
-    const selected=item.flags?.starwarsffg?.characteristicIncrease?.characteristic;
+    const selected=item.flags?.[SYSTEM_ID]?.characteristicIncrease?.characteristic;
     if (selected) return characteristics[selected]?game.i18n.localize(characteristics[selected]):selected;
     const attrs=Object.values(item.system?.attributes??{}).filter(a=>a.modtype==='Characteristic' && characteristics[a.mod]);
     return attrs.length ? attrs.map(a=>game.i18n.localize(characteristics[a.mod])).join(', ') : game.i18n.localize("SWFFG.UI.Characteristic.CharacteristicNotSpecified");
@@ -20,8 +21,8 @@ export default class CharacteristicIncrease {
     if (!Number.isFinite(current)||current>=max) throw new Error(game.i18n.localize("SWFFG.UI.Characteristic.CharacteristicCap"));
     const result=structuredClone(data);
     delete result._id;
-    result.flags??={};result.flags.starwarsffg??={};
-    result.flags.starwarsffg.characteristicIncrease={...result.flags.starwarsffg.characteristicIncrease,characteristic,phase};
+    result.flags??={};result.flags[SYSTEM_ID]??={};
+    result.flags[SYSTEM_ID].characteristicIncrease={...result.flags[SYSTEM_ID].characteristicIncrease,characteristic,phase};
     result.system.ranks={ranked:true,current:1,min:0};
     result.system.attributes={attrCharacteristicIncrease:{modtype:'Characteristic',mod:characteristic,value:1}};
     const changes=[{key:`system.characteristics.${characteristic}.value`,value:1,type:'add'}];
@@ -31,10 +32,10 @@ export default class CharacteristicIncrease {
     }
     if(characteristic==='Willpower' && phase==='creation') changes.push({key:'system.stats.strain.max',value:1,type:'add'});
     result.effects=[{name:'attrCharacteristicIncrease',type:'base',transfer:true,disabled:false,
-      system:{changes},flags:{starwarsffg:{characteristicIncrease:true}}}];
+      system:{changes},flags:{[SYSTEM_ID]:{characteristicIncrease:true}}}];
     return result;
   }
-  static async choose(data,actor,{phase = data.flags?.starwarsffg?.characteristicIncrease?.creationTool ? 'creation' : 'progression'} = {}) {
+  static async choose(data,actor,{phase = data.flags?.[SYSTEM_ID]?.characteristicIncrease?.creationTool ? 'creation' : 'progression'} = {}) {
     const root=document.createElement('div');
     const p=document.createElement('p');p.textContent=game.i18n.localize("SWFFG.UI.Characteristic.ChooseCharacteristicHint");root.append(p);
     const label=document.createElement('label');label.textContent=game.i18n.localize("SWFFG.UI.Characteristic.CharacteristicLabel");root.append(label);

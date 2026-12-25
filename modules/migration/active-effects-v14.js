@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.mjs";
 import {
   activeEffectCreateData,
 } from "../compatibility/active-effects.js";
@@ -146,10 +147,10 @@ export async function migrateActiveEffectsV14() {
 /** Advance the checkpoint only after every writable document was handled successfully. */
 export async function ensureActiveEffectsV14() {
   if (!game.user?.isGM || game.users?.activeGM?.id !== game.user.id) return null;
-  if (game.settings.get("starwarsffg", "activeEffectMigrationVersion") >= ACTIVE_EFFECT_MIGRATION_VERSION) return null;
+  if (game.settings.get(SYSTEM_ID, "activeEffectMigrationVersion") >= ACTIVE_EFFECT_MIGRATION_VERSION) return null;
   const report = await migrateActiveEffectsV14();
   if (!report.failed.length) {
-    await game.settings.set("starwarsffg", "activeEffectMigrationVersion", ACTIVE_EFFECT_MIGRATION_VERSION);
+    await game.settings.set(SYSTEM_ID, "activeEffectMigrationVersion", ACTIVE_EFFECT_MIGRATION_VERSION);
   }
   return report;
 }
